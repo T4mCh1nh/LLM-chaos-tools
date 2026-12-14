@@ -67,7 +67,7 @@ Give the agent exactly these files (with `@` mentions in Cursor and Claude Code)
 |---|---|
 | The agent invents vLLM internals ("`model_runner.kv_cache`" that does not exist) | Engine work starts only after spike LC-005. Require citations (file and version) for every internal, and reject PRs without them. |
 | The agent runs a destructive command | AGENTS.md §9. In Claude Code, keep permission prompts on for Bash on the GPU box and never auto-approve `nvidia-smi -pl/-lgc`, `tc`, `kill` or `kubectl delete`. |
-| The agent breaks layering (control plane imports torch) | The import-linter CI check from LC-001, plus review. |
+| The agent breaks layering (control plane imports torch) | The layering check from LC-001 (`scripts/check_layers.py`, run by `make lint` and CI) and the import smoke test, plus review. |
 | The agent "fixes" tests by weakening them | Review the test diffs first. AGENTS.md forbids it. |
 | The agent drifts from the contracts | Contract docs are in the context pack, and the PR checklist asks "contract changed → doc updated?". |
 | Fake progress (code that never ran) | DoD requires a demonstration: test output or command output pasted in the PR. |

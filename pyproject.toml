@@ -56,7 +56,7 @@ packages = ["src/llm_chaos"]
 [tool.ruff]
 line-length = 100
 target-version = "py311"
-src = ["src", "tests"]
+src = ["src", "tests", "scripts"]
 extend-exclude = ["docs/site"]
 
 [tool.ruff.lint]
@@ -84,8 +84,10 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["scripts"]  # lets tests import the repo tooling (check_layers.py)
 addopts = "-ra --strict-markers"
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 markers = [
   "gpu: needs an NVIDIA GPU and vLLM (run by humans on the GPU box)",
   "k8s: needs a reachable Kubernetes cluster",

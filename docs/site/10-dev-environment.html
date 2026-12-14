@@ -116,12 +116,13 @@
 <h2 id="first-time-setup-laptop">First-time setup (laptop)<a class="headerlink" href="#first-time-setup-laptop" title="Permanent link">#</a></h2>
 <div class="highlight"><pre><span></span><code>git<span class="w"> </span>clone<span class="w"> </span>&lt;repo-url&gt;<span class="w"> </span>llm-chaos<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>llm-chaos
 uv<span class="w"> </span>sync<span class="w">                      </span><span class="c1"># creates .venv with dev tools</span>
+uv<span class="w"> </span>run<span class="w"> </span>pre-commit<span class="w"> </span>install<span class="w">    </span><span class="c1"># ruff + file hygiene on every commit</span>
 cp<span class="w"> </span>.env.example<span class="w"> </span>.env<span class="w">         </span><span class="c1"># then edit; never commit .env</span>
-make<span class="w"> </span>lint<span class="w"> </span><span class="nb">test</span><span class="w">               </span><span class="c1"># should pass (no product code yet)</span>
+make<span class="w"> </span>lint<span class="w"> </span><span class="nb">test</span><span class="w">               </span><span class="c1"># ruff, mypy, import layering, unit + integration tests</span>
 make<span class="w"> </span>docs<span class="w">                    </span><span class="c1"># builds docs/site/</span>
 </code></pre></div>
 
-<p>On Windows without WSL2, <code>make</code> is not available. Run the commands inside each Makefile target directly, for example <code>uv run scripts/build_docs.py</code>.</p>
+<p>On Windows without WSL2, <code>make</code> is not available. Run the commands inside each Makefile target directly, for example <code>uv run scripts/build_docs.py</code>. The repository forces LF line endings through <code>.gitattributes</code>, so a Windows checkout with <code>core.autocrlf=true</code> still passes <code>make docs-check</code>.</p>
 <h2 id="gpu-box-setup-owner-r2-r4-lc-003lc-004">GPU box setup (owner: R2 + R4, LC-003/LC-004)<a class="headerlink" href="#gpu-box-setup-owner-r2-r4-lc-003lc-004" title="Permanent link">#</a></h2>
 <div class="highlight"><pre><span></span><code><span class="c1"># 1. Driver + container runtime</span>
 nvidia-smi<span class="w">                                   </span><span class="c1"># driver OK?</span>

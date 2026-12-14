@@ -9,10 +9,12 @@ help:  ## List targets
 setup:  ## Install the dev environment (control plane, no GPU deps)
 	uv sync
 
-lint:  ## Ruff lint + format check + mypy
+lint:  ## Ruff lint + format check + mypy + import layering (docs/03 "Layering rules")
 	uv run ruff check .
 	uv run ruff format --check .
 	uv run mypy
+	uv run mypy scripts/check_layers.py
+	uv run python scripts/check_layers.py
 
 fmt:  ## Auto-format and auto-fix
 	uv run ruff format .

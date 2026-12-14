@@ -232,7 +232,7 @@ flowchart TB
 
 ## Layering rules
 
-Arrows mean "may import". Anything not listed is forbidden. CI enforces this with an import-linter style check (LC-001).
+Arrows mean "may import". Anything not listed is forbidden. `scripts/check_layers.py` (LC-001) encodes this table and runs in `make lint` and CI. **Change the table and the script in the same PR.**
 
 | Package | May import (inside llm_chaos) | Heavy deps allowed |
 |---|---|---|
@@ -251,6 +251,14 @@ Arrows mean "may import". Anything not listed is forbidden. CI enforces this wit
 | `report` | `spec`, `observability` | n/a |
 | `orchestrator` | `spec`, `control`, `safety`, `canary`, `loadgen`, `observability`, `k8s`, `report` | n/a |
 | `cli` | everything | n/a |
+
+How the check reads the table:
+
+- **Shared modules.** Every package may import `llm_chaos` itself and `llm_chaos.errors` (LC-011). These two import nothing from the other packages.
+- **Heavy deps.** The restricted set is numpy, fastapi, httpx, prometheus_client, torch, vllm and kubernetes. "fastapi" covers its stack, so it also means starlette and uvicorn. "n/a" means none of the set. Other libraries (pydantic, PyYAML, Typer, Rich, the standard library) are allowed everywhere.
+- **Lazy.** torch, vllm and kubernetes may only be imported inside a function body or under `if TYPE_CHECKING:`. An import at module level, in a class body, or in a module-level `if` or `try` counts as eager and fails.
+- **Sub-packages.** The `faults/*/params.py` modules keep the `faults` row (numpy only), even inside `faults/model` and `faults/comm`. In `node_agent`, torch is allowed only in `node_agent.hog` (the module name is to be confirmed by LC-022).
+- **New packages.** A package that is missing from the table fails the check until a row is added here and in the script.
 
 ## Metrics
 

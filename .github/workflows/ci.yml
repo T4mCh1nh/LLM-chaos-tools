@@ -1,0 +1,57 @@
+# CI for every PR and for main (LC-001). It runs the same Makefile targets as a developer:
+# `make lint` (ruff, format, mypy, import layering), `make docs-check` and `make test`.
+# GPU and k8s tests are excluded: humans run those on the lab hosts.
+# Actions are pinned to a commit SHA; the comment gives the tag. Update both together.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  lint:
+    name: Lint, types, layering, docs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          python-version: "3.12"
+      - name: Install the locked environment
+        run: uv sync --locked
+      - name: Lint, type-check and check import layering
+        run: make lint
+      - name: Check that docs/site is up to date
+        run: make docs-check
+
+  test:
+    name: Tests (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]  # requires-python >= 3.11; 3.12 is recommended
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install the locked environment
+        run: uv sync --locked
+      - name: Unit and integration tests (no GPU, no k8s)
+        run: make test

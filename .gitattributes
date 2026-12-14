@@ -1,0 +1,22 @@
+# Normalise line endings to LF in the repository and in every checkout, whatever the
+# developer's core.autocrlf says. The team works on Windows, WSL2 and Linux, and
+# `make docs-check` compares docs/site/ byte for byte, so a CRLF checkout would fail it.
+* text=auto eol=lf
+
+# Windows-only scripts keep CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Binary assets: never touch.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.safetensors binary
+
+# Generated files: collapse them in diffs and keep them out of language stats.
+docs/site/** linguist-generated=true
+uv.lock linguist-generated=true

@@ -26,12 +26,13 @@
 ```bash
 git clone <repo-url> llm-chaos && cd llm-chaos
 uv sync                      # creates .venv with dev tools
+uv run pre-commit install    # ruff + file hygiene on every commit
 cp .env.example .env         # then edit; never commit .env
-make lint test               # should pass (no product code yet)
+make lint test               # ruff, mypy, import layering, unit + integration tests
 make docs                    # builds docs/site/
 ```
 
-On Windows without WSL2, `make` is not available. Run the commands inside each Makefile target directly, for example `uv run scripts/build_docs.py`.
+On Windows without WSL2, `make` is not available. Run the commands inside each Makefile target directly, for example `uv run scripts/build_docs.py`. The repository forces LF line endings through `.gitattributes`, so a Windows checkout with `core.autocrlf=true` still passes `make docs-check`.
 
 ## GPU box setup (owner: R2 + R4, LC-003/LC-004)
 

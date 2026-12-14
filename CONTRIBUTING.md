@@ -1,5 +1,15 @@
 # Contributing
 
+## Setup
+
+```bash
+uv sync                      # dev environment from uv.lock
+uv run pre-commit install    # ruff, ruff-format and file hygiene on every commit
+make lint test               # what CI runs (see below)
+```
+
+Full machine setup, including Windows without `make`, is in [docs/10-dev-environment.md](docs/10-dev-environment.md).
+
 ## Ground rules
 
 1. **One task card, one branch, one PR.** Cards are in [docs/09-backlog.md](docs/09-backlog.md). Branch name: `feat/LC-xxx-short-name`, `fix/LC-xxx-...` or `docs/LC-xxx-...`.
@@ -23,6 +33,30 @@ Fill in [.github/pull_request_template.md](.github/pull_request_template.md). A 
 - the card's acceptance criteria are demonstrated
 - the docs are updated and `make docs` has been run
 - one approval from a teammate
+
+## Continuous integration
+
+[.github/workflows/ci.yml](.github/workflows/ci.yml) runs on every pull request, on every push to `main`, and on demand. It calls the same Makefile targets you run locally:
+
+| Check (status name) | What it runs |
+|---|---|
+| `Lint, types, layering, docs` | `uv sync --locked`, `make lint` (ruff, ruff format, mypy strict, [import layering](docs/03-architecture.md#layering-rules)), `make docs-check` |
+| `Tests (Python 3.11)`, `Tests (Python 3.12)` | `uv sync --locked`, `make test` (unit + integration; no GPU, no k8s) |
+
+`uv sync --locked` fails when `uv.lock` does not match `pyproject.toml`. Run `uv lock` and commit the lockfile with your change. GPU and k8s tests never run in CI. The author runs them on the lab hosts and pastes the output into the PR.
+
+## Branch protection
+
+The repository admin configures these rules once, on GitHub under Settings → Rules → Rulesets (or the classic branch protection rule), for `main`:
+
+- Require a pull request before merging, with **1 approving review** from someone other than the author.
+- Dismiss stale approvals when new commits are pushed.
+- Require conversation resolution before merging.
+- Require the status checks `Lint, types, layering, docs`, `Tests (Python 3.11)` and `Tests (Python 3.12)` to pass, with the branch up to date with `main`.
+- Block force pushes and branch deletion.
+- Apply the rules to administrators too: no bypass list.
+
+If you rename a CI job, update the required status checks in the same PR, or every PR will wait forever on a check that no longer exists.
 
 ## AI-assisted development
 

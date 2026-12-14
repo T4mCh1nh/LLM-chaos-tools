@@ -398,7 +398,7 @@
   DET --&gt; OUT[&quot;Metrics + alerts + events&quot;]</pre></div>
 
 <h2 id="layering-rules">Layering rules<a class="headerlink" href="#layering-rules" title="Permanent link">#</a></h2>
-<p>Arrows mean "may import". Anything not listed is forbidden. CI enforces this with an import-linter style check (LC-001).</p>
+<p>Arrows mean "may import". Anything not listed is forbidden. <code>scripts/check_layers.py</code> (LC-001) encodes this table and runs in <code>make lint</code> and CI. <strong>Change the table and the script in the same PR.</strong></p>
 <table>
 <thead>
 <tr>
@@ -485,6 +485,14 @@
 </tr>
 </tbody>
 </table>
+<p>How the check reads the table:</p>
+<ul>
+<li><strong>Shared modules.</strong> Every package may import <code>llm_chaos</code> itself and <code>llm_chaos.errors</code> (LC-011). These two import nothing from the other packages.</li>
+<li><strong>Heavy deps.</strong> The restricted set is numpy, fastapi, httpx, prometheus_client, torch, vllm and kubernetes. "fastapi" covers its stack, so it also means starlette and uvicorn. "n/a" means none of the set. Other libraries (pydantic, PyYAML, Typer, Rich, the standard library) are allowed everywhere.</li>
+<li><strong>Lazy.</strong> torch, vllm and kubernetes may only be imported inside a function body or under <code>if TYPE_CHECKING:</code>. An import at module level, in a class body, or in a module-level <code>if</code> or <code>try</code> counts as eager and fails.</li>
+<li><strong>Sub-packages.</strong> The <code>faults/*/params.py</code> modules keep the <code>faults</code> row (numpy only), even inside <code>faults/model</code> and <code>faults/comm</code>. In <code>node_agent</code>, torch is allowed only in <code>node_agent.hog</code> (the module name is to be confirmed by LC-022).</li>
+<li><strong>New packages.</strong> A package that is missing from the table fails the check until a row is added here and in the script.</li>
+</ul>
 <h2 id="metrics">Metrics<a class="headerlink" href="#metrics" title="Permanent link">#</a></h2>
 <p>Every llm-chaos process serves <code>/metrics</code> on its admin port. Names are stable contracts.</p>
 <table>
