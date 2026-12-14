@@ -253,7 +253,7 @@ Arrows mean "may import". Anything not listed is forbidden. `scripts/check_layer
 
 How the check reads the table:
 
-- **Shared modules.** Every package may import `llm_chaos` itself and `llm_chaos.errors` (base class from LC-013, extended by LC-011). These two import nothing from the other packages.
+- **Shared modules.** Every package may import `llm_chaos` itself, `llm_chaos.errors` (base class from LC-013, shared subclasses from LC-011) and `llm_chaos.durations` (the `Duration` type used by fault params, the spec and FCP, LC-011). These three import nothing from the other packages.
 - **Heavy deps.** The restricted set is numpy, fastapi, httpx, prometheus_client, torch, vllm and kubernetes. "fastapi" covers its stack, so it also means starlette and uvicorn. "n/a" means none of the set. Other libraries (pydantic, PyYAML, Typer, Rich, the standard library) are allowed everywhere.
 - **Lazy.** torch, vllm and kubernetes may only be imported inside a function body or under `if TYPE_CHECKING:`. An import at module level, in a class body, or in a module-level `if` or `try` counts as eager and fails.
 - **Sub-packages.** The `faults/*/params.py` modules keep the `faults` row (numpy only), even inside `faults/model` and `faults/comm`. In `node_agent`, torch is allowed only in `node_agent.hog` (the module name is to be confirmed by LC-022).

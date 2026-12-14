@@ -492,7 +492,7 @@
 </table>
 <p>How the check reads the table:</p>
 <ul>
-<li><strong>Shared modules.</strong> Every package may import <code>llm_chaos</code> itself and <code>llm_chaos.errors</code> (base class from LC-013, extended by LC-011). These two import nothing from the other packages.</li>
+<li><strong>Shared modules.</strong> Every package may import <code>llm_chaos</code> itself, <code>llm_chaos.errors</code> (base class from LC-013, shared subclasses from LC-011) and <code>llm_chaos.durations</code> (the <code>Duration</code> type used by fault params, the spec and FCP, LC-011). These three import nothing from the other packages.</li>
 <li><strong>Heavy deps.</strong> The restricted set is numpy, fastapi, httpx, prometheus_client, torch, vllm and kubernetes. "fastapi" covers its stack, so it also means starlette and uvicorn. "n/a" means none of the set. Other libraries (pydantic, PyYAML, Typer, Rich, the standard library) are allowed everywhere.</li>
 <li><strong>Lazy.</strong> torch, vllm and kubernetes may only be imported inside a function body or under <code>if TYPE_CHECKING:</code>. An import at module level, in a class body, or in a module-level <code>if</code> or <code>try</code> counts as eager and fails.</li>
 <li><strong>Sub-packages.</strong> The <code>faults/*/params.py</code> modules keep the <code>faults</code> row (numpy only), even inside <code>faults/model</code> and <code>faults/comm</code>. In <code>node_agent</code>, torch is allowed only in <code>node_agent.hog</code> (the module name is to be confirmed by LC-022).</li>

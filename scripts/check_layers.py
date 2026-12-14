@@ -34,8 +34,9 @@ PACKAGE = "llm_chaos"
 DOC_REF = "docs/03-architecture.md#layering-rules"
 
 # Modules that every package may import. They must not import any package themselves.
-# errors.py holds LLMChaosError, the base of every error (created by LC-011).
-SHARED = frozenset({PACKAGE, f"{PACKAGE}.errors"})
+# errors.py holds LLMChaosError and the shared errors (LC-013, LC-011); durations.py holds the
+# Duration type that fault params, the spec and FCP payloads share (LC-011).
+SHARED = frozenset({PACKAGE, f"{PACKAGE}.errors", f"{PACKAGE}.durations"})
 
 
 def _pkg(name: str) -> tuple[str, str]:

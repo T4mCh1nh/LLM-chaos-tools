@@ -11,7 +11,7 @@ Plan (wait for my approval before writing code):
 
 1. A params model in `src/llm_chaos/faults/<layer>/params.py`: pure Pydantic, `extra="forbid"`, camelCase aliases, a docstring per field.
 2. An executor in `src/llm_chaos/faults/<layer>/<name>.py` that implements the Fault contract: `validate`, `inject` (with an undo log if reversible), idempotent `recover`, `status` with details. Heavy imports go inside functions only.
-3. Registration in the registry with its injector kind, `reversible` and `max_ttl`.
+3. Registration: a `FaultTypeInfo` in the layer's `FAULT_TYPES` (in `params.py`) with its injector kind, `requires`, `reversible`, `max_ttl` and `executor="module:Class"`; the executor class sets `info` to that record.
 4. Tests: params validation; executor logic on CPU arrays where possible; recover called twice; recover after a failed inject; seeded determinism. GPU parts are marked `@pytest.mark.gpu`.
 5. Docs: an overview row and a fault card in `docs/04-fault-catalog.md`, the layer README table, and an example in `experiments/`.
 
