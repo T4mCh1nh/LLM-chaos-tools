@@ -11,7 +11,7 @@ Reviewed at every sprint retro. P = probability, I = impact (1 low to 3 high). S
 | RK-03 | Nondeterminism causes canary false alarms | 3 | 2 | **6** | high-margin selection, calibration under load, tolerance bands; spike LC-006 | false-fail > 0 in the 1 h soak | R3 |
 | RK-04 | Injected corruption crashes vLLM (NaN → exceptions) instead of staying silent | 2 | 2 | 4 | tune the bit position and the amount; log the crashes as RQ1 findings; restart automatically | engine restarts during model-fault runs | R2 |
 | RK-05 | Scope creep (too many faults or features) | 3 | 2 | **6** | MoSCoW; the scope-cut order in the roadmap; no card means no work | sprint velocity < plan for 2 sprints | R1 |
-| RK-06 | Novelty challenged (a similar tool appears) | 2 | 2 | 4 | monthly related-work check; emphasise the evaluation and the prefix-cache angle | new tool found | R5 |
+| RK-06 | Novelty challenged (a similar tool or study appears) | 3 | 2 | **6** | monthly related-work check; emphasise the tool, the multi-layer fault library and detection under load. **Triggered 2026-12-14 (LC-002):** two 2026 studies inject bit flips into vLLM's shared prefix blocks [yamamoto2026bitflip] [yamamoto2026taskfailures] and one corrupts block tables [wang2026blockjack]. Positioning is in doc 01; the baseline question is OD-09 | new tool or study found | R5 |
 | RK-07 | Team skill gap in GPU and vLLM internals | 2 | 3 | **6** | spikes, pair programming, vibe coding with strict guardrails, a weekly knowledge share | cards stuck > 1 week | R1 |
 | RK-08 | Live demo fails | 2 | 3 | **6** | recorded backup; pre-tested strong variant; failure plan in doc 11 | any failed rehearsal | R5 |
 | RK-09 | AI-generated code hides bugs or violates the architecture | 3 | 2 | **6** | AGENTS.md rules; tests required; import-layer CI check; human review of every PR | review finds layer violations | R1 |
@@ -32,3 +32,4 @@ Reviewed at every sprint retro. P = probability, I = impact (1 low to 3 high). S
 | OD-06 | Repo hosting and tracker | GitHub org + Projects / GitLab | GitHub (Actions, Projects, Pages for docs/site) | W1 | open |
 | OD-07 | Report language | English / Vietnamese | English for reports and code (FPT convention); Vietnamese summary in docs | W1 | open |
 | OD-08 | Real semester dates and Tết break | n/a | update the roadmap | W1 | open |
+| OD-09 | Detection baseline for prefix-cache faults, given the prior work in doc 01 | canary only / canary + a block-checksum detector as an RQ2 baseline / also a block-table (BlockJack-style) fault | add the block-checksum baseline to RQ2; a block-table fault as **Could** | W3 | open |

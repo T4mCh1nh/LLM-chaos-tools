@@ -2,9 +2,11 @@
 
 > Chaos engineering for LLM serving. LLM-Chaos injects realistic hardware and software faults into an inference stack (vLLM) and checks whether your monitoring would notice. Canary probes catch the *silent* failures that dashboards miss.
 
-**Status:** pre-implementation (specs + structure) · **Docs version:** 0.1 · **Last updated:** 2026-12-11
+**Status:** pre-implementation (specs + structure) · **Docs version:** 0.1 · **Last updated:** 2026-12-14
 
 Markdown files in `docs/` are the **source of truth**. The HTML site in `docs/site/` is generated with `make docs` (or `uv run scripts/build_docs.py`). Never edit the HTML by hand.
+
+References live in one bibliography, [`references.bib`](references.bib), and the docs cite them by key, for example `[basiri2016chaos]` (rules in [01](01-background-related-work.md)). `make docs-check` also checks that the citations and the bibliography agree.
 
 ## Reading order
 

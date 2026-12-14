@@ -52,10 +52,10 @@
   <main class="content">
     <article><h1 id="01-background-related-work">01 · Background &amp; related work<a class="headerlink" href="#01-background-related-work" title="Permanent link">#</a></h1>
 <blockquote>
-<p><strong>Citation hygiene:</strong> every reference must be checked (authors, venue, year, link) before it goes into a capstone report. Entries marked ⚠ come from the ideation sheet or from memory and are <strong>unverified</strong>. R5 owns the check (card LC-002).</p>
+<p><strong>Citations.</strong> A reference is cited by its key in square brackets, for example [basiri2016chaos]. Every key has an entry in <a href="../references.bib"><code>docs/references.bib</code></a>, the single bibliography for these docs and the capstone reports. Each entry was checked on 2026-12-14 (authors, venue, year, DOI or link; card LC-002). To add a reference: open its DOI or publisher page, add the entry to the <code>.bib</code> file, cite it here, then run <code>uv run python scripts/check_citations.py --write</code>. <code>make docs-check</code> fails on a citation without an entry, an entry that nothing cites, or a stale References list.</p>
 </blockquote>
 <h2 id="chaos-engineering">Chaos engineering<a class="headerlink" href="#chaos-engineering" title="Permanent link">#</a></h2>
-<p>Chaos engineering is the discipline of experimenting on a system to build confidence that it can withstand turbulent conditions in production. Its core loop is:</p>
+<p>Chaos engineering is the discipline of experimenting on a system to build confidence that it can withstand turbulent conditions in production [basiri2016chaos] [principles2019chaos]. Its core loop is:</p>
 <ol>
 <li>define a measurable <strong>steady state</strong>;</li>
 <li>form a hypothesis that it holds during a real-world event;</li>
@@ -63,22 +63,17 @@
 <li>try to disprove the hypothesis;</li>
 <li>automate the experiment.</li>
 </ol>
-<p>References:</p>
-<ul>
-<li>Basiri, A. et al., "Chaos Engineering", <em>IEEE Software</em> 33(3), 2016.</li>
-<li>Principles of Chaos Engineering, principlesofchaos.org.</li>
-</ul>
-<p><strong>Tools.</strong> Netflix Chaos Monkey (instance termination); <strong>Chaos Mesh</strong> and <strong>LitmusChaos</strong> (CNCF projects: pod, network, IO, stress, time and kernel faults on Kubernetes); <strong>Chaos Toolkit</strong> (declarative experiments with steady-state hypothesis, method and rollbacks, which is the closest model for our spec format); <strong>Toxiproxy</strong> (TCP proxy that simulates network conditions); cloud services such as AWS Fault Injection Service and Azure Chaos Studio.</p>
+<p><strong>Tools.</strong> Netflix <a href="https://github.com/Netflix/chaosmonkey">Chaos Monkey</a> (instance termination); <a href="https://chaos-mesh.org/"><strong>Chaos Mesh</strong></a> and <a href="https://litmuschaos.io/"><strong>LitmusChaos</strong></a> (CNCF projects: pod, network, IO, stress, time and kernel faults on Kubernetes); <a href="https://chaostoolkit.org/"><strong>Chaos Toolkit</strong></a> (declarative experiments with steady-state hypothesis, method and rollbacks, which is the closest model for our spec format); <a href="https://github.com/Shopify/toxiproxy"><strong>Toxiproxy</strong></a> (TCP proxy that simulates network conditions); cloud services such as <a href="https://aws.amazon.com/fis/">AWS Fault Injection Service</a> and <a href="https://azure.microsoft.com/en-us/products/chaos-studio">Azure Chaos Studio</a>.</p>
 <p><strong>What they cannot do for LLM serving.</strong> These tools operate at the container, OS and network level and treat the inference engine as a black box. They have no notion of a KV block, a prefix-cache entry, a weight shard or a tensor-parallel all-reduce, and their probes check availability and latency, not the <em>correctness of generated text</em>.</p>
 <p>A newer group of tools applies chaos ideas to <strong>LLM applications and agents</strong>: injecting API timeouts, rate limits or malformed responses on the client side. They test how the <em>application</em> copes with a misbehaving model API, not how the <em>serving stack</em> fails.</p>
 <h2 id="silent-data-corruption-sdc-in-hardware">Silent data corruption (SDC) in hardware<a class="headerlink" href="#silent-data-corruption-sdc-in-hardware" title="Permanent link">#</a></h2>
 <ul>
-<li>Hochschild, P. H. et al., "Cores that don't count", <em>HotOS</em> 2021 (Google). Mercurial cores produce wrong results without errors.</li>
-<li>Dixit, H. D. et al., "Silent Data Corruptions at Scale", 2021, and "Detecting Silent Data Corruptions in the Wild", 2022 (Meta). SDC appears at fleet scale and needs dedicated detection.</li>
-<li>Llama Team, "The Llama 3 Herd of Models", 2024. Reports frequent hardware-related interruptions during large-scale training, including GPU failures and silent data corruption.</li>
-<li>GPU memory bit flips through Rowhammer-style effects on GDDR memory have been demonstrated against ML workloads (e.g. "GPUHammer", 2025 ⚠). This motivates bit-flip fault models for model state.</li>
-<li>⚠ "Understanding Silent Data Corruption in LLM Training", 2025: SDC effects on LLM <em>training</em>. We focus on <em>serving</em>.</li>
-<li>NVIDIA DCGM provides health checks and diagnostics (XID errors, ECC counters). They catch reported hardware errors, not silent wrong results.</li>
+<li>Google's "Cores that don't count" [hochschild2021cores] describes mercurial cores that produce wrong results without raising errors.</li>
+<li>Meta reports that SDC appears at fleet scale and needs dedicated detection [dixit2021sdc] [dixit2022detecting].</li>
+<li>The Llama 3 report [grattafiori2024llama3] attributes about 78 % of the unexpected interruptions during pre-training to confirmed or suspected hardware issues, and lists silent data corruption among the causes (6 interruptions, 1.4 %).</li>
+<li>GPUHammer [lin2025gpuhammer] is the first Rowhammer attack on an NVIDIA GPU with GDDR6 memory (an A6000). It induces up to 8 bit flips and shows that such flips can cut the accuracy of ML models by up to 80 %. This motivates bit-flip fault models for model state.</li>
+<li>Ma et al. [ma2025sdcllm] compare LLM <em>training</em> on healthy nodes and on production nodes with real SDC. SDC can push a model to a different optimum and cause loss spikes. We focus on <em>serving</em>.</li>
+<li><a href="https://developer.nvidia.com/dcgm">NVIDIA DCGM</a> provides health checks and diagnostics (XID errors, ECC counters). They catch reported hardware errors, not silent wrong results.</li>
 </ul>
 <h2 id="fault-injection-for-deep-learning">Fault injection for deep learning<a class="headerlink" href="#fault-injection-for-deep-learning" title="Permanent link">#</a></h2>
 <table>
@@ -91,27 +86,27 @@
 </thead>
 <tbody>
 <tr>
-<td>PyTorchFI (Mahmoud et al., DSN-W 2020)</td>
+<td>PyTorchFI [mahmoud2020pytorchfi]</td>
 <td>runtime perturbation of PyTorch neurons and weights</td>
 <td>DNN resilience studies</td>
 </tr>
 <tr>
-<td>TensorFI (Chen et al., ISSRE 2020)</td>
+<td>TensorFI [chen2020tensorfi]</td>
 <td>TensorFlow graph operators</td>
 <td>resilience studies</td>
 </tr>
 <tr>
-<td>NVBitFI (Tsai et al., DSN 2021)</td>
+<td>NVBitFI [tsai2021nvbitfi]</td>
 <td>GPU instruction-level via binary instrumentation</td>
 <td>architecture-level vulnerability</td>
 </tr>
 <tr>
-<td>GoldenEye (Mahmoud et al., DSN 2022)</td>
+<td>GoldenEye [mahmoud2022goldeneye]</td>
 <td>numerical formats in DNN accelerators</td>
 <td>number-format resilience</td>
 </tr>
 <tr>
-<td>Li et al., SC 2017</td>
+<td>Li et al. [li2017dnnerror]</td>
 <td>error propagation in DNN accelerators</td>
 <td>foundational analysis</td>
 </tr>
@@ -120,15 +115,21 @@
 <p>These are <strong>offline research harnesses</strong>. They run a model in one process and measure accuracy. They do not target LLM serving structures (paged KV cache, shared prefix cache, continuous batching, TP collectives), do not run against a live server under load, and do not integrate with operations tooling (metrics, alerts, dashboards).</p>
 <h2 id="llm-serving-internals-that-matter-for-faults">LLM serving internals that matter for faults<a class="headerlink" href="#llm-serving-internals-that-matter-for-faults" title="Permanent link">#</a></h2>
 <ul>
-<li><strong>PagedAttention / vLLM</strong> (Kwon et al., SOSP 2023). The KV cache is split into fixed-size blocks indexed by per-request block tables. Faults can target specific blocks, layers and K/V tensors.</li>
-<li><strong>Automatic prefix caching</strong> (vLLM) and <strong>RadixAttention</strong> (SGLang; Zheng et al., 2024). Identical prefixes share KV blocks across requests. One corrupted shared block can therefore affect many requests, until eviction or a cache reset. vLLM also supports a per-request <code>cache_salt</code> that isolates cache sharing. We use it to force a <em>fresh</em> computation for differential canaries.</li>
-<li><strong>Tensor parallelism</strong> (Megatron-LM; Shoeybi et al., 2019). Every layer performs all-reduces across GPUs, so a slow or faulty rank slows down or corrupts all of them.</li>
+<li><strong>PagedAttention / vLLM</strong> [kwon2023pagedattention]. The KV cache is split into fixed-size blocks indexed by per-request block tables. Faults can target specific blocks, layers and K/V tensors.</li>
+<li><strong>Automatic prefix caching</strong> (vLLM) and <strong>RadixAttention</strong> (SGLang [zheng2024sglang]). Identical prefixes share KV blocks across requests. One corrupted shared block can therefore affect many requests, until eviction or a cache reset. vLLM also supports a per-request <code>cache_salt</code> that isolates cache sharing. We use it to force a <em>fresh</em> computation for differential canaries.</li>
+<li><strong>Tensor parallelism</strong> (Megatron-LM [shoeybi2019megatron]). Every layer performs all-reduces across GPUs, so a slow or faulty rank slows down or corrupts all of them.</li>
 <li><strong>CUDA graphs.</strong> vLLM captures decode steps as CUDA graphs. Python hooks inside the forward pass do not run during graph replay, which constrains <em>where</em> faults can be injected (see the architecture doc).</li>
-<li><strong>Fault tolerance in LLM serving.</strong> DéjàVu (Strati et al., ICML 2024) streams and replicates the KV cache for fast recovery from failures. It addresses <em>fail-stop</em> failures, while we address <em>silent</em> ones.</li>
-<li>⚠ Ideation-sheet papers on bit flips in shared KV caches and on KV block hijacking ("Bit-flip shared KV", "BlockJack"). Verify the exact titles and claims before citing.</li>
+<li><strong>Fault tolerance in LLM serving.</strong> DéjàVu [strati2024dejavu] streams and replicates the KV cache for fast recovery from failures. It addresses <em>fail-stop</em> failures, while we address <em>silent</em> ones.</li>
 </ul>
+<h2 id="faults-in-shared-kv-caches-the-closest-prior-work">Faults in shared KV caches: the closest prior work<a class="headerlink" href="#faults-in-shared-kv-caches-the-closest-prior-work" title="Permanent link">#</a></h2>
+<p>Two lines of work from 2026 study the exact structures we target.</p>
+<ul>
+<li><strong>Bit flips in shared prefix blocks.</strong> Yamamoto and Matsuura [yamamoto2026bitflip] inject bit flips in software into blocks of vLLM's prefix cache. They report that 13 of the 16 BF16 bit positions give coherent but altered output ("silent divergence"), that only requests sharing the corrupted prefix are affected, and that the damage keeps growing for as long as the block stays cached. As a countermeasure they check a checksum of each prefix block at scheduling time. The extended version [yamamoto2026taskfailures] measures task-level harm on Qwen3-8B and concludes that harmed responses look like ordinary errors, so a flip should be detected by checking cached blocks rather than by monitoring outputs.</li>
+<li><strong>Block-table corruption.</strong> BlockJack [wang2026blockjack] corrupts block-table entries instead of KV contents, so a request reads another tenant's KV blocks. This leaks the victim's context or steers the victim's answers. The authors demonstrate physical feasibility with Rowhammer and report that vLLM confirmed the issue.</li>
+</ul>
+<p><strong>What this means for LLM-Chaos.</strong> These papers confirm our motivating scenario: prefix-cache corruption is silent, selective and persistent. They also give us fault models to reproduce (<code>model.prefix_cache_corrupt</code>, and a block-table variant as a possible new fault). They are security and dependability <em>studies</em>. They do not offer a reusable injector with TTL leases, exact undo and a lab guard, they do not cover the other fault layers, and they do not compare continuous detection under load with classic monitoring. Their conclusion that output monitoring is a weak detector directly challenges contribution C2, so the evaluation should include a block-checksum detector as a baseline rather than ignore it. This is open decision OD-09 in <a href="12-risks.html">12-risks.md</a>.</p>
 <h2 id="nondeterminism-of-llm-inference">Nondeterminism of LLM inference<a class="headerlink" href="#nondeterminism-of-llm-inference" title="Permanent link">#</a></h2>
-<p>Even at temperature 0, LLM outputs can change with batch size and concurrent load, because GPU kernels are not batch-invariant (Thinking Machines Lab, "Defeating Nondeterminism in LLM Inference", 2025). This directly affects canary design. A naive "same prompt → same answer" check produces false alarms under load. Our answer is high-margin probe selection, calibration under load, and tolerance bands on logprobs (<a href="05-canary-detection.html">05-canary-detection.md</a>).</p>
+<p>Even at temperature 0, LLM outputs can change with batch size and concurrent load, because GPU kernels are not batch-invariant [he2025nondeterminism]. This directly affects canary design. A naive "same prompt → same answer" check produces false alarms under load. Our answer is high-margin probe selection, calibration under load, and tolerance bands on logprobs (<a href="05-canary-detection.html">05-canary-detection.md</a>).</p>
 <h2 id="monitoring-llm-serving-today">Monitoring LLM serving today<a class="headerlink" href="#monitoring-llm-serving-today" title="Permanent link">#</a></h2>
 <p>Typical production monitoring combines engine metrics (vLLM's Prometheus endpoint: queue length, KV usage, latency histograms), GPU telemetry (DCGM exporter), gateway metrics (status codes, latency) and offline or periodic quality evaluations of application outputs. None of these is a <em>continuous, infrastructure-level correctness signal</em> that is tied to the serving stack and can localise a failing replica or cache.</p>
 <h2 id="gap-analysis">Gap analysis<a class="headerlink" href="#gap-analysis" title="Permanent link">#</a></h2>
@@ -210,13 +211,41 @@
 </tr>
 </tbody>
 </table>
+<p>The shared-KV studies of the previous section are not tools, so they have no column. Their fault-injection code is aware of vLLM's prefix cache and block tables, but it is written for one study at a time.</p>
 <h2 id="our-contributions">Our contributions<a class="headerlink" href="#our-contributions" title="Permanent link">#</a></h2>
 <ul>
 <li><strong>C1, LLM-aware fault library.</strong> Reversible, seeded, TTL-guarded fault injection inside a production inference engine, covering weights, the paged KV cache, the <em>shared prefix cache</em> and TP communication, plus infra, GPU and API faults behind one protocol (FCP).</li>
 <li><strong>C2, content-level canary detection.</strong> Five probe kinds, including a <em>prefix-cache differential</em> probe (cache hit vs <code>cache_salt</code>-forced miss) and a high-margin golden-set builder that is robust to inference nondeterminism.</li>
 <li><strong>C3, empirical study.</strong> Which faults are loud and which are silent, how well canaries detect them versus classic monitoring, and at what cost (RQ1–RQ3).</li>
 <li><strong>C4, open-source tooling.</strong> CLI, experiment spec, dashboards and reports that an SRE team can adopt.</li>
-</ul></article>
+</ul>
+<h2 id="references">References<a class="headerlink" href="#references" title="Permanent link">#</a></h2>
+<!-- references:start (generated from docs/references.bib by `uv run python scripts/check_citations.py --write`; do not edit by hand) -->
+
+<ul>
+<li><strong>[basiri2016chaos]</strong> Basiri et al. Chaos Engineering. <em>IEEE Software 33(3), pp. 35–41</em>, 2016. <a href="https://doi.org/10.1109/MS.2016.60">doi:10.1109/MS.2016.60</a></li>
+<li><strong>[chen2020tensorfi]</strong> Chen et al. TensorFI: A Flexible Fault Injection Framework for TensorFlow Applications. <em>2020 IEEE 31st International Symposium on Software Reliability Engineering (ISSRE), pp. 426–435</em>, 2020. <a href="https://doi.org/10.1109/ISSRE5003.2020.00047">doi:10.1109/ISSRE5003.2020.00047</a></li>
+<li><strong>[dixit2021sdc]</strong> Dixit et al. Silent Data Corruptions at Scale. <em>arXiv preprint arXiv:2102.11245</em>, 2021. <a href="https://doi.org/10.48550/arXiv.2102.11245">doi:10.48550/arXiv.2102.11245</a></li>
+<li><strong>[dixit2022detecting]</strong> Dixit et al. Detecting Silent Data Corruptions in the Wild. <em>arXiv preprint arXiv:2203.08989</em>, 2022. <a href="https://doi.org/10.48550/arXiv.2203.08989">doi:10.48550/arXiv.2203.08989</a></li>
+<li><strong>[grattafiori2024llama3]</strong> Grattafiori et al. The Llama 3 Herd of Models. <em>arXiv preprint arXiv:2407.21783 (Llama Team, AI @ Meta)</em>, 2024. <a href="https://doi.org/10.48550/arXiv.2407.21783">doi:10.48550/arXiv.2407.21783</a></li>
+<li><strong>[he2025nondeterminism]</strong> He and Thinking Machines Lab. Defeating Nondeterminism in LLM Inference. <em>Thinking Machines Lab: Connectionism (blog), 10 September 2025</em>, 2025. <a href="https://doi.org/10.64434/tml.20250910">doi:10.64434/tml.20250910</a> · <a href="https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/">https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/</a></li>
+<li><strong>[hochschild2021cores]</strong> Hochschild et al. Cores that don't count. <em>Proceedings of the Workshop on Hot Topics in Operating Systems (HotOS '21), pp. 9–16</em>, 2021. <a href="https://doi.org/10.1145/3458336.3465297">doi:10.1145/3458336.3465297</a></li>
+<li><strong>[kwon2023pagedattention]</strong> Kwon et al. Efficient Memory Management for Large Language Model Serving with PagedAttention. <em>Proceedings of the 29th Symposium on Operating Systems Principles (SOSP '23), pp. 611–626</em>, 2023. <a href="https://doi.org/10.1145/3600006.3613165">doi:10.1145/3600006.3613165</a></li>
+<li><strong>[li2017dnnerror]</strong> Li et al. Understanding Error Propagation in Deep Learning Neural Network (DNN) Accelerators and Applications. <em>Proceedings of the International Conference for High Performance Computing, Networking, Storage and Analysis (SC '17)</em>, 2017. <a href="https://doi.org/10.1145/3126908.3126964">doi:10.1145/3126908.3126964</a></li>
+<li><strong>[lin2025gpuhammer]</strong> Lin et al. GPUHammer: Rowhammer Attacks on GPU Memories are Practical. <em>34th USENIX Security Symposium (USENIX Security 25)</em>, 2025. <a href="https://www.usenix.org/conference/usenixsecurity25/presentation/lin-shaopeng">https://www.usenix.org/conference/usenixsecurity25/presentation/lin-shaopeng</a></li>
+<li><strong>[ma2025sdcllm]</strong> Ma et al. Understanding Silent Data Corruption in LLM Training. <em>Proceedings of the 63rd Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers), pp. 20372–20394</em>, 2025. <a href="https://doi.org/10.18653/v1/2025.acl-long.996">doi:10.18653/v1/2025.acl-long.996</a></li>
+<li><strong>[mahmoud2020pytorchfi]</strong> Mahmoud et al. PyTorchFI: A Runtime Perturbation Tool for DNNs. <em>2020 50th Annual IEEE/IFIP International Conference on Dependable Systems and Networks Workshops (DSN-W), pp. 25–31</em>, 2020. <a href="https://doi.org/10.1109/DSN-W50199.2020.00014">doi:10.1109/DSN-W50199.2020.00014</a></li>
+<li><strong>[mahmoud2022goldeneye]</strong> Mahmoud et al. GoldenEye: A Platform for Evaluating Emerging Numerical Data Formats in DNN Accelerators. <em>2022 52nd Annual IEEE/IFIP International Conference on Dependable Systems and Networks (DSN), pp. 206–214</em>, 2022. <a href="https://doi.org/10.1109/DSN53405.2022.00031">doi:10.1109/DSN53405.2022.00031</a></li>
+<li><strong>[principles2019chaos]</strong> Principles of Chaos Engineering authors. Principles of Chaos Engineering. <em>Web page, last updated March 2019</em>, 2019. <a href="https://principlesofchaos.org/">https://principlesofchaos.org/</a></li>
+<li><strong>[shoeybi2019megatron]</strong> Shoeybi et al. Megatron-LM: Training Multi-Billion Parameter Language Models Using Model Parallelism. <em>arXiv preprint arXiv:1909.08053</em>, 2019. <a href="https://doi.org/10.48550/arXiv.1909.08053">doi:10.48550/arXiv.1909.08053</a></li>
+<li><strong>[strati2024dejavu]</strong> Strati et al. DéjàVu: KV-cache Streaming for Fast, Fault-tolerant Generative LLM Serving. <em>Proceedings of the 41st International Conference on Machine Learning (ICML 2024), PMLR 235, pp. 46745–46771</em>, 2024. <a href="https://proceedings.mlr.press/v235/strati24a.html">https://proceedings.mlr.press/v235/strati24a.html</a></li>
+<li><strong>[tsai2021nvbitfi]</strong> Tsai et al. NVBitFI: Dynamic Fault Injection for GPUs. <em>2021 51st Annual IEEE/IFIP International Conference on Dependable Systems and Networks (DSN), pp. 284–291</em>, 2021. <a href="https://doi.org/10.1109/DSN48987.2021.00041">doi:10.1109/DSN48987.2021.00041</a></li>
+<li><strong>[wang2026blockjack]</strong> Wang et al. BlockJack: Cross-Tenant Redirection Fault Attacks on Paged KV Cache Address Translation in LLM Serving. <em>arXiv preprint arXiv:2611.25945</em>, 2026. <a href="https://doi.org/10.48550/arXiv.2611.25945">doi:10.48550/arXiv.2611.25945</a></li>
+<li><strong>[yamamoto2026bitflip]</strong> Yamamoto and Matsuura. Bit-Flip Vulnerability of Shared KV-Cache Blocks in LLM Serving Systems. <em>Proceedings of the 23rd International Conference on Security and Cryptography (SECRYPT 2026), Vol. 1, pp. 736–747</em>, 2026. <a href="https://doi.org/10.5220/0015138800004103">doi:10.5220/0015138800004103</a></li>
+<li><strong>[yamamoto2026taskfailures]</strong> Yamamoto and Matsuura. From Token Changes to Task Failures: Bit Flips in a Shared KV-Cache Block. <em>arXiv preprint arXiv:2611.22243 (extended version of the SECRYPT 2026 paper)</em>, 2026. <a href="https://doi.org/10.48550/arXiv.2611.22243">doi:10.48550/arXiv.2611.22243</a></li>
+<li><strong>[zheng2024sglang]</strong> Zheng et al. SGLang: Efficient Execution of Structured Language Model Programs. <em>Advances in Neural Information Processing Systems 37 (NeurIPS 2024), pp. 62557–62583</em>, 2024. <a href="https://doi.org/10.52202/079017-2000">doi:10.52202/079017-2000</a></li>
+</ul>
+<!-- references:end --></article>
     <footer class="pager"><a class="prev" href="00-project-charter.html">← 00 · Project charter</a><a class="next" href="02-requirements.html">02 · Requirements →</a></footer>
   </main>
   <aside class="toc"><div class="toc">
@@ -225,10 +254,12 @@
 <li><a href="#silent-data-corruption-sdc-in-hardware">Silent data corruption (SDC) in hardware</a></li>
 <li><a href="#fault-injection-for-deep-learning">Fault injection for deep learning</a></li>
 <li><a href="#llm-serving-internals-that-matter-for-faults">LLM serving internals that matter for faults</a></li>
+<li><a href="#faults-in-shared-kv-caches-the-closest-prior-work">Faults in shared KV caches: the closest prior work</a></li>
 <li><a href="#nondeterminism-of-llm-inference">Nondeterminism of LLM inference</a></li>
 <li><a href="#monitoring-llm-serving-today">Monitoring LLM serving today</a></li>
 <li><a href="#gap-analysis">Gap analysis</a></li>
 <li><a href="#our-contributions">Our contributions</a></li>
+<li><a href="#references">References</a></li>
 </ul>
 </div>
 </aside>

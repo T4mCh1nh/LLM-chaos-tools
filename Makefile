@@ -13,7 +13,7 @@ lint:  ## Ruff lint + format check + mypy + import layering (docs/03 "Layering r
 	uv run ruff check .
 	uv run ruff format --check .
 	uv run mypy
-	uv run mypy scripts/check_layers.py
+	uv run mypy scripts/check_layers.py scripts/check_citations.py
 	uv run python scripts/check_layers.py
 
 fmt:  ## Auto-format and auto-fix
@@ -36,8 +36,9 @@ test-k8s:  ## k8s tests: needs a lab cluster
 docs:  ## Build the HTML docs into docs/site/
 	uv run scripts/build_docs.py
 
-docs-check:  ## Fail if docs/site/ is out of date
+docs-check:  ## Fail if docs/site/ is out of date or citations disagree with docs/references.bib
 	uv run scripts/build_docs.py --check
+	uv run python scripts/check_citations.py
 
 stack-up:  ## Start the local lab stack (vLLM + Prometheus + Grafana)
 	$(COMPOSE) up -d

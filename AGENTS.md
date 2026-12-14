@@ -55,7 +55,7 @@ docs/              Markdown specs (source of truth); docs/site/ is GENERATED HTM
 | Coverage gates (ADR-0007) | `make coverage` |
 | GPU tests (needs GPU + vLLM, run by a human) | `make test-gpu` |
 | Build the HTML docs | `make docs` |
-| Check that the HTML docs are up to date | `make docs-check` |
+| Check that the HTML docs are up to date and citations match `docs/references.bib` | `make docs-check` |
 | Local stack | `make stack-up` / `make stack-down` |
 
 The product targets Linux, because vLLM has no native Windows support. Develop in WSL2 or on the Linux GPU box. The docs and the pure-Python modules work anywhere.

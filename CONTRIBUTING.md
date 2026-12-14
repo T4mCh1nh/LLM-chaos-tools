@@ -40,7 +40,7 @@ Fill in [.github/pull_request_template.md](.github/pull_request_template.md). A 
 
 | Check (status name) | What it runs |
 |---|---|
-| `Lint, types, layering, docs` | `uv sync --locked`, `make lint` (ruff, ruff format, mypy strict, [import layering](docs/03-architecture.md#layering-rules)), `make docs-check` |
+| `Lint, types, layering, docs` | `uv sync --locked`, `make lint` (ruff, ruff format, mypy strict, [import layering](docs/03-architecture.md#layering-rules)), `make docs-check` (HTML up to date, [citations](docs/01-background-related-work.md) match `docs/references.bib`) |
 | `Tests (Python 3.11)`, `Tests (Python 3.12)` | `uv sync --locked`, `make test` (unit + integration; no GPU, no k8s), `make coverage` ([coverage gates](docs/adr/0007-coverage-with-pytest-cov.md)) |
 
 `uv sync --locked` fails when `uv.lock` does not match `pyproject.toml`. Run `uv lock` and commit the lockfile with your change. GPU and k8s tests never run in CI. The author runs them on the lab hosts and pastes the output into the PR.
