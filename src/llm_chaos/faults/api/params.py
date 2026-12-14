@@ -15,7 +15,11 @@ from llm_chaos.faults.base import FaultParams, FaultTypeInfo, Injector, Priority
 from llm_chaos.faults.common import Probability
 
 __all__ = [
+    "ERROR_INFO",
     "FAULT_TYPES",
+    "LATENCY_INFO",
+    "REQUEST_MUTATION_INFO",
+    "STREAM_CUT_INFO",
     "ApiErrorParams",
     "ApiLatencyParams",
     "ApiSelectorParams",
@@ -88,39 +92,45 @@ class RequestMutationParams(ApiSelectorParams):
         return self
 
 
-FAULT_TYPES = (
-    FaultTypeInfo(
-        type_name="api.latency",
-        catalog_id="F-API-01",
-        params_model=ApiLatencyParams,
-        injector=Injector.PROXY,
-        summary="Delay requests or SSE chunks at the gateway.",
-        card="LC-016",
-    ),
-    FaultTypeInfo(
-        type_name="api.error",
-        catalog_id="F-API-02",
-        params_model=ApiErrorParams,
-        injector=Injector.PROXY,
-        summary="Answer with 5xx or 429 without calling upstream.",
-        card="LC-016",
-    ),
-    FaultTypeInfo(
-        type_name="api.stream_cut",
-        catalog_id="F-API-03",
-        params_model=StreamCutParams,
-        injector=Injector.PROXY,
-        summary="Cut or stall an SSE stream after N chunks.",
-        priority=Priority.SHOULD,
-        card="LC-016",
-    ),
-    FaultTypeInfo(
-        type_name="api.request_mutation",
-        catalog_id="F-API-04",
-        params_model=RequestMutationParams,
-        injector=Injector.PROXY,
-        summary="Rewrite requests: sampling params, system prompt, model name.",
-        priority=Priority.SHOULD,
-        card="LC-036",
-    ),
+LATENCY_INFO = FaultTypeInfo(
+    type_name="api.latency",
+    catalog_id="F-API-01",
+    params_model=ApiLatencyParams,
+    injector=Injector.PROXY,
+    summary="Delay requests or SSE chunks at the gateway.",
+    executor="llm_chaos.faults.api.executors:ApiLatency",
+    card="LC-016",
 )
+
+ERROR_INFO = FaultTypeInfo(
+    type_name="api.error",
+    catalog_id="F-API-02",
+    params_model=ApiErrorParams,
+    injector=Injector.PROXY,
+    summary="Answer with 5xx or 429 without calling upstream.",
+    executor="llm_chaos.faults.api.executors:ApiError",
+    card="LC-016",
+)
+
+STREAM_CUT_INFO = FaultTypeInfo(
+    type_name="api.stream_cut",
+    catalog_id="F-API-03",
+    params_model=StreamCutParams,
+    injector=Injector.PROXY,
+    summary="Cut or stall an SSE stream after N chunks.",
+    priority=Priority.SHOULD,
+    executor="llm_chaos.faults.api.executors:ApiStreamCut",
+    card="LC-016",
+)
+
+REQUEST_MUTATION_INFO = FaultTypeInfo(
+    type_name="api.request_mutation",
+    catalog_id="F-API-04",
+    params_model=RequestMutationParams,
+    injector=Injector.PROXY,
+    summary="Rewrite requests: sampling params, system prompt, model name.",
+    priority=Priority.SHOULD,
+    card="LC-036",
+)
+
+FAULT_TYPES = (LATENCY_INFO, ERROR_INFO, STREAM_CUT_INFO, REQUEST_MUTATION_INFO)

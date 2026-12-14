@@ -39,7 +39,7 @@ Every fault has an ID (`F-<LAYER>-nn`), a type name used in specs (`layer.name`)
 
 The params models live in `src/llm_chaos/faults/<layer>/params.py` (LC-011) and are the exact reference: every field is camelCase in YAML, and unknown fields are errors. Durations are written `500ms`, `30s`, `5m`, `1h`.
 
-**API selector.** Every `api.*` fault also takes `probability` (default 1), `path` (a glob over the request path), `model`, `headerMatch` (header → value, all must match) and `excludeCanary` (default false).
+**API selector.** Every `api.*` fault also takes `probability` (default 1), `path` (a glob over the request path), `model` (the `model` field of the JSON body), `headerMatch` (header → value, all must match; names are case-insensitive) and `excludeCanary` (default false). The probability draw uses the fault's seeded generator and happens only for requests that pass every other filter, so the affected requests are reproducible for a given seed and request order. When several faults match one request, `api.error` answers first; otherwise delays add up.
 
 **Lease caps (`max_ttl`).** 30 minutes by default; 10 minutes for `infra.process_kill`, `infra.process_pause` and `infra.pod_kill`, because a stalled or missing engine is the most disruptive state to leave behind.
 
@@ -58,21 +58,21 @@ Flipping `exponent_msb` usually produces huge or tiny values, often NaN or Inf d
 
 ### F-API-01 · `api.latency`
 
-- **Mechanism:** the proxy sleeps `delay ± jitter` before forwarding, or between SSE chunks when `where: between_chunks` is set.
-- **Params:** `delay`, `jitter`, `probability`, `where` (`before_upstream`, `between_chunks`), `excludeCanary`.
+- **Mechanism:** the proxy sleeps `delay ± jitter` (uniform, never below 0, drawn from the fault's seeded generator) before forwarding, or between SSE events when `where: between_chunks` is set. With `between_chunks`, responses that are not SSE streams are not delayed, and the bytes are unchanged.
+- **Params:** `delay`, `jitter`, `where` (`before_upstream`, `between_chunks`), plus the API selector.
 - **Symptoms:** higher TTFT and end-to-end latency, with correct content.
 - **Expected detection:** SLO alerts. The canary must **not** raise a content alarm, which makes this fault the false-positive control.
 - **Recovery:** stop delaying. Reversible.
 
 ### F-API-02 · `api.error`
 
-- **Mechanism:** the proxy answers `status` (500, 502, 503 or 429) without calling upstream, with probability `p`.
+- **Mechanism:** the proxy answers `status` without calling upstream, with probability `p`. The default body is an OpenAI-style error (`{"error": {"message", "type", "code"}}`); `body` replaces it with plain text. `retryAfter` sets `Retry-After` in whole seconds, rounded up.
 - **Params:** `status` (429, 500, 502, 503 or 504; default 503), `body`, `retryAfter`, plus the API selector.
 - **Expected detection:** error-rate alerts. Canary probes record `outcome=error` (not `fail`).
 
 ### F-API-03 · `api.stream_cut`
 
-- **Mechanism:** forward N chunks, then close the connection (`cut`) or stop sending without closing (`stall`).
+- **Mechanism:** forward `afterChunks` SSE events (complete `data:` events, not TCP reads), then end the response unfinished, so the client sees a truncated stream (`cut`), or first hold the connection open, sending nothing, until the fault is recovered or the client leaves (`stall`). Only SSE responses are affected; the proxy asks upstream for an uncompressed stream while the fault matches a request.
 - **Params:** `afterChunks` (default 1), `mode` (cut, stall), plus the API selector.
 - **Symptoms:** truncated answers. Clients may treat them as complete, which makes this fault *partly* silent.
 

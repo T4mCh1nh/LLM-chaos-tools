@@ -87,7 +87,7 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["scripts", "benchmarks/analysis"]  # lets tests import the repo tooling and analysis helpers
+pythonpath = ["scripts", "benchmarks/analysis", "tests"]  # repo tooling, analysis helpers, tests/fakes
 addopts = "-ra --strict-markers"
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"

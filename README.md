@@ -81,7 +81,8 @@ In `.env`, change at least `LLMCHAOS_FCP_TOKEN` and `GRAFANA_ADMIN_PASSWORD`. Ke
 |---|---|---|
 | Lint, types, import layering | `make lint` | `uv run ruff check .` · `uv run ruff format --check .` · `uv run mypy` · `uv run python scripts/check_layers.py` |
 | Format and auto-fix | `make fmt` | `uv run ruff format .` · `uv run ruff check --fix .` |
-| Unit and integration tests | `make test` | `uv run pytest -m "not gpu and not k8s"` |
+| Unit and integration tests | `make test` | `uv run pytest -m "not gpu and not k8s and not slow"` |
+| Timing tests (proxy overhead, Linux only) | `make test-slow` | `uv run pytest -m slow` |
 | Coverage gate (lab guard at 100 %) | `make coverage` | see the `coverage` target in the [Makefile](Makefile) |
 | Build the HTML docs | `make docs` | `uv run scripts/build_docs.py` |
 | Check docs and citations | `make docs-check` | `uv run scripts/build_docs.py --check` · `uv run python scripts/check_citations.py` |

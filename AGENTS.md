@@ -53,6 +53,7 @@ docs/              Markdown specs (source of truth); docs/site/ is GENERATED HTM
 | Format | `make fmt` |
 | Unit and integration tests (CPU) | `make test` |
 | Coverage gates (ADR-0007) | `make coverage` |
+| Timing tests (NFR-03 overhead; Linux lab box, not CI) | `make test-slow` |
 | GPU tests (needs GPU + vLLM, run by a human) | `make test-gpu` |
 | Build the HTML docs | `make docs` |
 | Check that the HTML docs are up to date and citations match `docs/references.bib` | `make docs-check` |

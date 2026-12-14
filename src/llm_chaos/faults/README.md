@@ -1,6 +1,6 @@
 # `llm_chaos.faults`: fault model, registry and implementations
 
-> Status: base, registry, bit helpers and every params model implemented (LC-011); executors come with one card per fault · Cards: LC-011, then one card per fault · Contract doc: [docs/04-fault-catalog.md](../../../docs/04-fault-catalog.md)
+> Status: base, registry, bit helpers and every params model implemented (LC-011); executors come with one card per fault (done: `api.latency`, `api.error`, `api.stream_cut`, LC-016) · Cards: LC-011, then one card per fault · Contract doc: [docs/04-fault-catalog.md](../../../docs/04-fault-catalog.md)
 
 ## Purpose
 
@@ -26,6 +26,7 @@ Every layer folder follows the same split:
 
 - `params.py`: **pure** Pydantic param models, importable by the control plane for spec validation.
 - `<fault_name>.py`: the executor, which may import heavy dependencies **inside functions** only.
+- `api/` is the exception: its three executors are thin (they add a rule to the proxy and remove it), so they share `executors.py`, and `rules.py` holds what a rule does to a request. The proxy passes its rule table as `FaultContext.runtime`.
 
 ## The Fault contract
 

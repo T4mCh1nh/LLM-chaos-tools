@@ -1,6 +1,6 @@
 # `llm_chaos.observability`: metrics, logs, events
 
-> Status: `metrics.py` holds the injector fault metrics (`FaultMetrics`, LC-012); the rest is not implemented · Cards: LC-012 (fault metrics), LC-021 · Owner: R4
+> Status: `metrics.py` holds the injector fault metrics (`FaultMetrics`, LC-012) and the proxy metrics (`ProxyMetrics`, LC-016); the rest is not implemented · Cards: LC-012, LC-016, LC-021 · Owner: R4
 
 ## Responsibilities
 

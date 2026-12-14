@@ -1,7 +1,7 @@
 # Run from WSL2 / Linux. On plain Windows, run the commands after each target by hand.
 COMPOSE := docker compose -f deploy/compose/docker-compose.yml --env-file .env
 
-.PHONY: help setup lint fmt test coverage test-gpu test-k8s docs docs-check stack-up stack-down stack-logs stack-check clean
+.PHONY: help setup lint fmt test test-slow coverage test-gpu test-k8s docs docs-check stack-up stack-down stack-logs stack-check clean
 
 help:  ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -21,8 +21,11 @@ fmt:  ## Auto-format and auto-fix
 	uv run ruff format .
 	uv run ruff check --fix .
 
-test:  ## CPU tests (unit + integration)
-	uv run pytest -m "not gpu and not k8s"
+test:  ## CPU tests (unit + integration), without the slow timing tests
+	uv run pytest -m "not gpu and not k8s and not slow"
+
+test-slow:  ## Timing tests (proxy overhead, NFR-03): run on the Linux lab box, not in CI
+	uv run pytest -m slow
 
 coverage:  ## Coverage gates (ADR-0007): 100 % branch coverage of the lab guard
 	uv run pytest tests/unit/safety --cov --cov-report=

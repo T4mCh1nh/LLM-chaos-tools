@@ -291,7 +291,7 @@
 </tbody>
 </table>
 <p>The params models live in <code>src/llm_chaos/faults/&lt;layer&gt;/params.py</code> (LC-011) and are the exact reference: every field is camelCase in YAML, and unknown fields are errors. Durations are written <code>500ms</code>, <code>30s</code>, <code>5m</code>, <code>1h</code>.</p>
-<p><strong>API selector.</strong> Every <code>api.*</code> fault also takes <code>probability</code> (default 1), <code>path</code> (a glob over the request path), <code>model</code>, <code>headerMatch</code> (header → value, all must match) and <code>excludeCanary</code> (default false).</p>
+<p><strong>API selector.</strong> Every <code>api.*</code> fault also takes <code>probability</code> (default 1), <code>path</code> (a glob over the request path), <code>model</code> (the <code>model</code> field of the JSON body), <code>headerMatch</code> (header → value, all must match; names are case-insensitive) and <code>excludeCanary</code> (default false). The probability draw uses the fault's seeded generator and happens only for requests that pass every other filter, so the affected requests are reproducible for a given seed and request order. When several faults match one request, <code>api.error</code> answers first; otherwise delays add up.</p>
 <p><strong>Lease caps (<code>max_ttl</code>).</strong> 30 minutes by default; 10 minutes for <code>infra.process_kill</code>, <code>infra.process_pause</code> and <code>infra.pod_kill</code>, because a stalled or missing engine is the most disruptive state to leave behind.</p>
 <h3 id="dtype-aware-bit-positions">Dtype-aware bit positions<a class="headerlink" href="#dtype-aware-bit-positions" title="Permanent link">#</a></h3>
 <table>
@@ -339,21 +339,21 @@
 <h2 id="fault-cards">Fault cards<a class="headerlink" href="#fault-cards" title="Permanent link">#</a></h2>
 <h3 id="f-api-01-apilatency">F-API-01 · <code>api.latency</code><a class="headerlink" href="#f-api-01-apilatency" title="Permanent link">#</a></h3>
 <ul>
-<li><strong>Mechanism:</strong> the proxy sleeps <code>delay ± jitter</code> before forwarding, or between SSE chunks when <code>where: between_chunks</code> is set.</li>
-<li><strong>Params:</strong> <code>delay</code>, <code>jitter</code>, <code>probability</code>, <code>where</code> (<code>before_upstream</code>, <code>between_chunks</code>), <code>excludeCanary</code>.</li>
+<li><strong>Mechanism:</strong> the proxy sleeps <code>delay ± jitter</code> (uniform, never below 0, drawn from the fault's seeded generator) before forwarding, or between SSE events when <code>where: between_chunks</code> is set. With <code>between_chunks</code>, responses that are not SSE streams are not delayed, and the bytes are unchanged.</li>
+<li><strong>Params:</strong> <code>delay</code>, <code>jitter</code>, <code>where</code> (<code>before_upstream</code>, <code>between_chunks</code>), plus the API selector.</li>
 <li><strong>Symptoms:</strong> higher TTFT and end-to-end latency, with correct content.</li>
 <li><strong>Expected detection:</strong> SLO alerts. The canary must <strong>not</strong> raise a content alarm, which makes this fault the false-positive control.</li>
 <li><strong>Recovery:</strong> stop delaying. Reversible.</li>
 </ul>
 <h3 id="f-api-02-apierror">F-API-02 · <code>api.error</code><a class="headerlink" href="#f-api-02-apierror" title="Permanent link">#</a></h3>
 <ul>
-<li><strong>Mechanism:</strong> the proxy answers <code>status</code> (500, 502, 503 or 429) without calling upstream, with probability <code>p</code>.</li>
+<li><strong>Mechanism:</strong> the proxy answers <code>status</code> without calling upstream, with probability <code>p</code>. The default body is an OpenAI-style error (<code>{"error": {"message", "type", "code"}}</code>); <code>body</code> replaces it with plain text. <code>retryAfter</code> sets <code>Retry-After</code> in whole seconds, rounded up.</li>
 <li><strong>Params:</strong> <code>status</code> (429, 500, 502, 503 or 504; default 503), <code>body</code>, <code>retryAfter</code>, plus the API selector.</li>
 <li><strong>Expected detection:</strong> error-rate alerts. Canary probes record <code>outcome=error</code> (not <code>fail</code>).</li>
 </ul>
 <h3 id="f-api-03-apistream_cut">F-API-03 · <code>api.stream_cut</code><a class="headerlink" href="#f-api-03-apistream_cut" title="Permanent link">#</a></h3>
 <ul>
-<li><strong>Mechanism:</strong> forward N chunks, then close the connection (<code>cut</code>) or stop sending without closing (<code>stall</code>).</li>
+<li><strong>Mechanism:</strong> forward <code>afterChunks</code> SSE events (complete <code>data:</code> events, not TCP reads), then end the response unfinished, so the client sees a truncated stream (<code>cut</code>), or first hold the connection open, sending nothing, until the fault is recovered or the client leaves (<code>stall</code>). Only SSE responses are affected; the proxy asks upstream for an uncompressed stream while the fault matches a request.</li>
 <li><strong>Params:</strong> <code>afterChunks</code> (default 1), <code>mode</code> (cut, stall), plus the API selector.</li>
 <li><strong>Symptoms:</strong> truncated answers. Clients may treat them as complete, which makes this fault <em>partly</em> silent.</li>
 </ul>
