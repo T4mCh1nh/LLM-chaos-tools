@@ -1,10 +1,12 @@
 # Deployment
 
+Start the local stack with `make stack-up` and check it with `scripts/stack_check.sh`; the steps are in [docs/10](../docs/10-dev-environment.md#lab-stack-lc-004).
+
 | Folder | Content | Card |
 |---|---|---|
-| `compose/` | Local lab stack for one GPU host (DRAFT) | LC-004 |
-| `prometheus/` | Scrape config + alert rules (DRAFT) | LC-004, LC-035 |
-| `grafana/` | Provisioning + dashboards (`Classic health` vs `Canary truth`) | LC-021 |
+| `compose/` | Local lab stack for one GPU host: vLLM, DCGM exporter, Prometheus, Grafana | LC-004 |
+| `prometheus/` | Scrape config (LC-004) + alert rules (draft until LC-035) | LC-004, LC-035 |
+| `grafana/` | Provisioning (datasource + dashboard provider: LC-004) + dashboards (`Classic health` vs `Canary truth`: LC-021) | LC-004, LC-021 |
 | `docker/` | Images: `engine` (pinned vLLM + plugin), `llmchaos` (proxy, canary, controller), `node-agent` | LC-030, LC-040 |
 | `k8s/` | Kustomize base + overlays for k3s (1 GPU, 2 GPU TP=2) | LC-040 |
 

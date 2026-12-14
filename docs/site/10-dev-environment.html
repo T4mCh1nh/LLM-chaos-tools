@@ -133,8 +133,11 @@ docker<span class="w"> </span>pull<span class="w"> </span>vllm/vllm-openai:v0.35
 scripts/gpu_check.sh<span class="w"> </span>host<span class="w">                     </span><span class="c1"># driver reports CUDA &gt;= 13.2? Docker reachable?</span>
 scripts/gpu_check.sh<span class="w"> </span>image<span class="w">                    </span><span class="c1"># versions inside the image; GPU visible in a container</span>
 
-<span class="c1"># 2. Lab stack (after LC-004)</span>
+<span class="c1"># 2. Lab stack (LC-004): vLLM + DCGM exporter + Prometheus + Grafana</span>
+docker<span class="w"> </span>stop<span class="w"> </span>vllm-baseline<span class="w"> </span><span class="m">2</span>&gt;/dev/null<span class="w">         </span><span class="c1"># frees port 8000 if the LC-003 server still runs</span>
 make<span class="w"> </span>stack-up
+docker<span class="w"> </span>compose<span class="w"> </span>-f<span class="w"> </span>deploy/compose/docker-compose.yml<span class="w"> </span>--env-file<span class="w"> </span>.env<span class="w"> </span>ps<span class="w">   </span><span class="c1"># wait until vllm is healthy</span>
+scripts/stack_check.sh<span class="w">                        </span><span class="c1"># every Prometheus target UP, Grafana datasource OK</span>
 curl<span class="w"> </span>-s<span class="w"> </span>localhost:8000/v1/models<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>.
 curl<span class="w"> </span>-s<span class="w"> </span>localhost:8000/v1/chat/completions<span class="w"> </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>-d<span class="w"> </span><span class="s1">'{"model":"Qwen/Qwen2.5-1.5B-Instruct","messages":[{"role":"user","content":"Compute 17*23. Number only."}],"temperature":0}'</span>
@@ -149,7 +152,83 @@ scripts/gpu_check.sh<span class="w"> </span>server
 scripts/gpu_check.sh<span class="w"> </span>bench
 </code></pre></div>
 
-<p>Open Grafana at <code>http://&lt;gpu-box&gt;:3000</code> and Prometheus at <code>http://&lt;gpu-box&gt;:9090</code>.</p>
+<h2 id="lab-stack-lc-004">Lab stack (LC-004)<a class="headerlink" href="#lab-stack-lc-004" title="Permanent link">#</a></h2>
+<p><code>make stack-up</code> starts four containers from <a href="../../deploy/compose/docker-compose.yml"><code>deploy/compose/docker-compose.yml</code></a>:</p>
+<table>
+<thead>
+<tr>
+<th>Service</th>
+<th>Image (pinned in <code>.env</code>)</th>
+<th>Port</th>
+<th>What it gives</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>vllm</code></td>
+<td><code>VLLM_IMAGE</code> = <code>vllm/vllm-openai:v0.35.0</code></td>
+<td>8000</td>
+<td>OpenAI API + <code>/metrics</code></td>
+</tr>
+<tr>
+<td><code>dcgm-exporter</code></td>
+<td><code>nvcr.io/nvidia/k8s/dcgm-exporter:4.5.2-4.8.1-ubuntu22.04</code></td>
+<td>9400</td>
+<td>GPU utilisation, memory, clocks, power, XID errors</td>
+</tr>
+<tr>
+<td><code>prometheus</code></td>
+<td><code>prom/prometheus:v3.17.0</code></td>
+<td>9090</td>
+<td>scrapes <code>prometheus</code>, <code>vllm</code>, <code>dcgm</code> every 5 s; alert rules from <code>deploy/prometheus/rules/</code></td>
+</tr>
+<tr>
+<td><code>grafana</code></td>
+<td><code>grafana/grafana:13.4.0</code></td>
+<td>3000</td>
+<td>Prometheus datasource (uid <code>llmchaos-prometheus</code>) and the <code>LLM-Chaos</code> dashboard folder, both provisioned</td>
+</tr>
+</tbody>
+</table>
+<p>The tags were the latest releases on 2026-12-14. The llm-chaos services (proxy, node agent, engine plugin, canary, controller) have commented-out scrape jobs in <code>deploy/prometheus/prometheus.yml</code>; the card that adds each service enables its job.</p>
+<p><strong>Ports bind to <code>127.0.0.1</code></strong> by default (<code>LLMCHAOS_BIND_ADDR</code>): Grafana lets anonymous users view, and vLLM dev mode exposes <code>/reset_prefix_cache</code>. From your laptop, open an SSH tunnel and browse <code>http://localhost:3000</code> (Grafana, user <code>admin</code>, password <code>GRAFANA_ADMIN_PASSWORD</code> from <code>.env</code>) and <code>http://localhost:9090</code> (Prometheus):</p>
+<div class="highlight"><pre><span></span><code>ssh<span class="w"> </span>-L<span class="w"> </span><span class="m">3000</span>:localhost:3000<span class="w"> </span>-L<span class="w"> </span><span class="m">9090</span>:localhost:9090<span class="w"> </span>-L<span class="w"> </span><span class="m">8000</span>:localhost:8000<span class="w"> </span>&lt;user&gt;@&lt;gpu-box&gt;
+</code></pre></div>
+
+<p><strong>DCGM exporter and the driver.</strong> The exporter tag is <code>&lt;DCGM version&gt;-&lt;exporter version&gt;-&lt;OS&gt;</code>. DCGM 4.x needs a driver branch it supports, so if the <code>dcgm-exporter</code> container exits or <code>scripts/stack_check.sh</code> reports no <code>DCGM_FI_DEV_GPU_UTIL</code> series, compare the driver recorded by <code>scripts/gpu_check.sh host</code> with the <a href="https://docs.nvidia.com/datacenter/dcgm/latest/">DCGM release notes</a> and set <code>DCGM_EXPORTER_TAG</code> in <code>.env</code> to a tag that supports it. The check records the driver the exporter sees (<code>dcgm_driver</code> in <code>versions.env</code>). The profiling metrics (<code>DCGM_FI_PROF_*</code>) need <code>SYS_ADMIN</code>, which the compose file grants to this container only; on GeForce cards some of them are not available.</p>
+<p><code>scripts/stack_check.sh</code> is read-only. It writes to <code>runs/lc-004/&lt;UTC time&gt;/</code> and checks:</p>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Passes when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>config</td>
+<td><code>docker compose config</code> and <code>promtool check config</code> accept the files (<code>scripts/stack_check.sh config</code> runs only this, also in CI)</td>
+</tr>
+<tr>
+<td>images</td>
+<td>each service has a running container; the image digests are recorded</td>
+</tr>
+<tr>
+<td>vLLM</td>
+<td><code>/health</code> answers</td>
+</tr>
+<tr>
+<td>Prometheus</td>
+<td>ready; <strong>every active target is <code>up</code></strong>; <code>vllm:num_requests_running</code> and <code>DCGM_FI_DEV_GPU_UTIL</code> have series</td>
+</tr>
+<tr>
+<td>Grafana</td>
+<td><code>/api/health</code> is ok; datasource <code>llmchaos-prometheus</code> exists and its health check passes</td>
+</tr>
+</tbody>
+</table>
+<p>After the first successful run, take a screenshot of Prometheus <strong>Status → Targets</strong> and of the Grafana datasource page, save them as <code>docs/img/lc-004-targets.png</code> and <code>docs/img/lc-004-grafana.png</code>, and link them here. Paste <code>summary.txt</code> into the commit message.</p>
+<p>Stack screenshot: <em>to be added from the first run on GPU box A.</em></p>
 <h2 id="models">Models<a class="headerlink" href="#models" title="Permanent link">#</a></h2>
 <table>
 <thead>
@@ -233,6 +312,7 @@ scripts/gpu_check.sh<span class="w"> </span>bench
 <li><a href="#software-baseline">Software baseline</a></li>
 <li><a href="#first-time-setup-laptop">First-time setup (laptop)</a></li>
 <li><a href="#gpu-box-setup-owner-r2-r4-lc-003lc-004">GPU box setup (owner: R2 + R4, LC-003/LC-004)</a></li>
+<li><a href="#lab-stack-lc-004">Lab stack (LC-004)</a></li>
 <li><a href="#models">Models</a></li>
 <li><a href="#environment-variables">Environment variables</a></li>
 <li><a href="#remote-development-on-the-gpu-box">Remote development on the GPU box</a></li>

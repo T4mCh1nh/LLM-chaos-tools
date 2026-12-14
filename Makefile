@@ -1,7 +1,7 @@
 # Run from WSL2 / Linux. On plain Windows, run the commands after each target by hand.
 COMPOSE := docker compose -f deploy/compose/docker-compose.yml --env-file .env
 
-.PHONY: help setup lint fmt test coverage test-gpu test-k8s docs docs-check stack-up stack-down stack-logs clean
+.PHONY: help setup lint fmt test coverage test-gpu test-k8s docs docs-check stack-up stack-down stack-logs stack-check clean
 
 help:  ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -40,7 +40,7 @@ docs-check:  ## Fail if docs/site/ is out of date or citations disagree with doc
 	uv run scripts/build_docs.py --check
 	uv run python scripts/check_citations.py
 
-stack-up:  ## Start the local lab stack (vLLM + Prometheus + Grafana)
+stack-up:  ## Start the local lab stack (vLLM + Prometheus + Grafana + DCGM exporter)
 	$(COMPOSE) up -d
 
 stack-down:  ## Stop the local lab stack
@@ -48,6 +48,9 @@ stack-down:  ## Stop the local lab stack
 
 stack-logs:  ## Follow the stack logs
 	$(COMPOSE) logs -f --tail=100
+
+stack-check:  ## Check that every Prometheus target is UP and Grafana has its datasource (LC-004)
+	scripts/stack_check.sh
 
 clean:  ## Remove caches (keeps runs/)
 	rm -rf .pytest_cache .mypy_cache .ruff_cache .coverage htmlcov dist build

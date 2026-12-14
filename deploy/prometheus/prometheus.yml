@@ -1,4 +1,7 @@
-# DRAFT: validated in LC-004. Every llm-chaos service serves /metrics on its admin port.
+# Prometheus scrape config for the local lab stack (LC-004).
+# Every job below must be UP after `make stack-up` (checked by scripts/stack_check.sh).
+# The llm-chaos services do not exist yet; their jobs are listed at the bottom, commented
+# out, and each card that adds a service enables its job in the same change.
 global:
   scrape_interval: 5s
   evaluation_interval: 5s
@@ -7,30 +10,39 @@ rule_files:
   - /etc/prometheus/rules/*.yml
 
 scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+
   - job_name: vllm
     static_configs:
       - targets: ["vllm:8000"]
 
-  - job_name: llmchaos-proxy
+  - job_name: dcgm
     static_configs:
-      - targets: ["host.docker.internal:9401"]
+      - targets: ["dcgm-exporter:9400"]
 
-  - job_name: llmchaos-node-agent
-    static_configs:
-      - targets: ["host.docker.internal:9402"]
-
-  - job_name: llmchaos-engine-plugin
-    static_configs:
-      - targets: ["vllm:9410"]
-
-  - job_name: llmchaos-canary
-    static_configs:
-      - targets: ["host.docker.internal:9500"]
-
-  - job_name: llmchaos-controller
-    static_configs:
-      - targets: ["host.docker.internal:9501"]
-
-  # - job_name: dcgm
+  # TODO(LC-016): proxy admin port
+  # - job_name: llmchaos-proxy
   #   static_configs:
-  #     - targets: ["dcgm-exporter:9400"]
+  #     - targets: ["host.docker.internal:9401"]
+
+  # TODO(LC-022): node agent
+  # - job_name: llmchaos-node-agent
+  #   static_configs:
+  #     - targets: ["host.docker.internal:9402"]
+
+  # TODO(LC-030): engine plugin, one target per rank (9410 + rank)
+  # - job_name: llmchaos-engine-plugin
+  #   static_configs:
+  #     - targets: ["vllm:9410"]
+
+  # TODO(LC-019): canary service
+  # - job_name: llmchaos-canary
+  #   static_configs:
+  #     - targets: ["host.docker.internal:9500"]
+
+  # TODO(LC-014): controller, only up during a run
+  # - job_name: llmchaos-controller
+  #   static_configs:
+  #     - targets: ["host.docker.internal:9501"]

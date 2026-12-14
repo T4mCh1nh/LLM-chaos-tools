@@ -1,6 +1,6 @@
 # Grafana
 
-Planned (LC-021):
+Provisioning is in place (LC-004); the dashboards are planned (LC-021):
 
 ```text
 grafana/

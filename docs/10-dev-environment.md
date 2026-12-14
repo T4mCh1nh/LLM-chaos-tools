@@ -45,8 +45,11 @@ docker pull vllm/vllm-openai:v0.35.0          # about 10 GB compressed
 scripts/gpu_check.sh host                     # driver reports CUDA >= 13.2? Docker reachable?
 scripts/gpu_check.sh image                    # versions inside the image; GPU visible in a container
 
-# 2. Lab stack (after LC-004)
+# 2. Lab stack (LC-004): vLLM + DCGM exporter + Prometheus + Grafana
+docker stop vllm-baseline 2>/dev/null         # frees port 8000 if the LC-003 server still runs
 make stack-up
+docker compose -f deploy/compose/docker-compose.yml --env-file .env ps   # wait until vllm is healthy
+scripts/stack_check.sh                        # every Prometheus target UP, Grafana datasource OK
 curl -s localhost:8000/v1/models | jq .
 curl -s localhost:8000/v1/chat/completions -H 'Content-Type: application/json' \
   -d '{"model":"Qwen/Qwen2.5-1.5B-Instruct","messages":[{"role":"user","content":"Compute 17*23. Number only."}],"temperature":0}'
@@ -61,7 +64,40 @@ scripts/gpu_check.sh server
 scripts/gpu_check.sh bench
 ```
 
-Open Grafana at `http://<gpu-box>:3000` and Prometheus at `http://<gpu-box>:9090`.
+## Lab stack (LC-004)
+
+`make stack-up` starts four containers from [`deploy/compose/docker-compose.yml`](../deploy/compose/docker-compose.yml):
+
+| Service | Image (pinned in `.env`) | Port | What it gives |
+|---|---|---|---|
+| `vllm` | `VLLM_IMAGE` = `vllm/vllm-openai:v0.35.0` | 8000 | OpenAI API + `/metrics` |
+| `dcgm-exporter` | `nvcr.io/nvidia/k8s/dcgm-exporter:4.5.2-4.8.1-ubuntu22.04` | 9400 | GPU utilisation, memory, clocks, power, XID errors |
+| `prometheus` | `prom/prometheus:v3.17.0` | 9090 | scrapes `prometheus`, `vllm`, `dcgm` every 5 s; alert rules from `deploy/prometheus/rules/` |
+| `grafana` | `grafana/grafana:13.4.0` | 3000 | Prometheus datasource (uid `llmchaos-prometheus`) and the `LLM-Chaos` dashboard folder, both provisioned |
+
+The tags were the latest releases on 2026-12-14. The llm-chaos services (proxy, node agent, engine plugin, canary, controller) have commented-out scrape jobs in `deploy/prometheus/prometheus.yml`; the card that adds each service enables its job.
+
+**Ports bind to `127.0.0.1`** by default (`LLMCHAOS_BIND_ADDR`): Grafana lets anonymous users view, and vLLM dev mode exposes `/reset_prefix_cache`. From your laptop, open an SSH tunnel and browse `http://localhost:3000` (Grafana, user `admin`, password `GRAFANA_ADMIN_PASSWORD` from `.env`) and `http://localhost:9090` (Prometheus):
+
+```bash
+ssh -L 3000:localhost:3000 -L 9090:localhost:9090 -L 8000:localhost:8000 <user>@<gpu-box>
+```
+
+**DCGM exporter and the driver.** The exporter tag is `<DCGM version>-<exporter version>-<OS>`. DCGM 4.x needs a driver branch it supports, so if the `dcgm-exporter` container exits or `scripts/stack_check.sh` reports no `DCGM_FI_DEV_GPU_UTIL` series, compare the driver recorded by `scripts/gpu_check.sh host` with the [DCGM release notes](https://docs.nvidia.com/datacenter/dcgm/latest/) and set `DCGM_EXPORTER_TAG` in `.env` to a tag that supports it. The check records the driver the exporter sees (`dcgm_driver` in `versions.env`). The profiling metrics (`DCGM_FI_PROF_*`) need `SYS_ADMIN`, which the compose file grants to this container only; on GeForce cards some of them are not available.
+
+`scripts/stack_check.sh` is read-only. It writes to `runs/lc-004/<UTC time>/` and checks:
+
+| Check | Passes when |
+|---|---|
+| config | `docker compose config` and `promtool check config` accept the files (`scripts/stack_check.sh config` runs only this, also in CI) |
+| images | each service has a running container; the image digests are recorded |
+| vLLM | `/health` answers |
+| Prometheus | ready; **every active target is `up`**; `vllm:num_requests_running` and `DCGM_FI_DEV_GPU_UTIL` have series |
+| Grafana | `/api/health` is ok; datasource `llmchaos-prometheus` exists and its health check passes |
+
+After the first successful run, take a screenshot of Prometheus **Status → Targets** and of the Grafana datasource page, save them as `docs/img/lc-004-targets.png` and `docs/img/lc-004-grafana.png`, and link them here. Paste `summary.txt` into the commit message.
+
+Stack screenshot: *to be added from the first run on GPU box A.*
 
 ## Models
 

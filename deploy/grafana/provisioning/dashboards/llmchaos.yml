@@ -1,0 +1,12 @@
+# Dashboard provider (LC-004): loads every JSON file in deploy/grafana/dashboards/.
+# The dashboards themselves arrive with LC-021.
+apiVersion: 1
+
+providers:
+  - name: llmchaos
+    folder: LLM-Chaos
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    options:
+      path: /var/lib/grafana/dashboards

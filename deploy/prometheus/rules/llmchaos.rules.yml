@@ -1,4 +1,4 @@
-# DRAFT alert rules: finalised in LC-035. The thresholds come from canary calibration, not guesses.
+# Alert rules, finalised in LC-035. The thresholds come from canary calibration, not guesses.
 groups:
   - name: llmchaos-canary
     rules:

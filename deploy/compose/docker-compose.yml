@@ -1,30 +1,62 @@
-# DRAFT: validated and completed in LC-004. Do not rely on it before that card is done.
-# Local lab stack on one GPU host: vLLM + Prometheus + Grafana (+ DCGM exporter).
-# The llm-chaos services (proxy, canary, node agent) run on the host during development,
+# Local lab stack on one GPU host (LC-004): vLLM + Prometheus + Grafana + DCGM exporter.
+# The llm-chaos services (proxy, canary, node agent) run on the host during development
 # and get their own containers in LC-040.
+#
+#   cp .env.example .env && make stack-up && scripts/stack_check.sh
+#
+# Every port binds to LLMCHAOS_BIND_ADDR (default 127.0.0.1): Grafana is open to
+# anonymous viewers and vLLM dev mode exposes /reset_prefix_cache, so nothing listens on
+# the network unless you choose to. Reach the box over an SSH tunnel, or set
+# LLMCHAOS_BIND_ADDR=0.0.0.0 on a trusted lab network only.
 name: llmchaos-lab
 
 services:
   vllm:
-    # LC-030 replaces this with the engine image (pinned vLLM + llm-chaos plugin) from deploy/docker/.
+    # Pinned in ADR-0002. LC-030 replaces it with the engine image (pinned vLLM + llm-chaos
+    # plugin) from deploy/docker/.
     image: ${VLLM_IMAGE:?set VLLM_IMAGE to a pinned tag in .env}
-    # Check the argument style against the pinned image's entrypoint in LC-004.
+    # The image entrypoint is `vllm serve`, so the model is the first positional argument
+    # (docker/Dockerfile:1372 and vllm/entrypoints/cli/serve.py:56-58 @ v0.35.0).
     command:
-      - --model=${VLLM_MODEL}
+      - ${VLLM_MODEL:?set VLLM_MODEL in .env}
       - --tensor-parallel-size=${VLLM_TP_SIZE:-1}
       - --gpu-memory-utilization=${VLLM_GPU_MEMORY_UTILIZATION:-0.85}
       - --enable-prefix-caching
+      - --seed=${VLLM_SEED:-0}
     environment:
       HF_TOKEN: ${HF_TOKEN:-}
       VLLM_SERVER_DEV_MODE: ${VLLM_SERVER_DEV_MODE:-0}
       LLMCHAOS_LAB_MODE: ${LLMCHAOS_LAB_MODE:-0}
       LLMCHAOS_FCP_TOKEN: ${LLMCHAOS_FCP_TOKEN:-}
     ports:
-      - "8000:8000"
-      # - "9410-9411:9410-9411"   # engine plugin FCP (one per rank), from LC-030
+      - "${LLMCHAOS_BIND_ADDR:-127.0.0.1}:8000:8000"
+      # TODO(LC-030): engine plugin FCP, one port per rank: "9410-9411:9410-9411"
     volumes:
       - hf-cache:/root/.cache/huggingface
     ipc: host
+    healthcheck:
+      # The image has python3 but is not guaranteed to have curl.
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=5)"]
+      interval: 15s
+      timeout: 10s
+      retries: 3
+      start_period: 15m   # first start downloads the model and captures CUDA graphs
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  dcgm-exporter:
+    # GPU health and utilisation metrics. DCGM 4.5.2 / exporter 4.8.1: check that the host
+    # driver is supported (scripts/stack_check.sh records it); see docs/10.
+    image: nvcr.io/nvidia/k8s/dcgm-exporter:${DCGM_EXPORTER_TAG:-4.5.2-4.8.1-ubuntu22.04}
+    cap_add:
+      - SYS_ADMIN   # needed for the profiling metrics (DCGM_FI_PROF_*)
+    ports:
+      - "${LLMCHAOS_BIND_ADDR:-127.0.0.1}:9400:9400"
     deploy:
       resources:
         reservations:
@@ -34,31 +66,41 @@ services:
               capabilities: [gpu]
 
   prometheus:
-    image: prom/prometheus:${PROMETHEUS_TAG:-v2.53.0}
+    image: prom/prometheus:${PROMETHEUS_TAG:-v3.17.0}
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+      - --web.enable-lifecycle   # POST /-/reload after editing prometheus.yml
     volumes:
       - ../prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ../prometheus/rules:/etc/prometheus/rules:ro
+      - prometheus-data:/prometheus
     ports:
-      - "9090:9090"
+      - "${LLMCHAOS_BIND_ADDR:-127.0.0.1}:9090:9090"
     extra_hosts:
       - "host.docker.internal:host-gateway"   # scrape llm-chaos services running on the host
 
   grafana:
-    image: grafana/grafana:${GRAFANA_TAG:-11.1.0}
+    image: grafana/grafana:${GRAFANA_TAG:-13.4.0}
     environment:
       GF_AUTH_ANONYMOUS_ENABLED: "true"
       GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD in .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
     volumes:
       - ../grafana/provisioning:/etc/grafana/provisioning:ro
       - ../grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
     ports:
-      - "3000:3000"
-
-  # dcgm-exporter:            # GPU health/utilisation metrics, enabled in LC-004 (pin a tag that matches the driver)
-  #   image: nvcr.io/nvidia/k8s/dcgm-exporter:<pinned-tag>
-  #   cap_add: [SYS_ADMIN]
-  #   ports: ["9400:9400"]
-  #   deploy: {resources: {reservations: {devices: [{driver: nvidia, count: all, capabilities: [gpu]}]}}}
+      - "${LLMCHAOS_BIND_ADDR:-127.0.0.1}:3000:3000"
+    depends_on:
+      - prometheus
 
 volumes:
   hf-cache:
+  prometheus-data:
+  grafana-data:

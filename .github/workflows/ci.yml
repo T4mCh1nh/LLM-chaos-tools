@@ -1,7 +1,7 @@
 # CI for every PR and for main (LC-001). It runs the same Makefile targets as a developer:
 # `make lint` (ruff, format, mypy, import layering), `make docs-check` (HTML up to date,
 # citations match docs/references.bib: LC-002), `make test` and
-# `make coverage` (coverage gates, ADR-0007).
+# `make coverage` (coverage gates, ADR-0007), plus the lab stack config check (LC-004).
 # GPU and k8s tests are excluded: humans run those on the lab hosts.
 # Actions are pinned to a commit SHA; the comment gives the tag. Update both together.
 name: CI
@@ -37,6 +37,17 @@ jobs:
         run: make lint
       - name: Check that docs/site is up to date and citations match docs/references.bib
         run: make docs-check
+
+  deploy-config:
+    name: Lab stack config (compose + promtool)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate docker-compose.yml and prometheus.yml (LC-004)
+        run: scripts/stack_check.sh config
 
   test:
     name: Tests (Python ${{ matrix.python-version }})

@@ -1,0 +1,14 @@
+# Grafana datasource provisioning (LC-004). The fixed uid lets dashboards (LC-021)
+# reference the datasource without depending on its numeric id.
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    uid: llmchaos-prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: false
+    jsonData:
+      timeInterval: 5s   # matches the scrape interval in deploy/prometheus/prometheus.yml
