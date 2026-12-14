@@ -293,7 +293,12 @@
 <tr>
 <td>POST</td>
 <td><code>/v1/panic</code></td>
-<td>→ <code>{"recovered":["…"]}</code></td>
+<td>→ <code>{"recovered":["…"],"failed":[]}</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/metrics</code></td>
+<td>→ Prometheus text (<code>llmchaos_fault_*</code>)</td>
 </tr>
 </tbody>
 </table>
@@ -316,18 +321,22 @@
 <span class="w">  </span><span class="nt">"state"</span><span class="p">:</span><span class="w"> </span><span class="s2">"active"</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"injectedAt"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2027-02-01T10:31:00Z"</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"leaseExpiresAt"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2027-02-01T10:36:00Z"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"recoveredAt"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"recoveryReason"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"details"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"flips"</span><span class="p">:</span><span class="w"> </span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="nt">"blocks"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="mi">112</span><span class="p">,</span><span class="w"> </span><span class="mi">540</span><span class="p">,</span><span class="w"> </span><span class="mi">77</span><span class="p">,</span><span class="w"> </span><span class="mi">903</span><span class="p">],</span><span class="w"> </span><span class="nt">"layers"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span><span class="p">]},</span>
 <span class="w">  </span><span class="nt">"error"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span>
 <span class="p">}</span>
 </code></pre></div>
 
-<p><strong>Errors</strong> use RFC 7807 <code>application/problem+json</code>: 400 invalid params · 401 missing or bad token · 403 lab guard refused · 404 unknown fault id · 409 conflicting fault already active · 422 fault type not supported by this injector · 500 injection failed (state <code>failed</code>, and recovery has been attempted).</p>
+<p><code>state</code> follows the <a href="#fault-lifecycle">fault lifecycle</a>. <code>recoveryReason</code> is <code>delete</code>, <code>ttl</code> or <code>panic</code>. A fault id matches <code>[A-Za-z0-9][A-Za-z0-9._:/-]*</code> (at most 253 characters) and must not end in <code>/lease</code>; clients send it unescaped in the path.</p>
+<p><strong>Errors</strong> use RFC 7807 <code>application/problem+json</code>, with <code>type</code> = <code>https://llmchaos.dev/problems/&lt;slug&gt;</code>: 400 <code>invalid-request</code> (malformed body) or <code>fault-rejected</code> (invalid params, or the executor's pre-checks refused) · 401 <code>unauthorized</code> · 403 <code>guard-refused</code> · 404 <code>fault-not-found</code> · 409 <code>fault-conflict</code> (the id exists with a different request, or a lease renewal for a fault that is not active or whose lease expired) · 422 <code>unsupported-fault-type</code> · 500 <code>injection-failed</code> (state <code>failed</code>, recovery has been attempted) or <code>recovery-failed</code> (the injector retries it until it succeeds).</p>
 <p><strong>Semantics</strong></p>
 <ul>
-<li><code>POST</code> is idempotent on <code>id</code>. A retry never injects twice.</li>
-<li>When a lease expires, the injector calls <code>recover()</code> on its own and records <code>reason=ttl</code>.</li>
+<li><code>POST</code> is idempotent on <code>id</code>. A retry with the same body returns <code>200</code> and the existing record; it never injects twice.</li>
+<li>The lease starts just before the fault is applied and is capped by the type's <code>max_ttl</code>. When it expires, the injector calls <code>recover()</code> on its own and records <code>reason=ttl</code>. A recovery that arrives while the fault is still being applied waits for it.</li>
 <li><code>DELETE</code> on an already recovered fault returns <code>200</code> with the same record.</li>
-<li>Auth: <code>Authorization: Bearer $LLMCHAOS_FCP_TOKEN</code>. Bind address <code>127.0.0.1</code> by default.</li>
+<li>Auth: <code>Authorization: Bearer $LLMCHAOS_FCP_TOKEN</code> on every route except <code>/v1/healthz</code> and <code>/metrics</code> (liveness probes and Prometheus). Bind address <code>127.0.0.1</code> by default.</li>
+<li>Stopping an injector recovers every fault it still holds (reason <code>panic</code>).</li>
 </ul>
 <h2 id="fault-lifecycle">Fault lifecycle<a class="headerlink" href="#fault-lifecycle" title="Permanent link">#</a></h2>
 <div class="mermaid-wrap"><pre class="mermaid">stateDiagram-v2

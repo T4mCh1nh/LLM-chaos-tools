@@ -104,7 +104,8 @@ Every injector serves this API. The orchestrator talks only FCP (and the k8s API
 | GET | `/v1/faults/{id}` | → `FaultRecord` |
 | POST | `/v1/faults/{id}/lease` | `{"ttl":"60s"}` → `FaultRecord` |
 | DELETE | `/v1/faults/{id}` | → `FaultRecord` with `state=recovered` (idempotent) |
-| POST | `/v1/panic` | → `{"recovered":["…"]}` |
+| POST | `/v1/panic` | → `{"recovered":["…"],"failed":[]}` |
+| GET | `/metrics` | → Prometheus text (`llmchaos_fault_*`) |
 
 **InjectRequest**
 
@@ -129,19 +130,24 @@ Every injector serves this API. The orchestrator talks only FCP (and the k8s API
   "state": "active",
   "injectedAt": "2027-02-01T10:31:00Z",
   "leaseExpiresAt": "2027-02-01T10:36:00Z",
+  "recoveredAt": null,
+  "recoveryReason": null,
   "details": {"flips": 8, "blocks": [112, 540, 77, 903], "layers": [8, 9]},
   "error": null
 }
 ```
 
-**Errors** use RFC 7807 `application/problem+json`: 400 invalid params · 401 missing or bad token · 403 lab guard refused · 404 unknown fault id · 409 conflicting fault already active · 422 fault type not supported by this injector · 500 injection failed (state `failed`, and recovery has been attempted).
+`state` follows the [fault lifecycle](#fault-lifecycle). `recoveryReason` is `delete`, `ttl` or `panic`. A fault id matches `[A-Za-z0-9][A-Za-z0-9._:/-]*` (at most 253 characters) and must not end in `/lease`; clients send it unescaped in the path.
+
+**Errors** use RFC 7807 `application/problem+json`, with `type` = `https://llmchaos.dev/problems/<slug>`: 400 `invalid-request` (malformed body) or `fault-rejected` (invalid params, or the executor's pre-checks refused) · 401 `unauthorized` · 403 `guard-refused` · 404 `fault-not-found` · 409 `fault-conflict` (the id exists with a different request, or a lease renewal for a fault that is not active or whose lease expired) · 422 `unsupported-fault-type` · 500 `injection-failed` (state `failed`, recovery has been attempted) or `recovery-failed` (the injector retries it until it succeeds).
 
 **Semantics**
 
-- `POST` is idempotent on `id`. A retry never injects twice.
-- When a lease expires, the injector calls `recover()` on its own and records `reason=ttl`.
+- `POST` is idempotent on `id`. A retry with the same body returns `200` and the existing record; it never injects twice.
+- The lease starts just before the fault is applied and is capped by the type's `max_ttl`. When it expires, the injector calls `recover()` on its own and records `reason=ttl`. A recovery that arrives while the fault is still being applied waits for it.
 - `DELETE` on an already recovered fault returns `200` with the same record.
-- Auth: `Authorization: Bearer $LLMCHAOS_FCP_TOKEN`. Bind address `127.0.0.1` by default.
+- Auth: `Authorization: Bearer $LLMCHAOS_FCP_TOKEN` on every route except `/v1/healthz` and `/metrics` (liveness probes and Prometheus). Bind address `127.0.0.1` by default.
+- Stopping an injector recovers every fault it still holds (reason `panic`).
 
 ## Fault lifecycle
 

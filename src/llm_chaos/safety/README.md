@@ -106,7 +106,7 @@ Panic is split by the layering rules, because this package may not import httpx:
 | Injector side: `POST /v1/panic` → `LeaseManager.recover_all()` | `control` server factory (LC-012) |
 | Endpoint discovery from `.env`: `endpoints_from_env()` | here |
 | Fan-out: `run_panic(endpoints, send, audit=…)` | here |
-| The HTTP call, a `PanicSender`: `async (InjectorEndpoint) -> list[str]` | `control.FcpClient` (LC-012) |
+| The HTTP call, a `PanicSender`: `async (InjectorEndpoint) -> list[str]` | `control.panic_sender(token)`, built on `FcpClient` (LC-012) |
 | `llmchaos panic`: discover, then `run_panic` with the client | `cli` (LC-015) |
 
 `endpoints_from_env()` builds `http://127.0.0.1:<port>` endpoints from `LLMCHAOS_PROXY_FCP_PORT` (proxy), `LLMCHAOS_NODE_AGENT_PORT` (node agent) and `LLMCHAOS_ENGINE_FCP_PORT_BASE + rank` for `VLLM_TP_SIZE` ranks (default 1). Unset ports are skipped; a bad value raises `PanicConfigError`. Reading `runs/<latest>/targets.json` waits for LC-014, which defines that file.

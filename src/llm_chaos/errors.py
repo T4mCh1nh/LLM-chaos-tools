@@ -13,6 +13,7 @@ from __future__ import annotations
 __all__ = [
     "FaultConflictError",
     "FaultError",
+    "FaultNotFoundError",
     "FaultRejectedError",
     "FcpError",
     "InjectionFailedError",
@@ -50,8 +51,16 @@ class FaultRejectedError(FaultError):
     """
 
 
+class FaultNotFoundError(FaultError):
+    """No fault with this id is known to the injector (FCP 404)."""
+
+
 class FaultConflictError(FaultError):
-    """The fault conflicts with one that is already active (FCP 409)."""
+    """The fault conflicts with the injector's state (FCP 409).
+
+    Examples: an id reused with a different request, a lease renewal for a fault that is no
+    longer active.
+    """
 
 
 class InjectionFailedError(FaultError):
