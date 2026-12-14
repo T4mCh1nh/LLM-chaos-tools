@@ -16,7 +16,7 @@ The node agent runs on the GPU host: a sidecar container in compose, a DaemonSet
 
 ## Privileges
 
-It needs `SYS_ADMIN` (for `nvidia-smi` clock and power changes) and `NET_ADMIN` (for `tc`), plus the host PID namespace for process faults. Document the exact capabilities in `deploy/` and request no more than that.
+It needs `SYS_ADMIN` (for `nvidia-smi` clock and power changes) and `NET_ADMIN` (for `tc`), plus the host PID namespace for process faults. Document the exact capabilities in `deploy/` and request no more than that. Spike [LC-007](../../../docs/spikes/LC-007-gpu-node-privileges.md) measures what the lab box allows (`scripts/node_caps_check.sh`) and decides whether the agent can run as a container or must run as a host process.
 
 ## Dependencies
 

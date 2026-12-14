@@ -42,6 +42,7 @@
 <div class="nav-section"><div class="nav-title">Spikes</div><ul>
 <li><a href="spikes/index.html">Spikes</a></li>
 <li><a href="spikes/LC-003-vllm-baseline.html">LC-003: GPU host and pinned vLLM baseline</a></li>
+<li><a href="spikes/LC-007-gpu-node-privileges.html">Spike LC-007: GPU control and node privileges</a></li>
 </ul></div>
 <div class="nav-section"><div class="nav-title">Vibe coding</div><ul>
 <li><a href="vibe/index.html">Vibe coding playbook</a></li>
@@ -79,7 +80,7 @@
 </tr>
 </tbody>
 </table>
-<p><strong>Rented GPUs.</strong> Container-style rentals are fine for engine-plugin work, but they usually deny root, <code>nvidia-smi</code> clock and power control, <code>tc</code> and k8s. Check before paying (LC-007). Keep a <strong>booking sheet</strong> for shared GPU time.</p>
+<p><strong>Rented GPUs.</strong> Container-style rentals are fine for engine-plugin work, but they usually deny root, <code>nvidia-smi</code> clock and power control, <code>tc</code> and k8s. Check before paying: <code>scripts/node_caps_check.sh read</code> shows in a minute whether you have root, clock and power control, <code>tc</code> and netem (<a href="spikes/LC-007-gpu-node-privileges.html">LC-007</a>). Keep a <strong>booking sheet</strong> for shared GPU time.</p>
 <h2 id="software-baseline">Software baseline<a class="headerlink" href="#software-baseline" title="Permanent link">#</a></h2>
 <table>
 <thead>

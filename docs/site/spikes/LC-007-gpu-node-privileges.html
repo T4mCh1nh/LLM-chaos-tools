@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spike LC-007: GPU control and node privileges · LLM-Chaos docs</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/pygments.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html">LLM-Chaos<span>docs</span></a>
+  <span class="src">source: <code>docs/spikes/LC-007-gpu-node-privileges.md</code> · generated, do not edit</span>
+</header>
+<div class="layout">
+  <nav class="sidebar"><div class="nav-section"><div class="nav-title">Project docs</div><ul>
+<li><a href="../index.html">LLM-Chaos documentation</a></li>
+<li><a href="../00-project-charter.html">00 · Project charter</a></li>
+<li><a href="../01-background-related-work.html">01 · Background &amp; related work</a></li>
+<li><a href="../02-requirements.html">02 · Requirements</a></li>
+<li><a href="../03-architecture.html">03 · Architecture</a></li>
+<li><a href="../04-fault-catalog.html">04 · Fault catalog</a></li>
+<li><a href="../05-canary-detection.html">05 · Canary &amp; silent-failure detection</a></li>
+<li><a href="../06-experiment-spec.html">06 · Experiment spec (llmchaos.dev/v1alpha1)</a></li>
+<li><a href="../07-evaluation-plan.html">07 · Evaluation plan</a></li>
+<li><a href="../08-roadmap.html">08 · Roadmap</a></li>
+<li><a href="../09-backlog.html">09 · Backlog (task cards)</a></li>
+<li><a href="../10-dev-environment.html">10 · Development environment</a></li>
+<li><a href="../11-demo-script.html">11 · Demo script</a></li>
+<li><a href="../12-risks.html">12 · Risks &amp; open decisions</a></li>
+<li><a href="../13-glossary.html">13 · Glossary</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Architecture decisions</div><ul>
+<li><a href="../adr/index.html">Architecture Decision Records</a></li>
+<li><a href="../adr/0001-python-monorepo-uv.html">ADR-0001: Python monorepo managed with uv</a></li>
+<li><a href="../adr/0002-vllm-first-pinned.html">ADR-0002: vLLM first, one pinned version</a></li>
+<li><a href="../adr/0003-fault-control-protocol-http.html">ADR-0003: One HTTP/JSON Fault Control Protocol for all injectors</a></li>
+<li><a href="../adr/0004-grafana-and-report-no-custom-ui.html">ADR-0004: Grafana + HTML report instead of a custom web UI</a></li>
+<li><a href="../adr/0005-markdown-source-of-truth.html">ADR-0005: Markdown is the docs source of truth; HTML is generated</a></li>
+<li><a href="../adr/0007-coverage-with-pytest-cov.html">ADR-0007: Measure test coverage with pytest-cov and gate it in CI</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Spikes</div><ul>
+<li><a href="index.html">Spikes</a></li>
+<li><a href="LC-003-vllm-baseline.html">LC-003: GPU host and pinned vLLM baseline</a></li>
+<li><a class="active" href="LC-007-gpu-node-privileges.html">Spike LC-007: GPU control and node privileges</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Vibe coding</div><ul>
+<li><a href="../vibe/index.html">Vibe coding playbook</a></li>
+<li><a href="../vibe/prompt-library.html">Prompt library</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Capstone</div><ul>
+<li><a href="../capstone/report-mapping.html">Capstone report mapping</a></li>
+</ul></div></nav>
+  <main class="content">
+    <article><h1 id="spike-lc-007-gpu-control-and-node-privileges">Spike LC-007: GPU control and node privileges<a class="headerlink" href="#spike-lc-007-gpu-control-and-node-privileges" title="Permanent link">#</a></h1>
+<ul>
+<li>Card: <a href="../09-backlog.html#lc-007-spike-gpu-control-node-privileges">LC-007</a> · Owner: R4 · Started: 2026-12-14 · Time box: 1 day on the GPU box</li>
+<li>Status: <strong>script and decision rules ready, run on GPU box A pending.</strong> The Go/No-go below is provisional until <a href="#results">Results</a> are filled in.</li>
+<li>Tool: <a href="../../../scripts/node_caps_check.sh"><code>scripts/node_caps_check.sh</code></a></li>
+</ul>
+<h2 id="questions">Questions<a class="headerlink" href="#questions" title="Permanent link">#</a></h2>
+<ol>
+<li>Does the GPU accept <code>nvidia-smi -lgc</code> / <code>-rgc</code> (lock and reset graphics clocks) and <code>-pl</code> (power limit), and does the lock actually slow a load down?</li>
+<li>Which permissions does that need: host root only, or can a container do it, and with which capabilities?</li>
+<li>Does <code>tc netem</code> work in the vLLM container's network namespace, and is the original qdisc restored exactly?</li>
+<li>Which capabilities does the node agent container need (<code>SYS_ADMIN</code>, <code>NET_ADMIN</code>, host PID)?</li>
+<li>Go or No-go for <code>gpu.throttle</code> (LC-043) and <code>infra.network</code> (LC-041)?</li>
+</ol>
+<h2 id="what-is-known-before-the-run">What is known before the run<a class="headerlink" href="#what-is-known-before-the-run" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>What we expect</th>
+<th>Source, and how the run confirms it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>-lgc</code>, <code>-rgc</code>, <code>-pl</code></td>
+<td>All three are documented <code>nvidia-smi</code> options. Changing clocks or power limits needs root, and the support varies by GPU family and by board (laptop GPUs often report the power limit as <code>N/A</code>).</td>
+<td><code>nvidia-smi -h</code> is saved as <code>nvidia-smi-help.txt</code>; the supported clocks and power range as <code>nvidia-smi-clocks-power.txt</code>. <code>try-gpu</code> tries each option and records the error text when refused.</td>
+</tr>
+<tr>
+<td>Persistence</td>
+<td>Clock locks and power limits do not survive a driver reload or a reboot. Recovery must still reset them explicitly.</td>
+<td><code>try-gpu</code> resets with <code>-rgc</code> and the original <code>-pl</code> value, and checks the final limit.</td>
+</tr>
+<tr>
+<td>Default container capabilities</td>
+<td>Docker drops <code>SYS_ADMIN</code> and <code>NET_ADMIN</code> by default, so a plain container can neither change GPU clocks (expected) nor add a qdisc.</td>
+<td><a href="https://docs.docker.com/engine/containers/run/#runtime-privilege-and-linux-capabilities">Docker run reference: runtime privilege and Linux capabilities</a>. <code>try-gpu</code> tries <code>-lgc</code> from a container with no extra capability, with <code>SYS_ADMIN</code>, and <code>--privileged</code>.</td>
+</tr>
+<tr>
+<td>netem</td>
+<td><code>tc qdisc ... netem</code> needs the <code>sch_netem</code> kernel module and <code>CAP_NET_ADMIN</code> in the target network namespace. Delay on the container's <code>eth0</code> applies to egress, which includes the responses sent back through a published port.</td>
+<td><a href="https://man7.org/linux/man-pages/man8/tc-netem.8.html">tc-netem(8)</a>. <code>read</code> checks the module; <code>try-net</code> adds and removes a delay with <code>nsenter -t &lt;engine pid&gt; -n tc ...</code> and measures <code>GET /health</code>.</td>
+</tr>
+<tr>
+<td>Rented GPUs</td>
+<td>Container-style rentals usually give no host root, so both faults are expected to be No-go there (RK-02).</td>
+<td><code>read</code> records <code>root</code> and <code>in_container</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>Observation from the Windows dev laptop (RTX 3060 Laptop GPU, driver 621.47), <code>read</code> mode only: <code>nvidia-smi</code> lists <code>-lgc</code>, <code>-rgc</code>, <code>-pl</code> and <code>-lmc</code>, the current power limit is <code>N/A</code> while the range is 1 to 85 W, and there is no <code>tc</code>, <code>nsenter</code> or netem. The laptop is not a target for these faults; it only shows that the script degrades to clear FAIL lines instead of crashing.</p>
+<h2 id="procedure-human-on-gpu-box-a">Procedure (human, on GPU box A)<a class="headerlink" href="#procedure-human-on-gpu-box-a" title="Permanent link">#</a></h2>
+<div class="highlight"><pre><span></span><code>make<span class="w"> </span>stack-up<span class="w">                                   </span><span class="c1"># the engine container is llmchaos-lab-vllm-1</span>
+scripts/node_caps_check.sh<span class="w"> </span><span class="nb">read</span><span class="w">                 </span><span class="c1"># read-only; run it as your normal user, then with sudo -E</span>
+
+<span class="c1"># Privileged trials: they change host state and restore it on exit (also on Ctrl-C).</span>
+<span class="c1"># Stop other GPU work first: try-gpu runs a 20 s fp16 matmul load three times.</span>
+sudo<span class="w"> </span>-E<span class="w"> </span><span class="nv">LLMCHAOS_LAB_MODE</span><span class="o">=</span><span class="m">1</span><span class="w"> </span>scripts/node_caps_check.sh<span class="w"> </span>try-gpu
+sudo<span class="w"> </span>-E<span class="w"> </span><span class="nv">LLMCHAOS_LAB_MODE</span><span class="o">=</span><span class="m">1</span><span class="w"> </span>scripts/node_caps_check.sh<span class="w"> </span>try-net
+
+nvidia-smi<span class="w"> </span>-q<span class="w"> </span>-d<span class="w"> </span>CLOCK,POWER<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-iE<span class="w"> </span><span class="s1">'lock|limit'</span><span class="w">   </span><span class="c1"># confirm nothing is left locked</span>
+</code></pre></div>
+
+<p>Each run writes <code>summary.txt</code>, <code>findings.env</code> and the raw outputs to <code>runs/lc-007/&lt;UTC time&gt;/</code> (git-ignored). Commit the three <code>findings.env</code> files into <code>docs/spikes/LC-007-gpu-node-privileges/results/</code> and fill in the tables below.</p>
+<p>What the trials do:</p>
+<table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Steps</th>
+<th>Passes when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>try-gpu</code></td>
+<td>baseline load → <code>-lgc L,L</code> (L = half the max graphics clock) → load → <code>-rgc</code> → <code>-pl &lt;min limit&gt;</code> → load → restore the original limit → try <code>-lgc</code> from a container (no caps, <code>SYS_ADMIN</code>, <code>--privileged</code>), resetting after each</td>
+<td>every command is accepted, the p90 clock under the locked load is ≤ L + 5 %, and the final power limit equals the original</td>
+</tr>
+<tr>
+<td><code>try-net</code></td>
+<td>median of 10 <code>GET /health</code> → <code>nsenter ... tc qdisc add dev eth0 root netem delay 100ms</code> → measure again → delete → compare <code>tc qdisc show</code> before and after</td>
+<td>the add succeeds, the median rises by ≥ 80 ms, and the qdisc after equals the qdisc before</td>
+</tr>
+</tbody>
+</table>
+<h2 id="decision-rules">Decision rules<a class="headerlink" href="#decision-rules" title="Permanent link">#</a></h2>
+<ul>
+<li><strong>LC-043 <code>gpu.throttle</code> is Go</strong> when <code>-lgc</code> is accepted, the locked load runs at the locked clock, and <code>-rgc</code> restores it. A working <code>-pl</code> adds the power-limit variant; <code>-pl</code> alone (no <code>-lgc</code>) is a Go for the power-limit variant only. Otherwise <strong>No-go</strong>: drop LC-043 and keep <code>gpu.compute_hog</code> (LC-022) as the GPU latency fault.</li>
+<li><strong>LC-041 <code>infra.network</code> is Go</strong> when <code>sch_netem</code> is available, the delay is added through <code>nsenter</code> and measured, and the qdisc is restored exactly. Otherwise <strong>No-go</strong>: keep <code>api.latency</code> in the proxy (LC-016) as the latency fault and drop <code>infra.network</code>.</li>
+<li>In both cases, if the faults only work as host root and not from a container, the node agent runs as a host process (systemd unit) on the lab box instead of a container, and LC-040 records that.</li>
+</ul>
+<h2 id="results">Results<a class="headerlink" href="#results" title="Permanent link">#</a></h2>
+<p>To be filled in from GPU box A.</p>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Date, operator</td>
+<td>TBD</td>
+</tr>
+<tr>
+<td>GPU, driver</td>
+<td>TBD</td>
+</tr>
+<tr>
+<td>Root on the host</td>
+<td>TBD</td>
+</tr>
+<tr>
+<td><code>-lgc</code> / <code>-rgc</code> on the host</td>
+<td>TBD</td>
+</tr>
+<tr>
+<td>Locked load: TFLOP/s and p90 clock vs baseline</td>
+<td>TBD</td>
+</tr>
+<tr>
+<td><code>-pl</code> range and power-capped load</td>
+<td>TBD</td>
+</tr>
+<tr>
+<td><code>-lgc</code> from a container: none / <code>SYS_ADMIN</code> / <code>--privileged</code></td>
+<td>TBD</td>
+</tr>
+<tr>
+<td><code>sch_netem</code>, <code>tc</code>, <code>nsenter</code> on the host</td>
+<td>TBD</td>
+</tr>
+<tr>
+<td>Engine container: <code>tc</code> / <code>nsenter</code> inside the image</td>
+<td>TBD</td>
+</tr>
+<tr>
+<td>netem delay measured, qdisc restored</td>
+<td>TBD</td>
+</tr>
+</tbody>
+</table>
+<h2 id="recommendation-provisional">Recommendation (provisional)<a class="headerlink" href="#recommendation-provisional" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Card</th>
+<th>Verdict</th>
+<th>Condition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LC-043 <code>gpu.throttle</code></td>
+<td><strong>pending</strong></td>
+<td>Go if the <code>try-gpu</code> lock checks pass on box A</td>
+</tr>
+<tr>
+<td>LC-041 <code>infra.network</code></td>
+<td><strong>pending</strong></td>
+<td>Go if the <code>try-net</code> checks pass on box A</td>
+</tr>
+</tbody>
+</table>
+<p>Node agent privileges to request in LC-022 / LC-040, to be narrowed by the results: host PID namespace (process faults and <code>nsenter</code> into the engine), <code>CAP_NET_ADMIN</code> and <code>CAP_SYS_ADMIN</code> (<code>setns</code> into another network namespace, and <code>nvidia-smi</code> clock control if a container can do it at all), and the GPU device. If the container trials show that only <code>--privileged</code> works, prefer the host-process option above over a privileged container.</p>
+<h2 id="open-issues">Open issues<a class="headerlink" href="#open-issues" title="Permanent link">#</a></h2>
+<ul>
+<li>Box B (2 GPUs) may have different boards; rerun <code>read</code> and <code>try-gpu</code> there before LC-042.</li>
+<li>Whether <code>-lgc</code> still works under k3s with the NVIDIA device plugin is checked in LC-040, not here.</li>
+</ul></article>
+    <footer class="pager"><a class="prev" href="LC-003-vllm-baseline.html">← LC-003: GPU host and pinned vLLM baseline</a><a class="next" href="../vibe/index.html">Vibe coding playbook →</a></footer>
+  </main>
+  <aside class="toc"><div class="toc">
+<ul>
+<li><a href="#questions">Questions</a></li>
+<li><a href="#what-is-known-before-the-run">What is known before the run</a></li>
+<li><a href="#procedure-human-on-gpu-box-a">Procedure (human, on GPU box A)</a></li>
+<li><a href="#decision-rules">Decision rules</a></li>
+<li><a href="#results">Results</a></li>
+<li><a href="#recommendation-provisional">Recommendation (provisional)</a></li>
+<li><a href="#open-issues">Open issues</a></li>
+</ul>
+</div>
+</aside>
+</div>
+<script type="module">
+  if (document.querySelector("pre.mermaid")) {
+    try {
+      const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs");
+      const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "neutral", securityLevel: "strict" });
+      await mermaid.run({ querySelector: "pre.mermaid" });
+    } catch (e) {
+      document.body.classList.add("mermaid-offline");
+    }
+  }
+</script>
+</body>
+</html>

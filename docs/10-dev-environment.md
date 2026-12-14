@@ -8,7 +8,7 @@
 | **GPU box A** (required by W2) | 1× NVIDIA 24 GB (RTX 3090/4090, A10, L4), ≥ 32 GB RAM, ≥ 200 GB SSD, Ubuntu 22.04/24.04, **root** | vLLM, engine plugin, model faults, the demo |
 | **GPU box B** (by W9) | 2× identical 24 GB GPUs in one host | TP=2 communication faults, `cross_replica` |
 
-**Rented GPUs.** Container-style rentals are fine for engine-plugin work, but they usually deny root, `nvidia-smi` clock and power control, `tc` and k8s. Check before paying (LC-007). Keep a **booking sheet** for shared GPU time.
+**Rented GPUs.** Container-style rentals are fine for engine-plugin work, but they usually deny root, `nvidia-smi` clock and power control, `tc` and k8s. Check before paying: `scripts/node_caps_check.sh read` shows in a minute whether you have root, clock and power control, `tc` and netem ([LC-007](spikes/LC-007-gpu-node-privileges.md)). Keep a **booking sheet** for shared GPU time.
 
 ## Software baseline
 
