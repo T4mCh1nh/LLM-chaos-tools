@@ -52,6 +52,7 @@ docs/              Markdown specs (source of truth); docs/site/ is GENERATED HTM
 | Lint and type-check | `make lint` |
 | Format | `make fmt` |
 | Unit and integration tests (CPU) | `make test` |
+| Coverage gates (ADR-0007) | `make coverage` |
 | GPU tests (needs GPU + vLLM, run by a human) | `make test-gpu` |
 | Build the HTML docs | `make docs` |
 | Check that the HTML docs are up to date | `make docs-check` |
@@ -61,7 +62,7 @@ The product targets Linux, because vLLM has no native Windows support. Develop i
 
 ## 6. Tech stack (fixed; change it only through an ADR)
 
-Python ≥ 3.11 (3.12 recommended) · uv · Pydantic v2 · Typer + Rich · FastAPI + uvicorn · httpx (async) · prometheus-client · PyYAML · numpy · pytest (+ pytest-asyncio, respx) · ruff · mypy (strict) · kubernetes client (optional extra) · torch and vLLM **only** inside the engine image.
+Python ≥ 3.11 (3.12 recommended) · uv · Pydantic v2 · Typer + Rich · FastAPI + uvicorn · httpx (async) · prometheus-client · PyYAML · numpy · pytest (+ pytest-asyncio, respx, pytest-cov: ADR-0007) · ruff · mypy (strict) · kubernetes client (optional extra) · torch and vLLM **only** inside the engine image.
 
 ## 7. Coding conventions
 
@@ -69,7 +70,7 @@ Python ≥ 3.11 (3.12 recommended) · uv · Pydantic v2 · Typer + Rich · FastA
 - Any structured value that crosses a module or process boundary is a Pydantic model. No raw `dict` in public signatures.
 - Network code uses async I/O (`httpx.AsyncClient`, FastAPI). No blocking calls inside `async def`.
 - Heavy or optional dependencies (`torch`, `vllm`, `kubernetes`) are imported **lazily, inside functions**, and only in the modules allowed to use them (see §8).
-- Errors are subclasses of `LLMChaosError` from `llm_chaos/errors.py` (created by LC-011). Never write `except Exception: pass`.
+- Errors are subclasses of `LLMChaosError` from `llm_chaos/errors.py` (base class created by LC-013, extended by LC-011). Never write `except Exception: pass`.
 - Logging goes through `logging.getLogger(__name__)` with structured `extra={...}`. Only the CLI prints.
 - Randomness comes from a `numpy.random.Generator` or a seed passed in by the caller. Never use global random state.
 - Durations are `datetime.timedelta` internally; YAML accepts `500ms`, `30s`, `5m`, `1h`.

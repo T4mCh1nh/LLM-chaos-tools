@@ -12,6 +12,8 @@ Repository-wide checks in `unit/` (LC-001):
 - `test_smoke.py` imports every `llm_chaos` module and fails if that loads torch, vllm or kubernetes.
 - `test_check_layers.py` tests `scripts/check_layers.py` on small fake source trees and runs it on the real tree. Tests can import the scripts in `scripts/` because of `pythonpath` in `pyproject.toml`.
 
+Coverage gates (`make coverage`, [ADR-0007](../docs/adr/0007-coverage-with-pytest-cov.md)): `tests/unit/safety/` must cover every branch of `safety/guard.py`. CI fails below 100 %.
+
 Conventions:
 
 - Mirror the package path: `src/llm_chaos/canary/detectors/cusum.py` → `tests/unit/canary/detectors/test_cusum.py`.

@@ -254,7 +254,7 @@ Arrows mean "may import". Anything not listed is forbidden. `scripts/check_layer
 
 How the check reads the table:
 
-- **Shared modules.** Every package may import `llm_chaos` itself and `llm_chaos.errors` (LC-011). These two import nothing from the other packages.
+- **Shared modules.** Every package may import `llm_chaos` itself and `llm_chaos.errors` (base class from LC-013, extended by LC-011). These two import nothing from the other packages.
 - **Heavy deps.** The restricted set is numpy, fastapi, httpx, prometheus_client, torch, vllm and kubernetes. "fastapi" covers its stack, so it also means starlette and uvicorn. "n/a" means none of the set. Other libraries (pydantic, PyYAML, Typer, Rich, the standard library) are allowed everywhere.
 - **Lazy.** torch, vllm and kubernetes may only be imported inside a function body or under `if TYPE_CHECKING:`. An import at module level, in a class body, or in a module-level `if` or `try` counts as eager and fails.
 - **Sub-packages.** The `faults/*/params.py` modules keep the `faults` row (numpy only), even inside `faults/model` and `faults/comm`. In `node_agent`, torch is allowed only in `node_agent.hog` (the module name is to be confirmed by LC-022).
@@ -283,6 +283,7 @@ Every llm-chaos process serves `/metrics` on its admin port. Names are stable co
 ## Run directory
 
 ```text
+runs/audit.jsonl       # append-only audit of every inject, recover and panic (all runs)
 runs/<UTC timestamp>_<experiment>/
   spec.resolved.yaml   # defaults + seed filled in
   targets.json         # resolved injector endpoints (used by panic)
@@ -299,7 +300,7 @@ runs/<UTC timestamp>_<experiment>/
 - **Defence in depth:** lab mode env + target allow-list + (k8s) namespace label + FCP token + localhost bind.
 - **Dead-man switch:** leases make every fault temporary by construction.
 - **Least privilege:** only the node agent is privileged; the engine plugin runs with vLLM's privileges; the control plane needs none.
-- **Audit:** every action goes to append-only JSONL.
+- **Audit:** every inject, recover and panic goes to append-only JSONL (`runs/audit.jsonl`). The record format is in the [safety README](../src/llm_chaos/safety/README.md#audit-record-schema-version-1).
 
 ## Extension points
 

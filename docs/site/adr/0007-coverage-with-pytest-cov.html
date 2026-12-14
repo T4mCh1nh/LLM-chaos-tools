@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ADR-0007: Measure test coverage with pytest-cov and gate it in CI · LLM-Chaos docs</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/pygments.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html">LLM-Chaos<span>docs</span></a>
+  <span class="src">source: <code>docs/adr/0007-coverage-with-pytest-cov.md</code> · generated, do not edit</span>
+</header>
+<div class="layout">
+  <nav class="sidebar"><div class="nav-section"><div class="nav-title">Project docs</div><ul>
+<li><a href="../index.html">LLM-Chaos documentation</a></li>
+<li><a href="../00-project-charter.html">00 · Project charter</a></li>
+<li><a href="../01-background-related-work.html">01 · Background &amp; related work</a></li>
+<li><a href="../02-requirements.html">02 · Requirements</a></li>
+<li><a href="../03-architecture.html">03 · Architecture</a></li>
+<li><a href="../04-fault-catalog.html">04 · Fault catalog</a></li>
+<li><a href="../05-canary-detection.html">05 · Canary &amp; silent-failure detection</a></li>
+<li><a href="../06-experiment-spec.html">06 · Experiment spec (llmchaos.dev/v1alpha1)</a></li>
+<li><a href="../07-evaluation-plan.html">07 · Evaluation plan</a></li>
+<li><a href="../08-roadmap.html">08 · Roadmap</a></li>
+<li><a href="../09-backlog.html">09 · Backlog (task cards)</a></li>
+<li><a href="../10-dev-environment.html">10 · Development environment</a></li>
+<li><a href="../11-demo-script.html">11 · Demo script</a></li>
+<li><a href="../12-risks.html">12 · Risks &amp; open decisions</a></li>
+<li><a href="../13-glossary.html">13 · Glossary</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Architecture decisions</div><ul>
+<li><a href="index.html">Architecture Decision Records</a></li>
+<li><a href="0001-python-monorepo-uv.html">ADR-0001: Python monorepo managed with uv</a></li>
+<li><a href="0002-vllm-first-pinned.html">ADR-0002: vLLM first, one pinned version</a></li>
+<li><a href="0003-fault-control-protocol-http.html">ADR-0003: One HTTP/JSON Fault Control Protocol for all injectors</a></li>
+<li><a href="0004-grafana-and-report-no-custom-ui.html">ADR-0004: Grafana + HTML report instead of a custom web UI</a></li>
+<li><a href="0005-markdown-source-of-truth.html">ADR-0005: Markdown is the docs source of truth; HTML is generated</a></li>
+<li><a class="active" href="0007-coverage-with-pytest-cov.html">ADR-0007: Measure test coverage with pytest-cov and gate it in CI</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Spikes</div><ul>
+<li><a href="../spikes/index.html">Spikes</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Vibe coding</div><ul>
+<li><a href="../vibe/index.html">Vibe coding playbook</a></li>
+<li><a href="../vibe/prompt-library.html">Prompt library</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Capstone</div><ul>
+<li><a href="../capstone/report-mapping.html">Capstone report mapping</a></li>
+</ul></div></nav>
+  <main class="content">
+    <article><h1 id="adr-0007-measure-test-coverage-with-pytest-cov-and-gate-it-in-ci">ADR-0007: Measure test coverage with pytest-cov and gate it in CI<a class="headerlink" href="#adr-0007-measure-test-coverage-with-pytest-cov-and-gate-it-in-ci" title="Permanent link">#</a></h1>
+<ul>
+<li>Status: Accepted</li>
+<li>Date: 2026-12-14</li>
+<li>Deciders: R1</li>
+<li>Related: LC-013, NFR-07, <a href="../../../AGENTS.md">AGENTS.md §6</a>, <code>Makefile</code> (<code>make coverage</code>), <code>.github/workflows/ci.yml</code></li>
+</ul>
+<h2 id="context">Context<a class="headerlink" href="#context" title="Permanent link">#</a></h2>
+<p>LC-013 requires <strong>100 % branch coverage on the lab guard</strong> (<code>safety/guard.py</code>). The guard is the one check that stops a fault from reaching a machine that is not a lab, so every branch of it must be exercised by a test. NFR-07 also asks for unit coverage ≥ 70 % on the pure packages.</p>
+<p>The fixed tech stack (AGENTS.md §6) had no coverage tool. Without one, "100 %" can only be argued by reading the tests, not measured, and nothing stops a later change from adding an untested branch.</p>
+<h2 id="decision">Decision<a class="headerlink" href="#decision" title="Permanent link">#</a></h2>
+<ul>
+<li>Add <code>pytest-cov</code> (which brings <code>coverage.py</code>) to the <code>dev</code> dependency group.</li>
+<li>Measure branch coverage by default (<code>[tool.coverage.run] branch = true</code> in <code>pyproject.toml</code>).</li>
+<li><code>make coverage</code> runs the coverage gates. Today there is one: <code>safety/guard.py</code> must stay at 100 % branch coverage, measured from <code>tests/unit/safety/</code>.</li>
+<li>CI runs <code>make coverage</code> in the test job, so a drop fails the PR.</li>
+</ul>
+<p>More gates (for example NFR-07's 70 % on pure packages) are added to the same target, each by its own card.</p>
+<h2 id="alternatives-considered">Alternatives considered<a class="headerlink" href="#alternatives-considered" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Pros</th>
+<th>Cons</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>pytest-cov</strong> (chosen)</td>
+<td>the standard pytest plugin; branch coverage; per-file report with <code>--include</code>; one dev dependency</td>
+<td>one more dev dependency to keep current</td>
+</tr>
+<tr>
+<td><code>coverage run -m pytest</code> without the plugin</td>
+<td>the same engine, one package fewer</td>
+<td>longer commands; no <code>--cov</code> options in pytest; most contributors expect the plugin</td>
+</tr>
+<tr>
+<td>Standard-library <code>trace</code> or <code>sys.monitoring</code></td>
+<td>no new dependency</td>
+<td><code>trace</code> has no branch coverage; <code>sys.monitoring</code> needs Python 3.12 (we support 3.11) and custom code</td>
+</tr>
+<tr>
+<td>No tool, one named test per branch</td>
+<td>no dependency</td>
+<td>not measured; drifts silently; the card criterion cannot be demonstrated</td>
+</tr>
+</tbody>
+</table>
+<h2 id="consequences">Consequences<a class="headerlink" href="#consequences" title="Permanent link">#</a></h2>
+<ul>
+<li>The coverage gate runs in CI and locally (<code>make coverage</code>, or the two commands in the Makefile on Windows).</li>
+<li>Coverage only runs in the gate. <code>make test</code> stays fast and unchanged.</li>
+<li>The POSIX-only directory fsync in <code>safety/state_file.py</code> is covered on Linux (CI) and not on Windows. It is not gated.</li>
+<li>Follow-up: a card for the NFR-07 gate (≥ 70 % unit coverage on pure packages) once more packages exist.</li>
+</ul></article>
+    <footer class="pager"><a class="prev" href="0005-markdown-source-of-truth.html">← ADR-0005: Markdown is the docs source of truth; HTML is generated</a><a class="next" href="../spikes/index.html">Spikes →</a></footer>
+  </main>
+  <aside class="toc"><div class="toc">
+<ul>
+<li><a href="#context">Context</a></li>
+<li><a href="#decision">Decision</a></li>
+<li><a href="#alternatives-considered">Alternatives considered</a></li>
+<li><a href="#consequences">Consequences</a></li>
+</ul>
+</div>
+</aside>
+</div>
+<script type="module">
+  if (document.querySelector("pre.mermaid")) {
+    try {
+      const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs");
+      const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "neutral", securityLevel: "strict" });
+      await mermaid.run({ querySelector: "pre.mermaid" });
+    } catch (e) {
+      document.body.classList.add("mermaid-offline");
+    }
+  }
+</script>
+</body>
+</html>
