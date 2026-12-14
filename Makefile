@@ -14,6 +14,7 @@ lint:  ## Ruff lint + format check + mypy + import layering (docs/03 "Layering r
 	uv run ruff format --check .
 	uv run mypy
 	uv run mypy scripts/check_layers.py scripts/check_citations.py
+	uv run mypy --strict benchmarks/analysis/
 	uv run python scripts/check_layers.py
 
 fmt:  ## Auto-format and auto-fix

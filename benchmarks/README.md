@@ -7,6 +7,7 @@ benchmarks/
   campaigns/            # campaign definitions: a matrix of experiments × seeds × severity (YAML), added by LC-050
   harm/                 # held-out task sets used to measure user-visible harm (e.g. arithmetic word problems)
   analysis/             # notebooks or scripts that turn summaries into tables and figures
+                        #   nondeterminism.py: spike LC-006 (temperature-0 stability under load)
   results/
     raw/                # git-ignored: full run directories
     summary/            # committed: summary.json per run + aggregated CSV

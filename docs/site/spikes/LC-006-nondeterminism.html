@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spike LC-006: inference nondeterminism · LLM-Chaos docs</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/pygments.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html">LLM-Chaos<span>docs</span></a>
+  <span class="src">source: <code>docs/spikes/LC-006-nondeterminism.md</code> · generated, do not edit</span>
+</header>
+<div class="layout">
+  <nav class="sidebar"><div class="nav-section"><div class="nav-title">Project docs</div><ul>
+<li><a href="../index.html">LLM-Chaos documentation</a></li>
+<li><a href="../00-project-charter.html">00 · Project charter</a></li>
+<li><a href="../01-background-related-work.html">01 · Background &amp; related work</a></li>
+<li><a href="../02-requirements.html">02 · Requirements</a></li>
+<li><a href="../03-architecture.html">03 · Architecture</a></li>
+<li><a href="../04-fault-catalog.html">04 · Fault catalog</a></li>
+<li><a href="../05-canary-detection.html">05 · Canary &amp; silent-failure detection</a></li>
+<li><a href="../06-experiment-spec.html">06 · Experiment spec (llmchaos.dev/v1alpha1)</a></li>
+<li><a href="../07-evaluation-plan.html">07 · Evaluation plan</a></li>
+<li><a href="../08-roadmap.html">08 · Roadmap</a></li>
+<li><a href="../09-backlog.html">09 · Backlog (task cards)</a></li>
+<li><a href="../10-dev-environment.html">10 · Development environment</a></li>
+<li><a href="../11-demo-script.html">11 · Demo script</a></li>
+<li><a href="../12-risks.html">12 · Risks &amp; open decisions</a></li>
+<li><a href="../13-glossary.html">13 · Glossary</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Architecture decisions</div><ul>
+<li><a href="../adr/index.html">Architecture Decision Records</a></li>
+<li><a href="../adr/0001-python-monorepo-uv.html">ADR-0001: Python monorepo managed with uv</a></li>
+<li><a href="../adr/0002-vllm-first-pinned.html">ADR-0002: vLLM first, one pinned version</a></li>
+<li><a href="../adr/0003-fault-control-protocol-http.html">ADR-0003: One HTTP/JSON Fault Control Protocol for all injectors</a></li>
+<li><a href="../adr/0004-grafana-and-report-no-custom-ui.html">ADR-0004: Grafana + HTML report instead of a custom web UI</a></li>
+<li><a href="../adr/0005-markdown-source-of-truth.html">ADR-0005: Markdown is the docs source of truth; HTML is generated</a></li>
+<li><a href="../adr/0007-coverage-with-pytest-cov.html">ADR-0007: Measure test coverage with pytest-cov and gate it in CI</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Spikes</div><ul>
+<li><a href="index.html">Spikes</a></li>
+<li><a href="LC-003-vllm-baseline.html">LC-003: GPU host and pinned vLLM baseline</a></li>
+<li><a class="active" href="LC-006-nondeterminism.html">Spike LC-006: inference nondeterminism</a></li>
+<li><a href="LC-007-gpu-node-privileges.html">Spike LC-007: GPU control and node privileges</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Vibe coding</div><ul>
+<li><a href="../vibe/index.html">Vibe coding playbook</a></li>
+<li><a href="../vibe/prompt-library.html">Prompt library</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Capstone</div><ul>
+<li><a href="../capstone/report-mapping.html">Capstone report mapping</a></li>
+</ul></div></nav>
+  <main class="content">
+    <article><h1 id="spike-lc-006-inference-nondeterminism">Spike LC-006: inference nondeterminism<a class="headerlink" href="#spike-lc-006-inference-nondeterminism" title="Permanent link">#</a></h1>
+<ul>
+<li>Card: <a href="../09-backlog.html#lc-006-spike-inference-nondeterminism">LC-006</a> · Owner: R3 · Started: 2026-12-14 · Time box: 2 days (about 3 h of GPU time)</li>
+<li>Environment: GPU box A, <code>vllm/vllm-openai:v0.35.0</code>, <code>Qwen/Qwen2.5-1.5B-Instruct</code> (bf16), prefix caching on (<a href="../adr/0002-vllm-first-pinned.html">ADR-0002</a>)</li>
+<li>Status: <strong>tool and source findings ready, measurement run pending.</strong> The recommendation below is a starting point until <a href="#results">Results</a> are filled in.</li>
+<li>Tool: <a href="../../../benchmarks/analysis/nondeterminism.py"><code>benchmarks/analysis/nondeterminism.py</code></a> (collector) and <a href="../../../benchmarks/analysis/nondeterminism_stats.py"><code>nondeterminism_stats.py</code></a> (pure statistics, unit-tested)</li>
+</ul>
+<h2 id="questions">Questions<a class="headerlink" href="#questions" title="Permanent link">#</a></h2>
+<ol>
+<li>At temperature 0, how often does the generated text change between repetitions and across load levels?</li>
+<li>How large are the per-token logprob deltas (prompt and generated tokens) when nothing is wrong?</li>
+<li>Does the pinned vLLM offer a batch-invariant mode, what does it cost, and does it remove the variation?</li>
+<li>Which initial thresholds should the canary use: the C-02 logprob tolerance and the C-01 <code>minMargin</code>?</li>
+</ol>
+<h2 id="findings-from-the-source-vllm-v0350">Findings from the source (vLLM v0.35.0)<a class="headerlink" href="#findings-from-the-source-vllm-v0350" title="Permanent link">#</a></h2>
+<p>Read in the tagged source (<code>https://github.com/vllm-project/vllm/tree/v0.35.0</code>, commit <code>4cc0dd4</code>) on 2026-12-14.</p>
+<table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>Finding</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Batch-invariant mode</td>
+<td><code>VLLM_BATCH_INVARIANT=1</code> (default off)</td>
+<td><code>vllm/envs.py:95</code>, <code>:651</code></td>
+</tr>
+<tr>
+<td>What it changes</td>
+<td>applied in each worker at start-up: it overrides aten <code>mm</code>, <code>addmm</code>, <code>matmul</code>, <code>linear</code>, <code>bmm</code>, <code>softmax</code>, <code>log_softmax</code> and <code>mean.dim</code> with batch-invariant kernels, sets NCCL/cuBLAS/inductor settings, turns off AOT compile and disables TF32</td>
+<td><code>vllm/v1/worker/gpu_worker.py:1959-1961</code>, <code>vllm/model_executor/determinism/batch_invariant.py:1386-1463</code>, <code>:1477-1531</code></td>
+</tr>
+<tr>
+<td>Attention backends</td>
+<td>backends that do not declare batch invariance are rejected; FlashAttention (our default backend, see LC-005) does, and runs with <code>max_num_splits=1</code></td>
+<td><code>vllm/v1/attention/backend.py:358-359</code>, <code>vllm/v1/attention/backends/flash_attn.py:488-490</code>, <code>:922-965</code></td>
+</tr>
+<tr>
+<td>Other effects</td>
+<td>disables the all-reduce + RMSNorm fusion; may switch to breakable CUDA graphs without compilation for bf16 models</td>
+<td><code>vllm/config/vllm.py:232</code>, <code>:885-954</code></td>
+</tr>
+<tr>
+<td>Hardware</td>
+<td>NVIDIA compute capability ≥ 8.0 (RTX 30/40, A10, L4 qualify); <code>Qwen/Qwen2.5-1.5B-Instruct</code> is on the tested list</td>
+<td><code>docs/features/batch_invariance.md:20-24</code>, <code>:130</code></td>
+</tr>
+<tr>
+<td>Cost</td>
+<td>the docs only say it "may impact performance"; no number is given, so we measure it</td>
+<td><code>docs/features/batch_invariance.md:170-171</code></td>
+</tr>
+<tr>
+<td>Reproducibility</td>
+<td>the vLLM docs say that in online serving only batch invariance makes results reproducible</td>
+<td><code>docs/usage/reproducibility.md:3-8</code></td>
+</tr>
+<tr>
+<td>Seed</td>
+<td><code>--seed</code> defaults to 0 and cannot be unset in V1; it does not make batched kernels deterministic</td>
+<td><code>vllm/config/model.py:228-235</code>, <code>docs/usage/reproducibility.md:28-33</code></td>
+</tr>
+<tr>
+<td>Probe API</td>
+<td><code>/v1/chat/completions</code> accepts <code>logprobs</code>, <code>top_logprobs</code>, <code>prompt_logprobs</code> and <code>cache_salt</code></td>
+<td><code>vllm/entrypoints/openai/chat_completion/protocol.py:269-270</code>, <code>:334</code>, <code>:537</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="method">Method<a class="headerlink" href="#method" title="Permanent link">#</a></h2>
+<ul>
+<li><strong>Prompts:</strong> 100 prompts from a seeded generator (<code>make_prompts</code>, seed 0): 25 arithmetic and 25 sorting prompts with one right answer, like the golden set, and 25 fact and 25 open-ended prompts, where near-tied tokens are common. Each run saves them as <code>prompts.jsonl</code>.</li>
+<li><strong>Load levels:</strong> <code>idle</code> (no background traffic), <code>medium</code> (8 concurrent requests) and <code>high</code> (32 concurrent requests). Background requests are long sampled stories with their own <code>cache_salt</code>, so the probes share batches of different sizes.</li>
+<li><strong>Repetitions:</strong> each prompt is sent 10 times per level (3 000 probe requests per run), at temperature 0 with <code>top_logprobs=2</code> and <code>prompt_logprobs=0</code>.</li>
+<li><strong>Cache:</strong> by default each probe has a fresh <code>cache_salt</code>, so its prefill is recomputed (this is what C-02 measures). A second run with <code>--cache shared</code> lets repeated probes hit the prefix cache, which is the path C-03 compares against.</li>
+<li><strong>Reference:</strong> repetition 0 at <code>idle</code>. For every other output the analysis records whether the text differs, the absolute per-token prompt-logprob deltas, the generated-token logprob deltas when the text is the same, and the smallest top-1/top-2 margin of each prompt.</li>
+</ul>
+<h2 id="procedure-human-on-gpu-box-a">Procedure (human, on GPU box A)<a class="headerlink" href="#procedure-human-on-gpu-box-a" title="Permanent link">#</a></h2>
+<div class="highlight"><pre><span></span><code>make<span class="w"> </span>stack-up<span class="w">                     </span><span class="c1"># server with the default settings (LC-004)</span>
+<span class="c1"># 1. default kernels, salted probes (about 40 min)</span>
+uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>benchmarks/analysis/nondeterminism.py<span class="w"> </span>collect<span class="w"> </span>--out<span class="w"> </span>runs/lc-006/default
+<span class="c1"># 2. default kernels, probes may hit the prefix cache</span>
+uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>benchmarks/analysis/nondeterminism.py<span class="w"> </span>collect<span class="w"> </span>--out<span class="w"> </span>runs/lc-006/shared<span class="w"> </span>--cache<span class="w"> </span>shared
+<span class="c1"># 3. batch-invariant kernels: add VLLM_BATCH_INVARIANT: "1" under vllm.environment in</span>
+<span class="c1">#    deploy/compose/docker-compose.yml (do not commit it), then restart the stack</span>
+make<span class="w"> </span>stack-down<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>make<span class="w"> </span>stack-up
+uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>benchmarks/analysis/nondeterminism.py<span class="w"> </span>collect<span class="w"> </span>--out<span class="w"> </span>runs/lc-006/batch-invariant<span class="w"> </span>--batch-invariant
+make<span class="w"> </span>stack-down<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>git<span class="w"> </span>checkout<span class="w"> </span>deploy/compose/docker-compose.yml<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>make<span class="w"> </span>stack-up
+
+<span class="k">for</span><span class="w"> </span>r<span class="w"> </span><span class="k">in</span><span class="w"> </span>default<span class="w"> </span>shared<span class="w"> </span>batch-invariant<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>benchmarks/analysis/nondeterminism.py<span class="w"> </span>analyze<span class="w"> </span>runs/lc-006/<span class="nv">$r</span>
+<span class="k">done</span>
+</code></pre></div>
+
+<p><code>analyze</code> writes <code>summary.json</code> and <code>summary.md</code> into each run folder. Commit the three <code>summary.md</code>, <code>summary.json</code> and <code>meta.json</code> files into <code>docs/spikes/LC-006-nondeterminism/results/&lt;run&gt;/</code>, paste the tables below, and compare <code>load_tokens_per_s</code> at <code>high</code> between run 1 and run 3 to get the cost of batch invariance. Also run <code>scripts/gpu_check.sh bench</code> once with batch invariance on, for a throughput number comparable to the LC-003 baseline.</p>
+<h2 id="results">Results<a class="headerlink" href="#results" title="Permanent link">#</a></h2>
+<p>To be filled in from GPU box A.</p>
+<table>
+<thead>
+<tr>
+<th>Run</th>
+<th>Output change rate idle / medium / high</th>
+<th>Prompts changed</th>
+<th>Prompt-logprob abs delta p99.9 (high)</th>
+<th>Load tok/s (high)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>default, salted</td>
+<td>TBD</td>
+<td>TBD</td>
+<td>TBD</td>
+<td>TBD</td>
+</tr>
+<tr>
+<td>default, shared cache</td>
+<td>TBD</td>
+<td>TBD</td>
+<td>TBD</td>
+<td>TBD</td>
+</tr>
+<tr>
+<td>batch invariant, salted</td>
+<td>TBD</td>
+<td>TBD</td>
+<td>TBD</td>
+<td>TBD</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Largest min top-1/top-2 margin among prompts that changed</td>
+<td>TBD</td>
+</tr>
+<tr>
+<td>Median min margin of stable prompts</td>
+<td>TBD</td>
+</tr>
+<tr>
+<td>Throughput cost of batch invariance (<code>vllm bench serve</code>, vs LC-003)</td>
+<td>TBD</td>
+</tr>
+</tbody>
+</table>
+<h2 id="recommendation-provisional">Recommendation (provisional)<a class="headerlink" href="#recommendation-provisional" title="Permanent link">#</a></h2>
+<p><code>analyze</code> prints two starting values, and the rules behind them are fixed in <code>recommend()</code> so that they can be reviewed:</p>
+<ul>
+<li><strong>C-02 per-token tolerance:</strong> twice the worst p99.9 absolute prompt-logprob delta across the three load levels of the default run. LC-020 then calibrates the per-probe <code>mean + k·std</code> threshold on top of it (<a href="../05-canary-detection.html#the-golden-set-builder-high-margin-selection">doc 05</a>).</li>
+<li><strong>C-01 <code>minMargin</code>:</strong> 1.5 times the largest minimum margin seen on any prompt whose text changed. The golden-set builder (LC-018) keeps only probes above it. If no prompt changes at all, it falls back to 0.5 nats until more data exists.</li>
+<li><strong>Batch invariance:</strong> keep the default kernels for the experiments, because the canary has to work on the configuration people actually run. If run 3 shows zero changes at an acceptable cost, use batch invariance as a control condition in the evaluation (LC-051): it separates real corruption from ordinary nondeterminism.</li>
+</ul>
+<h2 id="open-issues">Open issues<a class="headerlink" href="#open-issues" title="Permanent link">#</a></h2>
+<ul>
+<li>The results hold for this model, GPU and version only. The golden-set meta file records all three (FR-39), and a change of any of them means re-running this spike.</li>
+<li>Async scheduling is on by default in v0.35.0 (LC-005). It changes batch composition from step to step; the measurement includes it, but does not isolate it.</li>
+<li>TP=2 adds all-reduce nondeterminism. Re-run on box B before LC-046.</li>
+</ul></article>
+    <footer class="pager"><a class="prev" href="LC-003-vllm-baseline.html">← LC-003: GPU host and pinned vLLM baseline</a><a class="next" href="LC-007-gpu-node-privileges.html">Spike LC-007: GPU control and node privileges →</a></footer>
+  </main>
+  <aside class="toc"><div class="toc">
+<ul>
+<li><a href="#questions">Questions</a></li>
+<li><a href="#findings-from-the-source-vllm-v0350">Findings from the source (vLLM v0.35.0)</a></li>
+<li><a href="#method">Method</a></li>
+<li><a href="#procedure-human-on-gpu-box-a">Procedure (human, on GPU box A)</a></li>
+<li><a href="#results">Results</a></li>
+<li><a href="#recommendation-provisional">Recommendation (provisional)</a></li>
+<li><a href="#open-issues">Open issues</a></li>
+</ul>
+</div>
+</aside>
+</div>
+<script type="module">
+  if (document.querySelector("pre.mermaid")) {
+    try {
+      const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs");
+      const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "neutral", securityLevel: "strict" });
+      await mermaid.run({ querySelector: "pre.mermaid" });
+    } catch (e) {
+      document.body.classList.add("mermaid-offline");
+    }
+  }
+</script>
+</body>
+</html>

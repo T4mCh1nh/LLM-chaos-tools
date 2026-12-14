@@ -65,7 +65,7 @@ flowchart TB
 
 Calibration for C-02 and C-03: run each probe N ≥ 30 times across load levels (idle, medium, high) and store the mean and the standard deviation of the per-token absolute deltas. The alert threshold defaults to `mean + k·std`, with `k` chosen on validation runs to meet the false-alert target.
 
-Spike **LC-006** measures how much nondeterminism there actually is on our hardware, and whether the pinned vLLM version offers a batch-invariant mode, before we freeze these defaults.
+Spike **[LC-006](spikes/LC-006-nondeterminism.md)** measures how much nondeterminism there actually is on our hardware before we freeze these defaults. The pinned vLLM offers a batch-invariant mode (`VLLM_BATCH_INVARIANT=1`); the spike measures its cost and whether it removes the variation.
 
 ## Signals and detectors
 

@@ -57,7 +57,7 @@ packages = ["src/llm_chaos"]
 [tool.ruff]
 line-length = 100
 target-version = "py311"
-src = ["src", "tests", "scripts"]
+src = ["src", "tests", "scripts", "benchmarks/analysis"]
 extend-exclude = ["docs/site"]
 
 [tool.ruff.lint]
@@ -85,7 +85,7 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["scripts"]  # lets tests import the repo tooling (check_layers.py)
+pythonpath = ["scripts", "benchmarks/analysis"]  # lets tests import the repo tooling and analysis helpers
 addopts = "-ra --strict-markers"
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"

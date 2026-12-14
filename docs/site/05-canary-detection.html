@@ -42,6 +42,7 @@
 <div class="nav-section"><div class="nav-title">Spikes</div><ul>
 <li><a href="spikes/index.html">Spikes</a></li>
 <li><a href="spikes/LC-003-vllm-baseline.html">LC-003: GPU host and pinned vLLM baseline</a></li>
+<li><a href="spikes/LC-006-nondeterminism.html">Spike LC-006: inference nondeterminism</a></li>
 <li><a href="spikes/LC-007-gpu-node-privileges.html">Spike LC-007: GPU control and node privileges</a></li>
 </ul></div>
 <div class="nav-section"><div class="nav-title">Vibe coding</div><ul>
@@ -233,7 +234,7 @@
   KEEP --&gt; META[&quot;write set + meta.json&quot;]</pre></div>
 
 <p>Calibration for C-02 and C-03: run each probe N ≥ 30 times across load levels (idle, medium, high) and store the mean and the standard deviation of the per-token absolute deltas. The alert threshold defaults to <code>mean + k·std</code>, with <code>k</code> chosen on validation runs to meet the false-alert target.</p>
-<p>Spike <strong>LC-006</strong> measures how much nondeterminism there actually is on our hardware, and whether the pinned vLLM version offers a batch-invariant mode, before we freeze these defaults.</p>
+<p>Spike <strong><a href="spikes/LC-006-nondeterminism.html">LC-006</a></strong> measures how much nondeterminism there actually is on our hardware before we freeze these defaults. The pinned vLLM offers a batch-invariant mode (<code>VLLM_BATCH_INVARIANT=1</code>); the spike measures its cost and whether it removes the variation.</p>
 <h2 id="signals-and-detectors">Signals and detectors<a class="headerlink" href="#signals-and-detectors" title="Permanent link">#</a></h2>
 <table>
 <thead>
