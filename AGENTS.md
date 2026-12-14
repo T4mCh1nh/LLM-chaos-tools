@@ -4,7 +4,7 @@
 
 ## 1. The project in one paragraph
 
-LLM-Chaos is a Python toolkit for chaos engineering on LLM serving stacks, starting with vLLM. It injects faults at five layers: API, infrastructure, GPU, model state (weights, KV cache, prefix cache) and multi-GPU communication. It then runs **canary probes** that catch *silent* failures, meaning requests that still return HTTP 200 at normal latency but produce wrong output. It is an FPT University capstone that aims to become a real open-source tool, so code quality, safety and documentation count as much as features.
+LLM-Chaos is a Python toolkit for chaos engineering on LLM serving stacks, starting with vLLM. It injects faults at five layers: API, infrastructure, GPU, model state (weights, KV cache, prefix cache) and multi-GPU communication. It then runs **canary probes** that catch *silent* failures, meaning requests that still return HTTP 200 at normal latency but produce wrong output. It is a capstone project, built by one developer, that aims to become a real open-source tool, so code quality, safety and documentation count as much as features.
 
 ## 2. Current status
 
@@ -124,7 +124,7 @@ Branch: `feat/LC-xxx-short-name`. Commit message: `LC-xxx: imperative summary`. 
 - [ ] Contracts and docs are updated, `make docs` has been run, and an ADR exists if a decision was made
 - [ ] Every TODO carries a card ID: `TODO(LC-xxx): ...`
 - [ ] The safety rules hold (TTL, lab guard, idempotent recover)
-- [ ] A human teammate has reviewed the change
+- [ ] The human owner has reviewed the change (there is no second reviewer: see CONTRIBUTING.md)
 
 ## 13. When unsure
 

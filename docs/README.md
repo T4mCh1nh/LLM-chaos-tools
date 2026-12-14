@@ -32,7 +32,7 @@ Other sections:
 - [Architecture Decision Records](adr/README.md)
 - [Spikes](spikes/README.md): time-boxed investigations
 - [Vibe coding playbook](vibe/README.md) and [prompt library](vibe/prompt-library.md)
-- [Capstone report mapping](capstone/report-mapping.md): how these docs map to the FPT capstone reports
+- [Capstone report mapping](capstone/report-mapping.md): how these docs map to the capstone reports
 
 ## ID conventions
 

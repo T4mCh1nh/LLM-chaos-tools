@@ -3,10 +3,10 @@
 | Field | Value |
 |---|---|
 | Project | **LLM-Chaos**: chaos engineering and silent-failure detection for LLM serving |
-| Type | FPT University capstone · open-source library + research evaluation |
+| Type | Capstone project · open-source library + research evaluation |
 | Direction | DevOps / SRE × LLM inference |
 | Duration | 14 weeks (one semester) + defence |
-| Team | 5 members (roles R1–R5 below); adjust if the team has 4 |
+| Team | one developer, who owns all five workstreams R1–R5 below |
 | Hardware | 1–2 NVIDIA GPUs with 24 GB (lab or rented) + a k3s node |
 | Status | Pre-implementation; this charter is v0.1 |
 
@@ -64,12 +64,14 @@ Detection targets for O2. They are **hypotheses**, to be re-baselined after the 
 2. Fault catalog, canary sets and example experiments.
 3. Grafana dashboards and alert rules.
 4. Evaluation dataset (run summaries) + analysis + figures.
-5. Documentation: this site (MD + HTML), user guide and the FPT capstone reports (see [capstone mapping](capstone/report-mapping.md)).
+5. Documentation: this site (MD + HTML), user guide and the capstone reports (see [capstone mapping](capstone/report-mapping.md)).
 6. Demo: a live script and a recorded backup.
 
-## Team and roles
+## Team and workstreams
 
-| Role | Owns | Main packages | Secondary |
+The project is built by **one developer**. The labels R1–R5 are kept as **workstreams**, not people: every card, doc and risk still names the workstream it belongs to, which keeps the backlog organised by area. The same person owns all of them.
+
+| Workstream | Covers | Main packages | Also |
 |---|---|---|---|
 | **R1** Tech lead / Core | architecture, spec, orchestrator, CLI, safety, code review gate | `spec`, `control`, `safety`, `orchestrator`, `cli` | release |
 | **R2** Engine & GPU | vLLM internals, engine plugin, model and comm faults | `integrations/vllm`, `faults/model`, `faults/comm` | sensitivity study |
@@ -77,7 +79,7 @@ Detection targets for O2. They are **hypotheses**, to be re-baselined after the 
 | **R4** Platform / SRE | proxy, node agent, compose/k8s, Prometheus/Grafana | `proxy`, `node_agent`, `k8s`, `observability`, `deploy` | demo stack |
 | **R5** QA, evaluation & docs (Scrum master) | load generator, evaluation campaigns, reports, docs, sprint process | `loadgen`, `report`, `benchmarks`, `docs` | capstone reports |
 
-With a team of 4, merge R5 into R1 (process and docs) and R3 (evaluation).
+Working alone changes three things: there is no second reviewer (self-review against the Definition of Done, plus CI), the sprint ceremonies shrink to a weekly self-check, and the scope in [02 requirements](02-requirements.md) must be re-cut to what one person can deliver in 14 weeks (OD-02).
 
 ## Stakeholders
 
@@ -90,8 +92,8 @@ With a team of 4, merge R5 into R1 (process and docs) and R3 (evaluation).
 
 ## Assumptions
 
-- The team gets at least one 24 GB GPU host with root access by week 2 (needed for GPU throttling and the node agent). If only rented containers without root are available, `gpu.throttle` drops to "Could".
-- The team is comfortable with Python. CUDA kernel programming is **not** required, because all injection is done from Python/PyTorch at safe points.
+- The developer gets at least one 24 GB GPU host with root access by week 2 (needed for GPU throttling and the node agent). If only rented containers without root are available, `gpu.throttle` drops to "Could".
+- The developer is comfortable with Python. CUDA kernel programming is **not** required, because all injection is done from Python/PyTorch at safe points.
 - AI coding assistants are allowed and used under the rules in `AGENTS.md`.
 
 ## Success criteria (definition of project success)

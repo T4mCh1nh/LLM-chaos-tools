@@ -4,11 +4,11 @@
 
 | Tier | Hardware | Used for |
 |---|---|---|
-| **Laptop** (everyone) | any OS. Windows users: WSL2 Ubuntu | control-plane code, docs, unit and integration tests (fake engine) |
+| **Laptop** | any OS. Windows users: WSL2 Ubuntu | control-plane code, docs, unit and integration tests (fake engine) |
 | **GPU box A** (required by W2) | 1× NVIDIA 24 GB (RTX 3090/4090, A10, L4), ≥ 32 GB RAM, ≥ 200 GB SSD, Ubuntu 22.04/24.04, **root** | vLLM, engine plugin, model faults, the demo |
 | **GPU box B** (by W9) | 2× identical 24 GB GPUs in one host | TP=2 communication faults, `cross_replica` |
 
-**Rented GPUs.** Container-style rentals are fine for engine-plugin work, but they usually deny root, `nvidia-smi` clock and power control, `tc` and k8s. Check before paying: `scripts/node_caps_check.sh read` shows in a minute whether you have root, clock and power control, `tc` and netem ([LC-007](spikes/LC-007-gpu-node-privileges.md)). Keep a **booking sheet** for shared GPU time.
+**Rented GPUs.** Container-style rentals are fine for engine-plugin work, but they usually deny root, `nvidia-smi` clock and power control, `tc` and k8s. Check before paying: `scripts/node_caps_check.sh read` shows in a minute whether you have root, clock and power control, `tc` and netem ([LC-007](spikes/LC-007-gpu-node-privileges.md)).
 
 ## Software baseline
 
@@ -128,7 +128,7 @@ Ports are listed in [03-architecture.md](03-architecture.md#ports).
 
 - VS Code Remote-SSH, or Cursor over SSH. Run AI agents **on the box** so that they see the real environment, but remember the safety rules: agents never run fault commands.
 - Use `tmux` for long runs. Write run outputs to `runs/` (git-ignored).
-- One person "owns" the stack during a booked slot. Run `llmchaos panic` before you hand the box over.
+- Run `llmchaos panic` (from LC-015) before you leave the box, so that no fault outlives the session.
 
 ## k3s (M3, LC-040)
 

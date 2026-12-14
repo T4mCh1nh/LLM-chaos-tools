@@ -1,5 +1,5 @@
 # Normalise line endings to LF in the repository and in every checkout, whatever the
-# developer's core.autocrlf says. The team works on Windows, WSL2 and Linux, and
+# developer's core.autocrlf says. Development happens on Windows, WSL2 and Linux, and
 # `make docs-check` compares docs/site/ byte for byte, so a CRLF checkout would fail it.
 * text=auto eol=lf
 

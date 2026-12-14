@@ -119,7 +119,7 @@ Priorities use MoSCoW: **M**ust, **S**hould, **C**ould, **W**on't (this version)
 
 ## Constraints
 
-- 14-week schedule, 4–5 people, limited GPU budget.
+- 14-week schedule, one developer, limited GPU budget.
 - vLLM internals change between versions, so the integration is isolated in `integrations/vllm` and pinned.
 - GPU clock and power control needs root on bare metal, which rented container GPUs often do not allow.
 - Models: prefer permissively licensed models (e.g. Qwen2.5 Instruct, Apache-2.0) so that demos and published data carry no licence risk.

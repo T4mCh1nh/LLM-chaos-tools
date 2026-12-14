@@ -67,7 +67,7 @@
 </thead>
 <tbody>
 <tr>
-<td><strong>Laptop</strong> (everyone)</td>
+<td><strong>Laptop</strong></td>
 <td>any OS. Windows users: WSL2 Ubuntu</td>
 <td>control-plane code, docs, unit and integration tests (fake engine)</td>
 </tr>
@@ -83,7 +83,7 @@
 </tr>
 </tbody>
 </table>
-<p><strong>Rented GPUs.</strong> Container-style rentals are fine for engine-plugin work, but they usually deny root, <code>nvidia-smi</code> clock and power control, <code>tc</code> and k8s. Check before paying: <code>scripts/node_caps_check.sh read</code> shows in a minute whether you have root, clock and power control, <code>tc</code> and netem (<a href="spikes/LC-007-gpu-node-privileges.html">LC-007</a>). Keep a <strong>booking sheet</strong> for shared GPU time.</p>
+<p><strong>Rented GPUs.</strong> Container-style rentals are fine for engine-plugin work, but they usually deny root, <code>nvidia-smi</code> clock and power control, <code>tc</code> and k8s. Check before paying: <code>scripts/node_caps_check.sh read</code> shows in a minute whether you have root, clock and power control, <code>tc</code> and netem (<a href="spikes/LC-007-gpu-node-privileges.html">LC-007</a>).</p>
 <h2 id="software-baseline">Software baseline<a class="headerlink" href="#software-baseline" title="Permanent link">#</a></h2>
 <table>
 <thead>
@@ -302,7 +302,7 @@ scripts/gpu_check.sh<span class="w"> </span>bench
 <ul>
 <li>VS Code Remote-SSH, or Cursor over SSH. Run AI agents <strong>on the box</strong> so that they see the real environment, but remember the safety rules: agents never run fault commands.</li>
 <li>Use <code>tmux</code> for long runs. Write run outputs to <code>runs/</code> (git-ignored).</li>
-<li>One person "owns" the stack during a booked slot. Run <code>llmchaos panic</code> before you hand the box over.</li>
+<li>Run <code>llmchaos panic</code> (from LC-015) before you leave the box, so that no fault outlives the session.</li>
 </ul>
 <h2 id="k3s-m3-lc-040">k3s (M3, LC-040)<a class="headerlink" href="#k3s-m3-lc-040" title="Permanent link">#</a></h2>
 <p>Outline: install k3s → NVIDIA container runtime as the default for containerd → NVIDIA device plugin (or GPU Operator) → <code>kubectl create ns llmchaos-lab &amp;&amp; kubectl label ns llmchaos-lab llmchaos.dev/allowed=true</code> → <code>kubectl apply -k deploy/k8s/overlays/k3s-1gpu</code>. The detailed steps are written by LC-040.</p>

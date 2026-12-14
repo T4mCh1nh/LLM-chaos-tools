@@ -1,6 +1,6 @@
 # Capstone report mapping
 
-FPT University capstone projects usually deliver a series of reports. The list below follows the common structure. **Check it against the template your department issues this semester** and adjust the mapping. The point is that the reports are *assembled* from these living docs, not written from scratch at the end.
+Capstone projects usually deliver a series of reports. The list below follows the common structure. **Check it against the template your department issues this semester** and adjust the mapping. The point is that the reports are *assembled* from these living docs, not written from scratch at the end.
 
 | Report | Typical content | Source docs | Owner | Due (week) |
 |---|---|---|---|---|
@@ -17,4 +17,4 @@ FPT University capstone projects usually deliver a series of reports. The list b
 - Diagrams: the Mermaid sources in these docs render in the HTML site. Export them as PNG or SVG for Word or LaTeX (mermaid.live, or the Mermaid CLI).
 - Keep a single bibliography (`docs/references.bib`, LC-002) and cite from it in every report.
 - Freeze a copy of the docs at each report deadline with a git tag (`report-1`, `report-2`, …) so reviewers can see what was submitted.
-- Write the AI-assistance disclosure as FPT requires: which tools, for what, and how outputs were reviewed. The PR "AI assistance" sections are the raw evidence.
+- Write the AI-assistance disclosure your university requires: which tools, for what, and how outputs were reviewed. The PR "AI assistance" sections are the raw evidence.

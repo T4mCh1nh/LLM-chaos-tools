@@ -1,6 +1,6 @@
 # 08 · Roadmap
 
-Fourteen weeks, five milestones, two-week sprints. **Week 1 is assumed to be 2027-01-04.** Shift the dates to the real FPT semester, and insert the **Tết break** (Lunar New Year 2027 falls on 2027-02-06) by pushing M2 and later back by its length.
+Fourteen weeks, five milestones, two-week sprints. **Week 1 is assumed to be 2027-01-04.** Shift the dates to the real semester, and insert the **Tết break** (Lunar New Year 2027 falls on 2027-02-06) by pushing M2 and later back by its length.
 
 ## Milestones
 
@@ -55,11 +55,11 @@ gantt
 | S6 | W11–12 | M3 finish, M4 start | feature freeze (end of W12) |
 | S7 | W13–14 | M4 | code freeze (mid W14), final rehearsal |
 
-Ceremonies (light Scrum, run by R5):
+Routine (one developer, so a light version of Scrum):
 
-- **Planning** (Monday, 45 min): pull cards from the backlog and assign owners.
-- **Async daily** in the team chat: yesterday, today, blockers, card IDs.
-- **Review + retro** (end of sprint, 60 min): demo from `main`, update the risk register.
+- **Planning** (Monday, 20 min): pick the cards for the week.
+- **Daily note** in the project log: done, next, blockers, card IDs.
+- **Review + retro** (end of sprint, 30 min): demo from `main`, update the risk register.
 - **Supervisor sync** every 2 weeks: show the demo, decisions, risks.
 
 ## Critical path and parallel tracks

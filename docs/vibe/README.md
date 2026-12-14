@@ -1,6 +1,6 @@
 # Vibe coding playbook
 
-How this team builds LLM-Chaos with AI coding agents **without losing control** of architecture, safety or quality. The rules for agents live in [`AGENTS.md`](../../AGENTS.md). This page is for the humans who drive them.
+How LLM-Chaos is built with AI coding agents **without losing control** of architecture, safety or quality. The rules for agents live in [`AGENTS.md`](../../AGENTS.md). This page is for the humans who drive them.
 
 ## Principles
 

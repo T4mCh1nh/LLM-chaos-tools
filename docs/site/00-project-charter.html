@@ -70,7 +70,7 @@
 </tr>
 <tr>
 <td>Type</td>
-<td>FPT University capstone · open-source library + research evaluation</td>
+<td>Capstone project · open-source library + research evaluation</td>
 </tr>
 <tr>
 <td>Direction</td>
@@ -82,7 +82,7 @@
 </tr>
 <tr>
 <td>Team</td>
-<td>5 members (roles R1–R5 below); adjust if the team has 4</td>
+<td>one developer, who owns all five workstreams R1–R5 below</td>
 </tr>
 <tr>
 <td>Hardware</td>
@@ -173,17 +173,18 @@
 <li>Fault catalog, canary sets and example experiments.</li>
 <li>Grafana dashboards and alert rules.</li>
 <li>Evaluation dataset (run summaries) + analysis + figures.</li>
-<li>Documentation: this site (MD + HTML), user guide and the FPT capstone reports (see <a href="capstone/report-mapping.html">capstone mapping</a>).</li>
+<li>Documentation: this site (MD + HTML), user guide and the capstone reports (see <a href="capstone/report-mapping.html">capstone mapping</a>).</li>
 <li>Demo: a live script and a recorded backup.</li>
 </ol>
-<h2 id="team-and-roles">Team and roles<a class="headerlink" href="#team-and-roles" title="Permanent link">#</a></h2>
+<h2 id="team-and-workstreams">Team and workstreams<a class="headerlink" href="#team-and-workstreams" title="Permanent link">#</a></h2>
+<p>The project is built by <strong>one developer</strong>. The labels R1–R5 are kept as <strong>workstreams</strong>, not people: every card, doc and risk still names the workstream it belongs to, which keeps the backlog organised by area. The same person owns all of them.</p>
 <table>
 <thead>
 <tr>
-<th>Role</th>
-<th>Owns</th>
+<th>Workstream</th>
+<th>Covers</th>
 <th>Main packages</th>
-<th>Secondary</th>
+<th>Also</th>
 </tr>
 </thead>
 <tbody>
@@ -219,7 +220,7 @@
 </tr>
 </tbody>
 </table>
-<p>With a team of 4, merge R5 into R1 (process and docs) and R3 (evaluation).</p>
+<p>Working alone changes three things: there is no second reviewer (self-review against the Definition of Done, plus CI), the sprint ceremonies shrink to a weekly self-check, and the scope in <a href="02-requirements.html">02 requirements</a> must be re-cut to what one person can deliver in 14 weeks (OD-02).</p>
 <h2 id="stakeholders">Stakeholders<a class="headerlink" href="#stakeholders" title="Permanent link">#</a></h2>
 <table>
 <thead>
@@ -249,8 +250,8 @@
 </table>
 <h2 id="assumptions">Assumptions<a class="headerlink" href="#assumptions" title="Permanent link">#</a></h2>
 <ul>
-<li>The team gets at least one 24 GB GPU host with root access by week 2 (needed for GPU throttling and the node agent). If only rented containers without root are available, <code>gpu.throttle</code> drops to "Could".</li>
-<li>The team is comfortable with Python. CUDA kernel programming is <strong>not</strong> required, because all injection is done from Python/PyTorch at safe points.</li>
+<li>The developer gets at least one 24 GB GPU host with root access by week 2 (needed for GPU throttling and the node agent). If only rented containers without root are available, <code>gpu.throttle</code> drops to "Could".</li>
+<li>The developer is comfortable with Python. CUDA kernel programming is <strong>not</strong> required, because all injection is done from Python/PyTorch at safe points.</li>
 <li>AI coding assistants are allowed and used under the rules in <code>AGENTS.md</code>.</li>
 </ul>
 <h2 id="success-criteria-definition-of-project-success">Success criteria (definition of project success)<a class="headerlink" href="#success-criteria-definition-of-project-success" title="Permanent link">#</a></h2>
@@ -270,7 +271,7 @@
 <li><a href="#objectives">Objectives</a></li>
 <li><a href="#scope">Scope</a></li>
 <li><a href="#deliverables">Deliverables</a></li>
-<li><a href="#team-and-roles">Team and roles</a></li>
+<li><a href="#team-and-workstreams">Team and workstreams</a></li>
 <li><a href="#stakeholders">Stakeholders</a></li>
 <li><a href="#assumptions">Assumptions</a></li>
 <li><a href="#success-criteria-definition-of-project-success">Success criteria (definition of project success)</a></li>

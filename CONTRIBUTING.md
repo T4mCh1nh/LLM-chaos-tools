@@ -32,7 +32,7 @@ Fill in [.github/pull_request_template.md](.github/pull_request_template.md). A 
 - CI is green (lint, types, unit and integration tests, docs check)
 - the card's acceptance criteria are demonstrated
 - the docs are updated and `make docs` has been run
-- one approval from a teammate
+- a self-review against the [Definition of Done](AGENTS.md#12-definition-of-done): the project has one developer, so there is no second reviewer, and CI is the independent check
 
 ## Continuous integration
 
@@ -41,6 +41,7 @@ Fill in [.github/pull_request_template.md](.github/pull_request_template.md). A 
 | Check (status name) | What it runs |
 |---|---|
 | `Lint, types, layering, docs` | `uv sync --locked`, `make lint` (ruff, ruff format, mypy strict, [import layering](docs/03-architecture.md#layering-rules)), `make docs-check` (HTML up to date, [citations](docs/01-background-related-work.md) match `docs/references.bib`) |
+| `Lab stack config (compose + promtool)` | `scripts/stack_check.sh config`: `docker compose config` and `promtool check config` on `deploy/` (LC-004) |
 | `Tests (Python 3.11)`, `Tests (Python 3.12)` | `uv sync --locked`, `make test` (unit + integration; no GPU, no k8s), `make coverage` ([coverage gates](docs/adr/0007-coverage-with-pytest-cov.md)) |
 
 `uv sync --locked` fails when `uv.lock` does not match `pyproject.toml`. Run `uv lock` and commit the lockfile with your change. GPU and k8s tests never run in CI. The author runs them on the lab hosts and pastes the output into the PR.
@@ -49,12 +50,11 @@ Fill in [.github/pull_request_template.md](.github/pull_request_template.md). A 
 
 The repository admin configures these rules once, on GitHub under Settings → Rules → Rulesets (or the classic branch protection rule), for `main`:
 
-- Require a pull request before merging, with **1 approving review** from someone other than the author.
-- Dismiss stale approvals when new commits are pushed.
+- Require a pull request before merging, with **0 required approvals**: the project has one developer, and GitHub does not let authors approve their own PRs. Self-review against the Definition of Done instead.
 - Require conversation resolution before merging.
-- Require the status checks `Lint, types, layering, docs`, `Tests (Python 3.11)` and `Tests (Python 3.12)` to pass, with the branch up to date with `main`.
+- Require the status checks `Lint, types, layering, docs`, `Lab stack config (compose + promtool)`, `Tests (Python 3.11)` and `Tests (Python 3.12)` to pass, with the branch up to date with `main`.
 - Block force pushes and branch deletion.
-- Apply the rules to administrators too: no bypass list.
+- Apply the rules to administrators too: no bypass list. (Small doc-only fixes may still go through a PR; it costs one click and keeps CI as the gate.)
 
 If you rename a CI job, update the required status checks in the same PR, or every PR will wait forever on a check that no longer exists.
 
