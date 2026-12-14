@@ -1,0 +1,1206 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://llmchaos.dev/schema/experiment.v1alpha1.json",
+  "title": "LLM-Chaos experiment (llmchaos.dev/v1alpha1)",
+  "$defs": {
+    "Burst": {
+      "additionalProperties": false,
+      "description": "On/off phases of the ``burst`` load pattern.",
+      "properties": {
+        "on": {
+          "description": "An integer with a unit: 500ms, 30s, 5m or 1h.",
+          "examples": [
+            "500ms",
+            "30s",
+            "5m",
+            "1h"
+          ],
+          "pattern": "^[0-9]+(ms|s|m|h)$",
+          "title": "On",
+          "type": "string"
+        },
+        "off": {
+          "description": "An integer with a unit: 500ms, 30s, 5m or 1h.",
+          "examples": [
+            "500ms",
+            "30s",
+            "5m",
+            "1h"
+          ],
+          "pattern": "^[0-9]+(ms|s|m|h)$",
+          "title": "Off",
+          "type": "string"
+        },
+        "multiplier": {
+          "exclusiveMinimum": 1.0,
+          "title": "Multiplier",
+          "type": "number"
+        }
+      },
+      "required": [
+        "on",
+        "off",
+        "multiplier"
+      ],
+      "title": "Burst",
+      "type": "object"
+    },
+    "CanaryBudget": {
+      "additionalProperties": false,
+      "description": "Caps on what the canary may spend.",
+      "properties": {
+        "maxTokensPerMinute": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Maxtokensperminute"
+        }
+      },
+      "title": "CanaryBudget",
+      "type": "object"
+    },
+    "CanarySpec": {
+      "additionalProperties": false,
+      "description": "The canary: which probes run, how they reach the engine, and which detectors alert.",
+      "properties": {
+        "mode": {
+          "default": "embedded",
+          "enum": [
+            "embedded",
+            "external"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Url"
+        },
+        "via": {
+          "default": "proxy",
+          "enum": [
+            "proxy",
+            "engine"
+          ],
+          "title": "Via",
+          "type": "string"
+        },
+        "hotPrefixes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Hotprefixes",
+          "type": "array"
+        },
+        "probeSets": {
+          "items": {
+            "$ref": "#/$defs/ProbeSetRef"
+          },
+          "title": "Probesets",
+          "type": "array"
+        },
+        "detectors": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "cusum": "#/$defs/CusumDetector",
+                "ewma": "#/$defs/EwmaDetector",
+                "threshold": "#/$defs/ThresholdDetector"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/ThresholdDetector"
+              },
+              {
+                "$ref": "#/$defs/EwmaDetector"
+              },
+              {
+                "$ref": "#/$defs/CusumDetector"
+              }
+            ]
+          },
+          "title": "Detectors",
+          "type": "array"
+        },
+        "budget": {
+          "$ref": "#/$defs/CanaryBudget",
+          "default": {
+            "maxTokensPerMinute": null
+          }
+        }
+      },
+      "title": "CanarySpec",
+      "type": "object"
+    },
+    "Condition": {
+      "additionalProperties": false,
+      "description": "A steady-state hypothesis or an abort condition.\n\nIt reads exactly one of a canary signal or a PromQL query, and compares it with ``value``.",
+      "properties": {
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "canary": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Signal"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "promql": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Promql"
+        },
+        "op": {
+          "enum": [
+            "<",
+            "<=",
+            ">",
+            ">=",
+            "==",
+            "!="
+          ],
+          "title": "Op",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "number"
+        },
+        "for": {
+          "anyOf": [
+            {
+              "description": "An integer with a unit: 500ms, 30s, 5m or 1h.",
+              "examples": [
+                "500ms",
+                "30s",
+                "5m",
+                "1h"
+              ],
+              "pattern": "^[0-9]+(ms|s|m|h)$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "For"
+        }
+      },
+      "required": [
+        "name",
+        "op",
+        "value"
+      ],
+      "title": "Condition",
+      "type": "object"
+    },
+    "CusumDetector": {
+      "additionalProperties": false,
+      "description": "A ``cusum`` detector.",
+      "properties": {
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "signal": {
+          "$ref": "#/$defs/Signal"
+        },
+        "for": {
+          "anyOf": [
+            {
+              "description": "An integer with a unit: 500ms, 30s, 5m or 1h.",
+              "examples": [
+                "500ms",
+                "30s",
+                "5m",
+                "1h"
+              ],
+              "pattern": "^[0-9]+(ms|s|m|h)$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "For"
+        },
+        "kind": {
+          "const": "cusum",
+          "title": "Kind",
+          "type": "string"
+        },
+        "params": {
+          "$ref": "#/$defs/CusumParams"
+        }
+      },
+      "required": [
+        "name",
+        "signal",
+        "kind",
+        "params"
+      ],
+      "title": "CusumDetector",
+      "type": "object"
+    },
+    "CusumParams": {
+      "additionalProperties": false,
+      "description": "Alert when the cumulative sum of shifts beyond ``k`` exceeds ``h``.",
+      "properties": {
+        "k": {
+          "minimum": 0.0,
+          "title": "K",
+          "type": "number"
+        },
+        "h": {
+          "exclusiveMinimum": 0.0,
+          "title": "H",
+          "type": "number"
+        }
+      },
+      "required": [
+        "k",
+        "h"
+      ],
+      "title": "CusumParams",
+      "type": "object"
+    },
+    "EngineTarget": {
+      "additionalProperties": false,
+      "description": "The serving engine and, for model and comm faults, its plugin FCP endpoints.",
+      "properties": {
+        "kind": {
+          "const": "vllm",
+          "default": "vllm",
+          "title": "Kind",
+          "type": "string"
+        },
+        "baseUrl": {
+          "title": "Baseurl",
+          "type": "string"
+        },
+        "model": {
+          "minLength": 1,
+          "title": "Model",
+          "type": "string"
+        },
+        "control": {
+          "description": "Engine plugin FCP endpoints, one per rank, in order.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Control",
+          "type": "array"
+        }
+      },
+      "required": [
+        "baseUrl",
+        "model"
+      ],
+      "title": "EngineTarget",
+      "type": "object"
+    },
+    "EwmaDetector": {
+      "additionalProperties": false,
+      "description": "An ``ewma`` detector.",
+      "properties": {
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "signal": {
+          "$ref": "#/$defs/Signal"
+        },
+        "for": {
+          "anyOf": [
+            {
+              "description": "An integer with a unit: 500ms, 30s, 5m or 1h.",
+              "examples": [
+                "500ms",
+                "30s",
+                "5m",
+                "1h"
+              ],
+              "pattern": "^[0-9]+(ms|s|m|h)$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "For"
+        },
+        "kind": {
+          "const": "ewma",
+          "title": "Kind",
+          "type": "string"
+        },
+        "params": {
+          "$ref": "#/$defs/EwmaParams"
+        }
+      },
+      "required": [
+        "name",
+        "signal",
+        "kind",
+        "params"
+      ],
+      "title": "EwmaDetector",
+      "type": "object"
+    },
+    "EwmaParams": {
+      "additionalProperties": false,
+      "description": "Alert when the exponentially weighted mean crosses a bound.",
+      "properties": {
+        "above": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Above"
+        },
+        "below": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Below"
+        },
+        "alpha": {
+          "exclusiveMinimum": 0.0,
+          "maximum": 1.0,
+          "title": "Alpha",
+          "type": "number"
+        }
+      },
+      "required": [
+        "alpha"
+      ],
+      "title": "EwmaParams",
+      "type": "object"
+    },
+    "ExperimentSpec": {
+      "additionalProperties": false,
+      "description": "The ``spec`` section of an experiment.",
+      "properties": {
+        "seed": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Generated and recorded when missing.",
+          "title": "Seed"
+        },
+        "targets": {
+          "$ref": "#/$defs/Targets"
+        },
+        "load": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LoadSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "canary": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CanarySpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "steadyState": {
+          "$ref": "#/$defs/SteadyState"
+        },
+        "faults": {
+          "items": {
+            "$ref": "#/$defs/FaultStep"
+          },
+          "minItems": 1,
+          "title": "Faults",
+          "type": "array"
+        },
+        "abort": {
+          "items": {
+            "$ref": "#/$defs/Condition"
+          },
+          "title": "Abort",
+          "type": "array"
+        },
+        "recovery": {
+          "$ref": "#/$defs/RecoverySpec",
+          "default": {
+            "actions": [],
+            "verify": "1m"
+          }
+        },
+        "report": {
+          "$ref": "#/$defs/ReportSpec",
+          "default": {
+            "formats": [
+              "html",
+              "json"
+            ],
+            "snapshot": []
+          }
+        }
+      },
+      "required": [
+        "targets",
+        "steadyState",
+        "faults"
+      ],
+      "title": "ExperimentSpec",
+      "type": "object"
+    },
+    "FaultStep": {
+      "additionalProperties": false,
+      "description": "One fault on the experiment timeline.\n\n``params`` holds the raw params as written; :func:`parse_experiment` validates them against\nthe params model registered for ``type`` and replaces them with the resolved values\n(defaults filled in).",
+      "properties": {
+        "name": {
+          "description": "Lower-case letters, digits and '-', at most 63 characters.",
+          "maxLength": 63,
+          "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$",
+          "title": "Name",
+          "type": "string"
+        },
+        "type": {
+          "minLength": 1,
+          "title": "Type",
+          "type": "string"
+        },
+        "injector": {
+          "$ref": "#/$defs/Injector"
+        },
+        "start": {
+          "description": "An integer with a unit: 500ms, 30s, 5m or 1h.",
+          "examples": [
+            "500ms",
+            "30s",
+            "5m",
+            "1h"
+          ],
+          "pattern": "^[0-9]+(ms|s|m|h)$",
+          "title": "Start",
+          "type": "string"
+        },
+        "duration": {
+          "anyOf": [
+            {
+              "description": "An integer with a unit: 500ms, 30s, 5m or 1h.",
+              "examples": [
+                "500ms",
+                "30s",
+                "5m",
+                "1h"
+              ],
+              "pattern": "^[0-9]+(ms|s|m|h)$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Duration"
+        },
+        "ttl": {
+          "description": "An integer with a unit: 500ms, 30s, 5m or 1h.",
+          "examples": [
+            "500ms",
+            "30s",
+            "5m",
+            "1h"
+          ],
+          "pattern": "^[0-9]+(ms|s|m|h)$",
+          "title": "Ttl",
+          "type": "string"
+        },
+        "params": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "title": "Params",
+          "type": "object"
+        },
+        "repeat": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Repeat"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "name",
+        "type",
+        "injector",
+        "start",
+        "ttl"
+      ],
+      "title": "FaultStep",
+      "type": "object"
+    },
+    "GrafanaTarget": {
+      "additionalProperties": false,
+      "description": "Grafana, for annotations (needs ``GRAFANA_API_TOKEN``).",
+      "properties": {
+        "url": {
+          "title": "Url",
+          "type": "string"
+        },
+        "annotate": {
+          "default": false,
+          "title": "Annotate",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "title": "GrafanaTarget",
+      "type": "object"
+    },
+    "Injector": {
+      "description": "The process that executes a fault type: the ``injector`` field of a fault step.",
+      "enum": [
+        "proxy",
+        "node",
+        "engine",
+        "k8s"
+      ],
+      "title": "Injector",
+      "type": "string"
+    },
+    "JsonValue": {},
+    "K8sTarget": {
+      "additionalProperties": false,
+      "description": "The namespace and pod selector for ``infra.pod_kill``.",
+      "properties": {
+        "namespace": {
+          "minLength": 1,
+          "title": "Namespace",
+          "type": "string"
+        },
+        "selector": {
+          "minLength": 1,
+          "title": "Selector",
+          "type": "string"
+        }
+      },
+      "required": [
+        "namespace",
+        "selector"
+      ],
+      "title": "K8sTarget",
+      "type": "object"
+    },
+    "LoadSpec": {
+      "additionalProperties": false,
+      "description": "Background traffic during the experiment.",
+      "properties": {
+        "pattern": {
+          "default": "poisson",
+          "enum": [
+            "constant",
+            "poisson",
+            "burst"
+          ],
+          "title": "Pattern",
+          "type": "string"
+        },
+        "rps": {
+          "default": 2.0,
+          "exclusiveMinimum": 0.0,
+          "title": "Rps",
+          "type": "number"
+        },
+        "burst": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Burst"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "dataset": {
+          "default": "builtin:chat-mix-small",
+          "minLength": 1,
+          "title": "Dataset",
+          "type": "string"
+        },
+        "systemPrompt": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Systemprompt"
+        },
+        "maxTokens": {
+          "default": 128,
+          "minimum": 1,
+          "title": "Maxtokens",
+          "type": "integer"
+        },
+        "stream": {
+          "default": true,
+          "title": "Stream",
+          "type": "boolean"
+        },
+        "captureReference": {
+          "default": false,
+          "title": "Capturereference",
+          "type": "boolean"
+        }
+      },
+      "title": "LoadSpec",
+      "type": "object"
+    },
+    "Metadata": {
+      "additionalProperties": false,
+      "description": "Name, description and labels of an experiment.",
+      "properties": {
+        "name": {
+          "description": "Lower-case letters, digits and '-', at most 63 characters.",
+          "maxLength": 63,
+          "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$",
+          "title": "Name",
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "title": "Description",
+          "type": "string"
+        },
+        "labels": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Labels",
+          "type": "object"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "Metadata",
+      "type": "object"
+    },
+    "NodeTarget": {
+      "additionalProperties": false,
+      "description": "The node agent FCP endpoint, for infra and gpu faults.",
+      "properties": {
+        "control": {
+          "title": "Control",
+          "type": "string"
+        }
+      },
+      "required": [
+        "control"
+      ],
+      "title": "NodeTarget",
+      "type": "object"
+    },
+    "ProbeKind": {
+      "description": "Canary probe kinds C-01..C-05 (docs/05-canary-detection.md).",
+      "enum": [
+        "golden_exact",
+        "logprob_fingerprint",
+        "prefix_differential",
+        "cross_replica",
+        "echo_checksum"
+      ],
+      "title": "ProbeKind",
+      "type": "string"
+    },
+    "ProbeSetRef": {
+      "additionalProperties": false,
+      "description": "Use the records of kind ``kind`` from the probe set at ``ref`` every ``interval``.",
+      "properties": {
+        "ref": {
+          "minLength": 1,
+          "title": "Ref",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/ProbeKind"
+        },
+        "interval": {
+          "description": "An integer with a unit: 500ms, 30s, 5m or 1h.",
+          "examples": [
+            "500ms",
+            "30s",
+            "5m",
+            "1h"
+          ],
+          "pattern": "^[0-9]+(ms|s|m|h)$",
+          "title": "Interval",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ref",
+        "kind",
+        "interval"
+      ],
+      "title": "ProbeSetRef",
+      "type": "object"
+    },
+    "PrometheusTarget": {
+      "additionalProperties": false,
+      "description": "The Prometheus server used by ``promql`` conditions and report snapshots.",
+      "properties": {
+        "url": {
+          "title": "Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "title": "PrometheusTarget",
+      "type": "object"
+    },
+    "ProxyTarget": {
+      "additionalProperties": false,
+      "description": "The gateway proxy: its data URL and its FCP admin endpoint.",
+      "properties": {
+        "baseUrl": {
+          "title": "Baseurl",
+          "type": "string"
+        },
+        "control": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Control"
+        }
+      },
+      "required": [
+        "baseUrl"
+      ],
+      "title": "ProxyTarget",
+      "type": "object"
+    },
+    "RecoverySpec": {
+      "additionalProperties": false,
+      "description": "What happens after every fault is recovered.",
+      "properties": {
+        "actions": {
+          "items": {
+            "enum": [
+              "reset_prefix_cache",
+              "restart_engine"
+            ],
+            "type": "string"
+          },
+          "title": "Actions",
+          "type": "array"
+        },
+        "verify": {
+          "default": "PT1M",
+          "description": "An integer with a unit: 500ms, 30s, 5m or 1h.",
+          "examples": [
+            "500ms",
+            "30s",
+            "5m",
+            "1h"
+          ],
+          "pattern": "^[0-9]+(ms|s|m|h)$",
+          "title": "Verify",
+          "type": "string"
+        }
+      },
+      "title": "RecoverySpec",
+      "type": "object"
+    },
+    "Repeat": {
+      "additionalProperties": false,
+      "description": "Repeat a fault ``count`` times, ``every`` apart (orchestrator v2, LC-044).",
+      "properties": {
+        "count": {
+          "minimum": 1,
+          "title": "Count",
+          "type": "integer"
+        },
+        "every": {
+          "description": "An integer with a unit: 500ms, 30s, 5m or 1h.",
+          "examples": [
+            "500ms",
+            "30s",
+            "5m",
+            "1h"
+          ],
+          "pattern": "^[0-9]+(ms|s|m|h)$",
+          "title": "Every",
+          "type": "string"
+        }
+      },
+      "required": [
+        "count",
+        "every"
+      ],
+      "title": "Repeat",
+      "type": "object"
+    },
+    "ReportSpec": {
+      "additionalProperties": false,
+      "description": "Which report files to write. An empty ``snapshot`` list means the built-in set.",
+      "properties": {
+        "formats": {
+          "items": {
+            "enum": [
+              "html",
+              "json"
+            ],
+            "type": "string"
+          },
+          "title": "Formats",
+          "type": "array"
+        },
+        "snapshot": {
+          "items": {
+            "$ref": "#/$defs/Snapshot"
+          },
+          "title": "Snapshot",
+          "type": "array"
+        }
+      },
+      "title": "ReportSpec",
+      "type": "object"
+    },
+    "Signal": {
+      "description": "Canary signals that detectors and conditions read.",
+      "enum": [
+        "pass_ratio",
+        "logprob_drift",
+        "prefix_divergence",
+        "replica_disagreement"
+      ],
+      "title": "Signal",
+      "type": "string"
+    },
+    "Snapshot": {
+      "additionalProperties": false,
+      "description": "A Prometheus range query saved into the run directory.",
+      "properties": {
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "promql": {
+          "minLength": 1,
+          "title": "Promql",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "promql"
+      ],
+      "title": "Snapshot",
+      "type": "object"
+    },
+    "SteadyState": {
+      "additionalProperties": false,
+      "description": "The window in which the hypotheses must hold before anything is injected.",
+      "properties": {
+        "duration": {
+          "default": "PT1M",
+          "description": "An integer with a unit: 500ms, 30s, 5m or 1h.",
+          "examples": [
+            "500ms",
+            "30s",
+            "5m",
+            "1h"
+          ],
+          "pattern": "^[0-9]+(ms|s|m|h)$",
+          "title": "Duration",
+          "type": "string"
+        },
+        "evalInterval": {
+          "default": "PT5S",
+          "description": "An integer with a unit: 500ms, 30s, 5m or 1h.",
+          "examples": [
+            "500ms",
+            "30s",
+            "5m",
+            "1h"
+          ],
+          "pattern": "^[0-9]+(ms|s|m|h)$",
+          "title": "Evalinterval",
+          "type": "string"
+        },
+        "hypotheses": {
+          "items": {
+            "$ref": "#/$defs/Condition"
+          },
+          "minItems": 1,
+          "title": "Hypotheses",
+          "type": "array"
+        }
+      },
+      "required": [
+        "hypotheses"
+      ],
+      "title": "SteadyState",
+      "type": "object"
+    },
+    "Targets": {
+      "additionalProperties": false,
+      "description": "Every endpoint an experiment talks to. Each host must pass the lab guard at PRECHECK.",
+      "properties": {
+        "engine": {
+          "$ref": "#/$defs/EngineTarget"
+        },
+        "proxy": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProxyTarget"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "node": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NodeTarget"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "k8S": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/K8sTarget"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "prometheus": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PrometheusTarget"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "grafana": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GrafanaTarget"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "engine"
+      ],
+      "title": "Targets",
+      "type": "object"
+    },
+    "ThresholdDetector": {
+      "additionalProperties": false,
+      "description": "A ``threshold`` detector.",
+      "properties": {
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "signal": {
+          "$ref": "#/$defs/Signal"
+        },
+        "for": {
+          "anyOf": [
+            {
+              "description": "An integer with a unit: 500ms, 30s, 5m or 1h.",
+              "examples": [
+                "500ms",
+                "30s",
+                "5m",
+                "1h"
+              ],
+              "pattern": "^[0-9]+(ms|s|m|h)$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "For"
+        },
+        "kind": {
+          "const": "threshold",
+          "title": "Kind",
+          "type": "string"
+        },
+        "params": {
+          "$ref": "#/$defs/ThresholdParams"
+        }
+      },
+      "required": [
+        "name",
+        "signal",
+        "kind",
+        "params"
+      ],
+      "title": "ThresholdDetector",
+      "type": "object"
+    },
+    "ThresholdParams": {
+      "additionalProperties": false,
+      "description": "Alert when the signal is above or below a bound.",
+      "properties": {
+        "above": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Above"
+        },
+        "below": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Below"
+        }
+      },
+      "title": "ThresholdParams",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A whole experiment file.",
+  "properties": {
+    "apiVersion": {
+      "const": "llmchaos.dev/v1alpha1",
+      "title": "Apiversion",
+      "type": "string"
+    },
+    "kind": {
+      "const": "Experiment",
+      "title": "Kind",
+      "type": "string"
+    },
+    "metadata": {
+      "$ref": "#/$defs/Metadata"
+    },
+    "spec": {
+      "$ref": "#/$defs/ExperimentSpec"
+    }
+  },
+  "required": [
+    "apiVersion",
+    "kind",
+    "metadata",
+    "spec"
+  ],
+  "type": "object"
+}

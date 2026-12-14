@@ -1,6 +1,6 @@
 # 06 · Experiment spec (`llmchaos.dev/v1alpha1`)
 
-> Status: **DRAFT**. The schema is implemented by LC-010. The files in `experiments/` are the acceptance fixtures, so change this doc and those files together. Field names are camelCase and enum values are snake_case.
+> Status: implemented by LC-010 (`llm_chaos.spec`). The JSON Schema is [`docs/schema/experiment.v1alpha1.json`](schema/experiment.v1alpha1.json), generated from the models (a test fails when it is stale; refresh it with `LLMCHAOS_UPDATE_SCHEMA=1 uv run pytest tests/unit/spec`). The files in `experiments/` are the acceptance fixtures, so change this doc and those files together. Field names are camelCase and enum values are snake_case.
 
 ## Skeleton
 
@@ -49,7 +49,7 @@ Every host must pass the lab guard (`LLMCHAOS_ALLOWED_TARGETS`).
 |---|---|---|---|
 | `pattern` | `constant`, `poisson`, `burst` | `poisson` | |
 | `rps` | float | 2 | mean rate |
-| `burst` | `{on, off, multiplier}` | n/a | for `burst` only |
+| `burst` | `{on, off, multiplier}` | n/a | required with `burst`, refused otherwise; `multiplier` > 1 |
 | `dataset` | `builtin:<name>` or a path | `builtin:chat-mix-small` | JSONL of `{messages}` |
 | `systemPrompt` | path | none | prepended to every request (creates a hot prefix) |
 | `maxTokens` | int | 128 | |
@@ -60,11 +60,11 @@ Every host must pass the lab guard (`LLMCHAOS_ALLOWED_TARGETS`).
 
 | Field | Type | Default | Notes |
 |---|---|---|---|
-| `mode` | `embedded` or `external` | `embedded` | `external` reads an existing canary service (`url`) |
+| `mode` | `embedded` or `external` | `embedded` | `external` reads an existing canary service (`url`, required then); `embedded` needs at least one probe set |
 | `via` | `proxy` or `engine` | `proxy` | `proxy` is end-to-end; `engine` bypasses the gateway |
 | `hotPrefixes` | list[path] | [] | used by `prefix_differential` |
 | `probeSets[]` | `{ref, kind, interval}` | n/a | `kind` selects which records of the set to use |
-| `detectors[]` | `{name, kind, signal, params, for}` | n/a | kinds: `threshold`, `ewma`, `cusum`; signals: `pass_ratio`, `logprob_drift`, `prefix_divergence`, `replica_disagreement` |
+| `detectors[]` | `{name, kind, signal, params, for}` | n/a | kinds: `threshold`, `ewma`, `cusum`; signals: `pass_ratio`, `logprob_drift`, `prefix_divergence`, `replica_disagreement`. `params` depend on the kind: `threshold` takes exactly one of `above`, `below`; `ewma` takes `alpha` (0–1] and one of `above`, `below`; `cusum` takes `k` ≥ 0 and `h` > 0. Names are unique |
 | `budget.maxTokensPerMinute` | int | unlimited | |
 
 ## `steadyState`
@@ -98,7 +98,7 @@ A hypothesis holds when the condition is true at **every** evaluation in the win
 | `duration` | duration | no | omit for instantaneous faults (kill) |
 | `ttl` | duration | yes | lease. Must be ≥ `duration` and ≤ the fault's `max_ttl` |
 | `params` | object | yes | validated against the fault's params model |
-| `repeat` | `{count, every}` | no | v2 (LC-044) |
+| `repeat` | `{count, every}` | no | v2 (LC-044); refused by v1 |
 
 ## `abort[]`
 
@@ -120,12 +120,17 @@ A list of Conditions. When any one of them holds, the orchestrator jumps to RECO
 
 ## Validation rules (beyond types)
 
-1. Every fault `injector` has the matching `targets.*.control` endpoint.
-2. `model.*` and `comm.*` faults need `targets.engine.control`. The number of URLs must equal the TP size reported by the plugins.
-3. The timeline must fit: `start + duration ≤ ttl` for every fault.
-4. `prefix_differential` probes require `canary.hotPrefixes` or a `prefixRef` in the probe set.
-5. `promql` conditions require `targets.prometheus`.
-6. Unknown fields are errors (no silent typos).
+`parse_experiment` reports **every** problem at once, each with its field path and, for a file, its line: `experiments/x.yaml:31: spec.faults.0.ttl: ttl must be at least the fault's duration`.
+
+1. Every fault `injector` has the matching endpoint: `targets.proxy.control`, `targets.node.control`, `targets.engine.control` (non-empty) or `targets.k8s`.
+2. `type` is a registered fault type, `injector` is the one that executes it, and `params` validate against its params model. The resolved params (defaults filled in) replace the written ones.
+3. The fault fits its lease: `duration ≤ ttl ≤ max_ttl` of the fault type. The lease starts at injection, so `start` does not count against it.
+4. Fault names are unique. `repeat` is refused until orchestrator v2 (LC-044).
+5. `prefix_differential` probes require `canary.hotPrefixes`. (A `prefixRef` inside the probe set is read by the canary, LC-034.)
+6. `promql` conditions and `report.snapshot` require `targets.prometheus`; `canary` conditions require a `canary` section; `canary.via: proxy` requires `targets.proxy`.
+7. Unknown fields are errors (no silent typos).
+
+Checked later, at PRECHECK (LC-014), because they need the live system: the number of `engine.control` URLs equals the TP size reported by the plugins, every host passes the lab guard, and each injector reports the fault type in `/v1/capabilities`.
 
 ## Complete example
 

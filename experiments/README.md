@@ -1,4 +1,4 @@
-# Example experiments (spec `llmchaos.dev/v1alpha1`, DRAFT)
+# Example experiments (spec `llmchaos.dev/v1alpha1`)
 
 These files are the **acceptance fixtures** for the spec parser (LC-010) and the demo scenarios. The schema reference is [docs/06-experiment-spec.md](../docs/06-experiment-spec.md). Edit the spec doc and these files together.
 

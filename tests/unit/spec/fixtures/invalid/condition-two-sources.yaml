@@ -1,0 +1,14 @@
+# expect: spec.steadyState.hypotheses.0 | exactly one of canary, promql
+apiVersion: llmchaos.dev/v1alpha1
+kind: Experiment
+metadata: {name: fixture}
+spec:
+  targets:
+    engine: {baseUrl: "http://localhost:8000", model: m}
+    proxy: {baseUrl: "http://localhost:8080", control: "http://localhost:9401"}
+  canary:
+    probeSets: [{ref: x.jsonl, kind: golden_exact, interval: 5s}]
+  steadyState:
+    hypotheses: [{name: x, canary: pass_ratio, promql: "up", op: "<", value: 1}]
+  faults:
+    - {name: f, type: api.latency, injector: proxy, start: 0s, duration: 10s, ttl: 60s, params: {delay: 100ms}}

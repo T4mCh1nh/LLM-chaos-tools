@@ -57,7 +57,7 @@
   <main class="content">
     <article><h1 id="06-experiment-spec-llmchaosdevv1alpha1">06 · Experiment spec (<code>llmchaos.dev/v1alpha1</code>)<a class="headerlink" href="#06-experiment-spec-llmchaosdevv1alpha1" title="Permanent link">#</a></h1>
 <blockquote>
-<p>Status: <strong>DRAFT</strong>. The schema is implemented by LC-010. The files in <code>experiments/</code> are the acceptance fixtures, so change this doc and those files together. Field names are camelCase and enum values are snake_case.</p>
+<p>Status: implemented by LC-010 (<code>llm_chaos.spec</code>). The JSON Schema is <a href="../schema/experiment.v1alpha1.json"><code>docs/schema/experiment.v1alpha1.json</code></a>, generated from the models (a test fails when it is stale; refresh it with <code>LLMCHAOS_UPDATE_SCHEMA=1 uv run pytest tests/unit/spec</code>). The files in <code>experiments/</code> are the acceptance fixtures, so change this doc and those files together. Field names are camelCase and enum values are snake_case.</p>
 </blockquote>
 <h2 id="skeleton">Skeleton<a class="headerlink" href="#skeleton" title="Permanent link">#</a></h2>
 <div class="highlight"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">llmchaos.dev/v1alpha1</span>
@@ -175,7 +175,7 @@
 <td><code>burst</code></td>
 <td><code>{on, off, multiplier}</code></td>
 <td>n/a</td>
-<td>for <code>burst</code> only</td>
+<td>required with <code>burst</code>, refused otherwise; <code>multiplier</code> &gt; 1</td>
 </tr>
 <tr>
 <td><code>dataset</code></td>
@@ -224,7 +224,7 @@
 <td><code>mode</code></td>
 <td><code>embedded</code> or <code>external</code></td>
 <td><code>embedded</code></td>
-<td><code>external</code> reads an existing canary service (<code>url</code>)</td>
+<td><code>external</code> reads an existing canary service (<code>url</code>, required then); <code>embedded</code> needs at least one probe set</td>
 </tr>
 <tr>
 <td><code>via</code></td>
@@ -248,7 +248,7 @@
 <td><code>detectors[]</code></td>
 <td><code>{name, kind, signal, params, for}</code></td>
 <td>n/a</td>
-<td>kinds: <code>threshold</code>, <code>ewma</code>, <code>cusum</code>; signals: <code>pass_ratio</code>, <code>logprob_drift</code>, <code>prefix_divergence</code>, <code>replica_disagreement</code></td>
+<td>kinds: <code>threshold</code>, <code>ewma</code>, <code>cusum</code>; signals: <code>pass_ratio</code>, <code>logprob_drift</code>, <code>prefix_divergence</code>, <code>replica_disagreement</code>. <code>params</code> depend on the kind: <code>threshold</code> takes exactly one of <code>above</code>, <code>below</code>; <code>ewma</code> takes <code>alpha</code> (0–1] and one of <code>above</code>, <code>below</code>; <code>cusum</code> takes <code>k</code> ≥ 0 and <code>h</code> &gt; 0. Names are unique</td>
 </tr>
 <tr>
 <td><code>budget.maxTokensPerMinute</code></td>
@@ -351,7 +351,7 @@
 <td><code>repeat</code></td>
 <td><code>{count, every}</code></td>
 <td>no</td>
-<td>v2 (LC-044)</td>
+<td>v2 (LC-044); refused by v1</td>
 </tr>
 </tbody>
 </table>
@@ -405,14 +405,17 @@
 </tbody>
 </table>
 <h2 id="validation-rules-beyond-types">Validation rules (beyond types)<a class="headerlink" href="#validation-rules-beyond-types" title="Permanent link">#</a></h2>
+<p><code>parse_experiment</code> reports <strong>every</strong> problem at once, each with its field path and, for a file, its line: <code>experiments/x.yaml:31: spec.faults.0.ttl: ttl must be at least the fault's duration</code>.</p>
 <ol>
-<li>Every fault <code>injector</code> has the matching <code>targets.*.control</code> endpoint.</li>
-<li><code>model.*</code> and <code>comm.*</code> faults need <code>targets.engine.control</code>. The number of URLs must equal the TP size reported by the plugins.</li>
-<li>The timeline must fit: <code>start + duration ≤ ttl</code> for every fault.</li>
-<li><code>prefix_differential</code> probes require <code>canary.hotPrefixes</code> or a <code>prefixRef</code> in the probe set.</li>
-<li><code>promql</code> conditions require <code>targets.prometheus</code>.</li>
+<li>Every fault <code>injector</code> has the matching endpoint: <code>targets.proxy.control</code>, <code>targets.node.control</code>, <code>targets.engine.control</code> (non-empty) or <code>targets.k8s</code>.</li>
+<li><code>type</code> is a registered fault type, <code>injector</code> is the one that executes it, and <code>params</code> validate against its params model. The resolved params (defaults filled in) replace the written ones.</li>
+<li>The fault fits its lease: <code>duration ≤ ttl ≤ max_ttl</code> of the fault type. The lease starts at injection, so <code>start</code> does not count against it.</li>
+<li>Fault names are unique. <code>repeat</code> is refused until orchestrator v2 (LC-044).</li>
+<li><code>prefix_differential</code> probes require <code>canary.hotPrefixes</code>. (A <code>prefixRef</code> inside the probe set is read by the canary, LC-034.)</li>
+<li><code>promql</code> conditions and <code>report.snapshot</code> require <code>targets.prometheus</code>; <code>canary</code> conditions require a <code>canary</code> section; <code>canary.via: proxy</code> requires <code>targets.proxy</code>.</li>
 <li>Unknown fields are errors (no silent typos).</li>
 </ol>
+<p>Checked later, at PRECHECK (LC-014), because they need the live system: the number of <code>engine.control</code> URLs equals the TP size reported by the plugins, every host passes the lab guard, and each injector reports the fault type in <code>/v1/capabilities</code>.</p>
 <h2 id="complete-example">Complete example<a class="headerlink" href="#complete-example" title="Permanent link">#</a></h2>
 <p>See <a href="../../experiments/30-prefix-cache-poison.yaml"><code>experiments/30-prefix-cache-poison.yaml</code></a>, the demo centrepiece, and the <a href="../../experiments/README.md">experiments README</a> for the full list.</p></article>
     <footer class="pager"><a class="prev" href="05-canary-detection.html">← 05 · Canary &amp; silent-failure detection</a><a class="next" href="07-evaluation-plan.html">07 · Evaluation plan →</a></footer>

@@ -24,9 +24,14 @@ from llm_chaos.faults.gpu import params as gpu_params
 from llm_chaos.faults.infra import params as infra_params
 from llm_chaos.faults.model import params as model_params
 
+# FaultParams, FaultTypeInfo and Injector are re-exported: the spec package may import only
+# this module and the params modules (docs/03, "Layering rules").
 __all__ = [
     "ENTRY_POINT_GROUP",
+    "FaultParams",
     "FaultRegistry",
+    "FaultTypeInfo",
+    "Injector",
     "builtin_fault_types",
     "default_registry",
 ]

@@ -1,0 +1,13 @@
+# expect: spec.faults | at least 1
+apiVersion: llmchaos.dev/v1alpha1
+kind: Experiment
+metadata: {name: fixture}
+spec:
+  targets:
+    engine: {baseUrl: "http://localhost:8000", model: m}
+    proxy: {baseUrl: "http://localhost:8080", control: "http://localhost:9401"}
+  canary:
+    probeSets: [{ref: x.jsonl, kind: golden_exact, interval: 5s}]
+  steadyState:
+    hypotheses: [{name: ok, canary: pass_ratio, op: ">=", value: 0.95}]
+  faults: []
