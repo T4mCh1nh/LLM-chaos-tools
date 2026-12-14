@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LC-003: GPU host and pinned vLLM baseline · LLM-Chaos docs</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/pygments.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html">LLM-Chaos<span>docs</span></a>
+  <span class="src">source: <code>docs/spikes/LC-003-vllm-baseline.md</code> · generated, do not edit</span>
+</header>
+<div class="layout">
+  <nav class="sidebar"><div class="nav-section"><div class="nav-title">Project docs</div><ul>
+<li><a href="../index.html">LLM-Chaos documentation</a></li>
+<li><a href="../00-project-charter.html">00 · Project charter</a></li>
+<li><a href="../01-background-related-work.html">01 · Background &amp; related work</a></li>
+<li><a href="../02-requirements.html">02 · Requirements</a></li>
+<li><a href="../03-architecture.html">03 · Architecture</a></li>
+<li><a href="../04-fault-catalog.html">04 · Fault catalog</a></li>
+<li><a href="../05-canary-detection.html">05 · Canary &amp; silent-failure detection</a></li>
+<li><a href="../06-experiment-spec.html">06 · Experiment spec (llmchaos.dev/v1alpha1)</a></li>
+<li><a href="../07-evaluation-plan.html">07 · Evaluation plan</a></li>
+<li><a href="../08-roadmap.html">08 · Roadmap</a></li>
+<li><a href="../09-backlog.html">09 · Backlog (task cards)</a></li>
+<li><a href="../10-dev-environment.html">10 · Development environment</a></li>
+<li><a href="../11-demo-script.html">11 · Demo script</a></li>
+<li><a href="../12-risks.html">12 · Risks &amp; open decisions</a></li>
+<li><a href="../13-glossary.html">13 · Glossary</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Architecture decisions</div><ul>
+<li><a href="../adr/index.html">Architecture Decision Records</a></li>
+<li><a href="../adr/0001-python-monorepo-uv.html">ADR-0001: Python monorepo managed with uv</a></li>
+<li><a href="../adr/0002-vllm-first-pinned.html">ADR-0002: vLLM first, one pinned version</a></li>
+<li><a href="../adr/0003-fault-control-protocol-http.html">ADR-0003: One HTTP/JSON Fault Control Protocol for all injectors</a></li>
+<li><a href="../adr/0004-grafana-and-report-no-custom-ui.html">ADR-0004: Grafana + HTML report instead of a custom web UI</a></li>
+<li><a href="../adr/0005-markdown-source-of-truth.html">ADR-0005: Markdown is the docs source of truth; HTML is generated</a></li>
+<li><a href="../adr/0007-coverage-with-pytest-cov.html">ADR-0007: Measure test coverage with pytest-cov and gate it in CI</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Spikes</div><ul>
+<li><a href="index.html">Spikes</a></li>
+<li><a class="active" href="LC-003-vllm-baseline.html">LC-003: GPU host and pinned vLLM baseline</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Vibe coding</div><ul>
+<li><a href="../vibe/index.html">Vibe coding playbook</a></li>
+<li><a href="../vibe/prompt-library.html">Prompt library</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Capstone</div><ul>
+<li><a href="../capstone/report-mapping.html">Capstone report mapping</a></li>
+</ul></div></nav>
+  <main class="content">
+    <article><h1 id="lc-003-gpu-host-and-pinned-vllm-baseline">LC-003: GPU host and pinned vLLM baseline<a class="headerlink" href="#lc-003-gpu-host-and-pinned-vllm-baseline" title="Permanent link">#</a></h1>
+<ul>
+<li>Card: <a href="../09-backlog.html#lc-003-gpu-host-pinned-vllm-baseline">LC-003</a> · Owner: R2 · Started: 2026-12-14</li>
+<li>Status: <strong>pin proposed, baseline run pending.</strong> The agent part (pin choice, source evidence, check script, sample requests, procedure) is done. A human runs the procedure below on GPU box A and fills in <a href="#results">Results</a>.</li>
+<li>Decision record: <a href="../adr/0002-vllm-first-pinned.html">ADR-0002</a></li>
+</ul>
+<h2 id="questions">Questions<a class="headerlink" href="#questions" title="Permanent link">#</a></h2>
+<ol>
+<li>Which vLLM version do we pin, and which torch, CUDA and Python does it bring?</li>
+<li>Does the pinned server give us what the canary needs: <code>/v1/chat/completions</code>, <code>prompt_logprobs</code>, <code>cache_salt</code>, prefix caching and Prometheus metrics?</li>
+<li>What does the GPU host look like (driver, CUDA, Docker, NVIDIA Container Toolkit), and what throughput does the baseline reach?</li>
+</ol>
+<h2 id="findings-from-the-source-vllm-v0350">Findings from the source (vLLM v0.35.0)<a class="headerlink" href="#findings-from-the-source-vllm-v0350" title="Permanent link">#</a></h2>
+<p>Every line below was read in the tagged source, <code>https://github.com/vllm-project/vllm/tree/v0.35.0</code>, on 2026-12-14.</p>
+<h3 id="q1-the-pin">Q1: the pin<a class="headerlink" href="#q1-the-pin" title="Permanent link">#</a></h3>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Value</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>vLLM</td>
+<td><strong>v0.35.0</strong>, released 2026-12-08, marked Latest</td>
+<td>GitHub releases page</td>
+</tr>
+<tr>
+<td>Image</td>
+<td><code>vllm/vllm-openai:v0.35.0</code>, pushed 2026-12-09, about 10.0 GB compressed for amd64</td>
+<td>Docker Hub tag API</td>
+</tr>
+<tr>
+<td>torch</td>
+<td>2.14.0</td>
+<td><code>requirements/cuda.txt:7</code></td>
+</tr>
+<tr>
+<td>CUDA in the image</td>
+<td>13.2.1 (with FlashInfer 0.7.6.post1)</td>
+<td><code>docker/Dockerfile:25</code>, <code>requirements/cuda.txt:13</code></td>
+</tr>
+<tr>
+<td>Python in the image</td>
+<td>3.14</td>
+<td><code>docker/Dockerfile:26</code></td>
+</tr>
+<tr>
+<td>Python supported by the wheel</td>
+<td><code>&gt;=3.11,&lt;3.15</code></td>
+<td><code>pyproject.toml:34</code></td>
+</tr>
+<tr>
+<td>Image entrypoint</td>
+<td><code>vllm serve</code>, so the model is the first positional argument</td>
+<td><code>docker/Dockerfile:1372</code>, <code>vllm/entrypoints/cli/serve.py:56-58</code></td>
+</tr>
+<tr>
+<td>Host driver</td>
+<td>must report CUDA ≥ 13.2. NVIDIA lists Linux driver ≥ 595.45.04 for CUDA 13.2; 13.x minor-version compatibility starts at 580</td>
+<td><a href="https://docs.nvidia.com/cuda/archive/13.2.0/cuda-toolkit-release-notes/index.html">CUDA 13.2 release notes</a></td>
+</tr>
+</tbody>
+</table>
+<p>Why v0.35.0: it is the latest release at the time of pinning (OD-04 says "latest stable at W1"), so it carries the newest prefix-cache and V1-engine code that the model faults (LC-005, LC-030) will hook. No v0.28 to v0.35 release has a patch release yet. If the baseline run finds a blocking bug, fall back to the previous minor (v0.34.0) and re-run this procedure; do not mix versions.</p>
+<h3 id="q2-what-the-canary-needs">Q2: what the canary needs<a class="headerlink" href="#q2-what-the-canary-needs" title="Permanent link">#</a></h3>
+<table>
+<thead>
+<tr>
+<th>Need</th>
+<th>At v0.35.0</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>prompt_logprobs</code> on <code>/v1/completions</code></td>
+<td>optional integer field; rejected together with <code>stream=true</code></td>
+<td><code>vllm/entrypoints/openai/completion/protocol.py:103</code>, <code>:585-589</code></td>
+</tr>
+<tr>
+<td><code>cache_salt</code> on <code>/v1/completions</code> and <code>/v1/chat/completions</code></td>
+<td>string of 1 to 1024 characters that salts the prefix-cache hash</td>
+<td><code>vllm/entrypoints/openai/completion/protocol.py:241-252</code>, <code>vllm/entrypoints/openai/chat_completion/protocol.py:537</code></td>
+</tr>
+<tr>
+<td>Prefix caching</td>
+<td>on by default, hashed with sha256</td>
+<td><code>vllm/config/cache.py:271</code>, <code>:273</code></td>
+</tr>
+<tr>
+<td><code>/metrics</code></td>
+<td>Prometheus endpoint mounted on the API server</td>
+<td><code>vllm/entrypoints/serve/instrumentator/metrics.py:78</code></td>
+</tr>
+<tr>
+<td>Metric names</td>
+<td><code>vllm:num_requests_running</code>, <code>vllm:kv_cache_usage_perc</code>, <code>vllm:prefix_cache_queries</code>, <code>vllm:prefix_cache_hits</code> (counters get <code>_total</code> in the exposition)</td>
+<td><code>vllm/v1/metrics/loggers.py:542</code>, <code>:634</code>, <code>:676</code>, <code>:687</code></td>
+</tr>
+<tr>
+<td>Dev endpoints for recovery</td>
+<td><code>VLLM_SERVER_DEV_MODE=1</code> registers the dev routers, including <code>POST /reset_prefix_cache</code> (query flags <code>reset_running_requests</code>, <code>reset_external</code>)</td>
+<td><code>vllm/envs.py:1578</code>, <code>vllm/entrypoints/launchers/api_server/routers.py:46-49</code>, <code>vllm/entrypoints/serve/dev/cache/api_router.py:20-42</code></td>
+</tr>
+<tr>
+<td>Benchmark tool</td>
+<td><code>vllm bench serve</code>: default backend <code>openai</code>, target <code>127.0.0.1:8000</code>, endpoint <code>/v1/completions</code>, dataset <code>random</code></td>
+<td><code>vllm/benchmarks/serve.py:1723-1743</code>, <code>vllm/benchmarks/datasets/datasets.py:1602-1616</code>, <code>:1910-1920</code></td>
+</tr>
+</tbody>
+</table>
+<p>Two notes for later cards:</p>
+<ul>
+<li><code>vllm/envs.py:651</code> defines <code>VLLM_BATCH_INVARIANT</code> (default off). LC-006 should measure what it costs and whether it removes the nondeterminism the canary has to tolerate.</li>
+<li><code>vllm.entrypoints.openai.api_server</code> is now a deprecated shim that its own warning says will go in v0.37.0 (<code>vllm/entrypoints/openai/api_server.py</code>). Launch with <code>vllm serve</code> (the image entrypoint) and never import that module.</li>
+</ul>
+<h2 id="procedure-human-on-gpu-box-a">Procedure (human, on GPU box A)<a class="headerlink" href="#procedure-human-on-gpu-box-a" title="Permanent link">#</a></h2>
+<p>Prerequisites: Ubuntu 22.04 or 24.04, a driver that reports CUDA ≥ 13.2 in <code>nvidia-smi</code>, Docker with the NVIDIA Container Toolkit, <code>curl</code> and <code>python3</code>, and about 30 GB of free disk for the image and the model.</p>
+<div class="highlight"><pre><span></span><code>cp<span class="w"> </span>.env.example<span class="w"> </span>.env<span class="w">                       </span><span class="c1"># VLLM_IMAGE is already the pinned tag</span>
+docker<span class="w"> </span>pull<span class="w"> </span>vllm/vllm-openai:v0.35.0<span class="w">       </span><span class="c1"># about 10 GB compressed</span>
+scripts/gpu_check.sh<span class="w"> </span>host<span class="w">                  </span><span class="c1"># driver, CUDA, GPUs, Docker, toolkit</span>
+scripts/gpu_check.sh<span class="w"> </span>image<span class="w">                 </span><span class="c1"># vllm/torch/CUDA/Python inside the image + GPU visibility</span>
+
+<span class="c1"># Start the baseline server (the compose stack replaces this in LC-004)</span>
+docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span>--name<span class="w"> </span>vllm-baseline<span class="w"> </span>--gpus<span class="w"> </span>all<span class="w"> </span>--ipc<span class="o">=</span>host<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-p<span class="w"> </span><span class="m">127</span>.0.0.1:8000:8000<span class="w"> </span>-v<span class="w"> </span>hf-cache:/root/.cache/huggingface<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-e<span class="w"> </span><span class="nv">VLLM_SERVER_DEV_MODE</span><span class="o">=</span><span class="m">1</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>vllm/vllm-openai:v0.35.0<span class="w"> </span>Qwen/Qwen2.5-1.5B-Instruct<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--enable-prefix-caching<span class="w"> </span>--gpu-memory-utilization<span class="w"> </span><span class="m">0</span>.85<span class="w"> </span>--seed<span class="w"> </span><span class="m">0</span>
+docker<span class="w"> </span>logs<span class="w"> </span>-f<span class="w"> </span>vllm-baseline<span class="w">               </span><span class="c1"># wait until it listens on port 8000, then Ctrl-C</span>
+
+scripts/gpu_check.sh<span class="w"> </span>server<span class="w">                </span><span class="c1"># API, prompt_logprobs + cache_salt, prefix cache, /metrics</span>
+scripts/gpu_check.sh<span class="w"> </span>bench<span class="w">                 </span><span class="c1"># vllm bench serve with fixed parameters (a few minutes)</span>
+docker<span class="w"> </span>stop<span class="w"> </span>vllm-baseline<span class="w">                  </span><span class="c1"># when done</span>
+</code></pre></div>
+
+<p>Run <code>server</code> on an idle server: it compares the <code>vllm:prefix_cache_hits</code> counter before and after its own requests, so other traffic would add hits.</p>
+<p>Each mode writes to <code>runs/lc-003/&lt;UTC time&gt;/</code> (git-ignored): <code>summary.txt</code>, <code>versions.env</code>, <code>nvidia-smi-q.txt</code>, the requests sent and the responses received, <code>metrics.txt</code>, <code>server.log</code> and <code>bench/bench.json</code>. The request bodies are versioned in <a href="../../spikes/LC-003-vllm-baseline/requests/"><code>LC-003-vllm-baseline/requests/</code></a>; the script sets the model and a fresh random <code>cache_salt</code> at run time.</p>
+<p>After the run, commit <code>summary.txt</code>, <code>versions.env</code> and <code>bench/bench.json</code> into a new <code>LC-003-vllm-baseline/results/</code> folder, fill in the tables below and in ADR-0002, and paste <code>summary.txt</code> into the PR.</p>
+<h3 id="what-the-script-checks">What the script checks<a class="headerlink" href="#what-the-script-checks" title="Permanent link">#</a></h3>
+<table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Check</th>
+<th>Passes when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>host</td>
+<td>driver CUDA</td>
+<td><code>nvidia-smi</code> reports CUDA ≥ 13.2</td>
+</tr>
+<tr>
+<td>host</td>
+<td>Docker</td>
+<td>the daemon answers <code>docker version</code></td>
+</tr>
+<tr>
+<td>image</td>
+<td>versions</td>
+<td><code>vllm</code>, <code>torch</code>, <code>torch.version.cuda</code> and Python import inside the image and are recorded</td>
+</tr>
+<tr>
+<td>image</td>
+<td>GPU in a container</td>
+<td><code>nvidia-smi -L</code> works in the image with <code>--gpus all</code></td>
+</tr>
+<tr>
+<td>server</td>
+<td>models</td>
+<td><code>/v1/models</code> lists <code>VLLM_MODEL</code></td>
+</tr>
+<tr>
+<td>server</td>
+<td>chat</td>
+<td><code>/v1/chat/completions</code> returns HTTP 200 (the answer to 17 × 23 is recorded, not judged)</td>
+</tr>
+<tr>
+<td>server</td>
+<td>prompt logprobs</td>
+<td><code>/v1/completions</code> with <code>prompt_logprobs=1</code> and a random <code>cache_salt</code> returns per-token prompt logprobs</td>
+</tr>
+<tr>
+<td>server</td>
+<td>prefix cache</td>
+<td>the hot-prefix prompt sent twice increases <code>vllm:prefix_cache_hits</code></td>
+</tr>
+<tr>
+<td>server</td>
+<td>salt isolation</td>
+<td>the same prompt with a fresh <code>cache_salt</code> does not increase it</td>
+</tr>
+<tr>
+<td>server</td>
+<td>metrics</td>
+<td><code>/metrics</code> exposes the four metric names above</td>
+</tr>
+<tr>
+<td>bench</td>
+<td>throughput</td>
+<td><code>vllm bench serve</code> finishes and saves its JSON</td>
+</tr>
+</tbody>
+</table>
+<p>The script refuses a <code>VLLM_URL</code> whose host is not <code>localhost</code>, <code>127.0.0.1</code> or in <code>LLMCHAOS_ALLOWED_TARGETS</code>, and it never changes clocks, power, network or processes. It was exercised on a Windows dev laptop: <code>host</code> mode against the real driver, and <code>server</code> mode against a local stub server that mimics the endpoints above (all checks passed). Neither replaces the run on the GPU box.</p>
+<h2 id="results">Results<a class="headerlink" href="#results" title="Permanent link">#</a></h2>
+<p>To be filled in from the run on GPU box A.</p>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Date, operator</td>
+<td>TBD</td>
+</tr>
+<tr>
+<td>Host</td>
+<td>TBD (GPU model × count, RAM, OS, kernel)</td>
+</tr>
+<tr>
+<td>Driver / driver CUDA</td>
+<td>TBD</td>
+</tr>
+<tr>
+<td>Docker / NVIDIA Container Toolkit</td>
+<td>TBD</td>
+</tr>
+<tr>
+<td>Image digest</td>
+<td>TBD (<code>image_digest</code> in <code>versions.env</code>)</td>
+</tr>
+<tr>
+<td>vLLM / torch / torch CUDA / Python in the image</td>
+<td>TBD (expected v0.35.0 / 2.14.0 / 13.2 / 3.14)</td>
+</tr>
+<tr>
+<td>Attention backend and KV block size</td>
+<td>TBD (from <code>server.log</code>)</td>
+</tr>
+<tr>
+<td><code>gpu_check.sh server</code></td>
+<td>TBD (all PASS?)</td>
+</tr>
+</tbody>
+</table>
+<p>Baseline throughput, <code>vllm bench serve --dataset-name random --random-input-len 512 --random-output-len 128 --num-prompts 200 --max-concurrency 32 --seed 0</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Request throughput (req/s)</td>
+<td>TBD</td>
+</tr>
+<tr>
+<td>Output token throughput (tok/s)</td>
+<td>TBD</td>
+</tr>
+<tr>
+<td>Mean / P99 TTFT (ms)</td>
+<td>TBD</td>
+</tr>
+<tr>
+<td>Mean / P99 TPOT (ms)</td>
+<td>TBD</td>
+</tr>
+</tbody>
+</table>
+<h2 id="open-issues">Open issues<a class="headerlink" href="#open-issues" title="Permanent link">#</a></h2>
+<ul>
+<li>The image defaults to Python 3.14, while CI tests the control plane on 3.11 and 3.12. The engine image (LC-030) installs <code>llm-chaos</code> into that Python 3.14 environment, so LC-030 should add 3.14 to the CI matrix.</li>
+<li>The attention backend and the KV block size are chosen at start-up from the GPU; record them from the log. LC-005 depends on them.</li>
+<li>The procedure assumes a Linux host with root for Docker. If the GPU comes from a rental without Docker, see LC-007 and RK-02.</li>
+</ul></article>
+    <footer class="pager"><a class="prev" href="index.html">← Spikes</a><a class="next" href="../vibe/index.html">Vibe coding playbook →</a></footer>
+  </main>
+  <aside class="toc"><div class="toc">
+<ul>
+<li><a href="#questions">Questions</a></li>
+<li><a href="#findings-from-the-source-vllm-v0350">Findings from the source (vLLM v0.35.0)</a><ul>
+<li><a href="#q1-the-pin">Q1: the pin</a></li>
+<li><a href="#q2-what-the-canary-needs">Q2: what the canary needs</a></li>
+</ul>
+</li>
+<li><a href="#procedure-human-on-gpu-box-a">Procedure (human, on GPU box A)</a><ul>
+<li><a href="#what-the-script-checks">What the script checks</a></li>
+</ul>
+</li>
+<li><a href="#results">Results</a></li>
+<li><a href="#open-issues">Open issues</a></li>
+</ul>
+</div>
+</aside>
+</div>
+<script type="module">
+  if (document.querySelector("pre.mermaid")) {
+    try {
+      const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs");
+      const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "neutral", securityLevel: "strict" });
+      await mermaid.run({ querySelector: "pre.mermaid" });
+    } catch (e) {
+      document.body.classList.add("mermaid-offline");
+    }
+  }
+</script>
+</body>
+</html>

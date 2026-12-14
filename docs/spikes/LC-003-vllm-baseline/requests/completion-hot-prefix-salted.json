@@ -1,0 +1,8 @@
+{
+  "_path": "/v1/completions",
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "prompt": "@hot-prefix",
+  "max_tokens": 16,
+  "temperature": 0,
+  "cache_salt": "replaced-by-a-random-salt-at-run-time"
+}

@@ -41,6 +41,7 @@
 </ul></div>
 <div class="nav-section"><div class="nav-title">Spikes</div><ul>
 <li><a href="../spikes/index.html">Spikes</a></li>
+<li><a href="../spikes/LC-003-vllm-baseline.html">LC-003: GPU host and pinned vLLM baseline</a></li>
 </ul></div>
 <div class="nav-section"><div class="nav-title">Vibe coding</div><ul>
 <li><a href="../vibe/index.html">Vibe coding playbook</a></li>
@@ -52,8 +53,8 @@
   <main class="content">
     <article><h1 id="adr-0002-vllm-first-one-pinned-version">ADR-0002: vLLM first, one pinned version<a class="headerlink" href="#adr-0002-vllm-first-one-pinned-version" title="Permanent link">#</a></h1>
 <ul>
-<li>Status: Accepted (exact version filled in by LC-003)</li>
-<li>Date: 2026-12-11</li>
+<li>Status: Accepted. Pin <strong>v0.35.0 proposed by LC-003 on 2026-12-14</strong>; it is confirmed when the baseline run on GPU box A passes</li>
+<li>Date: 2026-12-11 (pin proposed 2026-12-14)</li>
 <li>Deciders: R1, R2</li>
 <li>Related: LC-003, LC-005, RK-01</li>
 </ul>
@@ -66,6 +67,7 @@
 <li>Upgrades follow a procedure: bump the pin on a branch → re-run the LC-005 checklist → run <code>make test-gpu</code> → recalibrate the canary sets → update this ADR.</li>
 </ul>
 <h2 id="pinned-version">Pinned version<a class="headerlink" href="#pinned-version" title="Permanent link">#</a></h2>
+<p>Evidence and procedure: <a href="../spikes/LC-003-vllm-baseline.html">LC-003 baseline note</a>. Values marked <em>run</em> come from <code>scripts/gpu_check.sh</code> on GPU box A and are filled in after that run.</p>
 <table>
 <thead>
 <tr>
@@ -76,22 +78,39 @@
 <tbody>
 <tr>
 <td>vLLM</td>
-<td><code>TBD (LC-003)</code></td>
+<td><strong>v0.35.0</strong> (released 2026-12-08)</td>
 </tr>
 <tr>
 <td>Image</td>
-<td><code>vllm/vllm-openai:TBD</code></td>
+<td><code>vllm/vllm-openai:v0.35.0</code>; digest: <em>run</em> (<code>image_digest</code> in <code>versions.env</code>). Once known, pin the digest too: <code>vllm/vllm-openai:v0.35.0@sha256:...</code></td>
 </tr>
 <tr>
 <td>torch / CUDA</td>
-<td><code>TBD</code></td>
+<td>torch 2.14.0 / CUDA 13.2.1 in the image (<code>requirements/cuda.txt:7</code>, <code>docker/Dockerfile:25</code> @ v0.35.0)</td>
 </tr>
 <tr>
-<td>Attention backend</td>
-<td><code>TBD</code></td>
+<td>Python in the image</td>
+<td>3.14 (<code>docker/Dockerfile:26</code> @ v0.35.0); the control plane stays on 3.12 (<code>.python-version</code>)</td>
+</tr>
+<tr>
+<td>Host driver</td>
+<td>reports CUDA ≥ 13.2 (Linux driver ≥ 595.45.04); exact version: <em>run</em></td>
+</tr>
+<tr>
+<td>Attention backend / KV block size</td>
+<td><em>run</em> (chosen at start-up from the GPU; read from the server log)</td>
+</tr>
+<tr>
+<td>Dev model</td>
+<td><code>Qwen/Qwen2.5-1.5B-Instruct</code> (OD-05)</td>
+</tr>
+<tr>
+<td>Baseline throughput</td>
+<td><em>run</em> (<code>vllm bench serve</code>, fixed parameters in <code>scripts/gpu_check.sh bench</code>)</td>
 </tr>
 </tbody>
 </table>
+<p><strong>Why this version.</strong> It was the latest release when we pinned (OD-04: latest stable at W1), so the engine internals that LC-005 and LC-030 study are the current ones. It already has everything the canary needs: <code>prompt_logprobs</code> and <code>cache_salt</code> on the completions API, prefix caching on by default, <code>vllm:prefix_cache_*</code> metrics, and <code>POST /reset_prefix_cache</code> behind <code>VLLM_SERVER_DEV_MODE=1</code>. <strong>Fallback:</strong> if the baseline run finds a blocking bug, pin v0.34.0 and re-run LC-003. Never mix versions between hosts.</p>
 <h2 id="alternatives-considered">Alternatives considered<a class="headerlink" href="#alternatives-considered" title="Permanent link">#</a></h2>
 <table>
 <thead>
@@ -123,6 +142,8 @@
 <ul>
 <li><code>integrations/vllm</code> is the only place with vLLM imports, behind an adapter seam, so a future SGLang adapter is possible.</li>
 <li>Users must use the pinned version to run model-state faults. Other fault layers work with any OpenAI-compatible engine.</li>
+<li>The engine image runs Python 3.14 while CI tests the control plane on 3.11 and 3.12. LC-030, which installs <code>llm-chaos</code> into the engine image, adds 3.14 to the CI matrix.</li>
+<li><code>vllm.entrypoints.openai.api_server</code> is a deprecated shim at v0.35.0 and goes away in v0.37.0. We start the server with <code>vllm serve</code> (the image entrypoint) and never import that module.</li>
 </ul></article>
     <footer class="pager"><a class="prev" href="0001-python-monorepo-uv.html">← ADR-0001: Python monorepo managed with uv</a><a class="next" href="0003-fault-control-protocol-http.html">ADR-0003: One HTTP/JSON Fault Control Protocol for all injectors →</a></footer>
   </main>

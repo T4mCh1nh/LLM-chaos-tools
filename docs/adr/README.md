@@ -5,7 +5,7 @@ An ADR records a decision that is costly to reverse: what was decided, why, and 
 | ADR | Title | Status |
 |---|---|---|
 | [0001](0001-python-monorepo-uv.md) | Python monorepo managed with uv | Accepted |
-| [0002](0002-vllm-first-pinned.md) | vLLM first, one pinned version | Accepted (version TBD in LC-003) |
+| [0002](0002-vllm-first-pinned.md) | vLLM first, one pinned version | Accepted (pin v0.35.0 proposed in LC-003; confirmed by the baseline run) |
 | [0003](0003-fault-control-protocol-http.md) | One HTTP/JSON Fault Control Protocol for all injectors | Accepted |
 | [0004](0004-grafana-and-report-no-custom-ui.md) | Grafana + HTML report instead of a custom web UI | Accepted |
 | [0005](0005-markdown-source-of-truth.md) | Markdown is the docs source of truth; HTML is generated | Accepted |

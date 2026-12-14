@@ -4,6 +4,7 @@ A spike is a **time-boxed investigation** that answers specific questions before
 
 | Spike | Question | Owner | Status |
 |---|---|---|---|
+| [LC-003](LC-003-vllm-baseline.md) | Which vLLM do we pin, and does the baseline server give the canary what it needs? (baseline note, not a time-boxed spike) | R2 | pin proposed, run pending |
 | LC-005 | How do we hook vLLM workers and reach weights, KV blocks and prefix-cache blocks safely? | R2 | planned |
 | LC-006 | How nondeterministic are temperature-0 outputs and logprobs under load? | R3 | planned |
 | LC-007 | Can we control GPU clocks and power and use `tc` on our hardware? | R4 | planned |

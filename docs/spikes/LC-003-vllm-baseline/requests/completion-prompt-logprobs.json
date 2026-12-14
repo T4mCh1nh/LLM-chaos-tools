@@ -1,0 +1,9 @@
+{
+  "_path": "/v1/completions",
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "prompt": "Water boils at",
+  "max_tokens": 1,
+  "temperature": 0,
+  "prompt_logprobs": 1,
+  "cache_salt": "replaced-by-a-random-salt-at-run-time"
+}

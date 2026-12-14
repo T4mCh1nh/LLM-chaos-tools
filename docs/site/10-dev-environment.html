@@ -41,6 +41,7 @@
 </ul></div>
 <div class="nav-section"><div class="nav-title">Spikes</div><ul>
 <li><a href="spikes/index.html">Spikes</a></li>
+<li><a href="spikes/LC-003-vllm-baseline.html">LC-003: GPU host and pinned vLLM baseline</a></li>
 </ul></div>
 <div class="nav-section"><div class="nav-title">Vibe coding</div><ul>
 <li><a href="vibe/index.html">Vibe coding playbook</a></li>
@@ -90,7 +91,7 @@
 <tbody>
 <tr>
 <td>NVIDIA driver / CUDA</td>
-<td>record in LC-003</td>
+<td>a driver that reports CUDA ≥ 13.2 (Linux ≥ 595.45.04), needed by the pinned image; the exact version is recorded by LC-003</td>
 </tr>
 <tr>
 <td>Docker + NVIDIA Container Toolkit</td>
@@ -106,7 +107,7 @@
 </tr>
 <tr>
 <td>vLLM</td>
-<td><strong>one pinned version</strong>, recorded in ADR-0002 (LC-003)</td>
+<td><strong>v0.35.0</strong>, image <code>vllm/vllm-openai:v0.35.0</code> (torch 2.14.0, CUDA 13.2.1, Python 3.14 inside the image): <a href="adr/0002-vllm-first-pinned.html">ADR-0002</a></td>
 </tr>
 <tr>
 <td>k3s</td>
@@ -125,12 +126,14 @@ make<span class="w"> </span>docs<span class="w">                    </span><span
 
 <p>On Windows without WSL2, <code>make</code> is not available. Run the commands inside each Makefile target directly, for example <code>uv run scripts/build_docs.py</code>. The repository forces LF line endings through <code>.gitattributes</code>, so a Windows checkout with <code>core.autocrlf=true</code> still passes <code>make docs-check</code>.</p>
 <h2 id="gpu-box-setup-owner-r2-r4-lc-003lc-004">GPU box setup (owner: R2 + R4, LC-003/LC-004)<a class="headerlink" href="#gpu-box-setup-owner-r2-r4-lc-003lc-004" title="Permanent link">#</a></h2>
-<div class="highlight"><pre><span></span><code><span class="c1"># 1. Driver + container runtime</span>
-nvidia-smi<span class="w">                                   </span><span class="c1"># driver OK?</span>
-docker<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>--gpus<span class="w"> </span>all<span class="w"> </span>nvidia/cuda:12.4.1-base-ubuntu22.04<span class="w"> </span>nvidia-smi
+<p>The full LC-003 procedure, including a plain <code>docker run</code> of the baseline server before the compose stack exists, is in the <a href="spikes/LC-003-vllm-baseline.html">LC-003 baseline note</a>. <a href="../../scripts/gpu_check.sh"><code>scripts/gpu_check.sh</code></a> automates the checks. It changes no host settings (clocks, power, network, processes) and writes what it finds to <code>runs/lc-003/</code> (git-ignored).</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># 1. Driver, container runtime and the pinned image (LC-003)</span>
+cp<span class="w"> </span>.env.example<span class="w"> </span>.env<span class="w">                          </span><span class="c1"># VLLM_IMAGE is the pinned tag, VLLM_MODEL the dev model</span>
+docker<span class="w"> </span>pull<span class="w"> </span>vllm/vllm-openai:v0.35.0<span class="w">          </span><span class="c1"># about 10 GB compressed</span>
+scripts/gpu_check.sh<span class="w"> </span>host<span class="w">                     </span><span class="c1"># driver reports CUDA &gt;= 13.2? Docker reachable?</span>
+scripts/gpu_check.sh<span class="w"> </span>image<span class="w">                    </span><span class="c1"># versions inside the image; GPU visible in a container</span>
 
 <span class="c1"># 2. Lab stack (after LC-004)</span>
-cp<span class="w"> </span>.env.example<span class="w"> </span>.env<span class="w">                          </span><span class="c1"># set VLLM_IMAGE to the pinned tag, VLLM_MODEL</span>
 make<span class="w"> </span>stack-up
 curl<span class="w"> </span>-s<span class="w"> </span>localhost:8000/v1/models<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>.
 curl<span class="w"> </span>-s<span class="w"> </span>localhost:8000/v1/chat/completions<span class="w"> </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span><span class="se">\</span>
@@ -139,6 +142,11 @@ curl<span class="w"> </span>-s<span class="w"> </span>localhost:8000/v1/chat/com
 <span class="c1"># 3. Prompt logprobs + cache salt (needed by the canary)</span>
 curl<span class="w"> </span>-s<span class="w"> </span>localhost:8000/v1/completions<span class="w"> </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>-d<span class="w"> </span><span class="s1">'{"model":"Qwen/Qwen2.5-1.5B-Instruct","prompt":"Water boils at","max_tokens":1,"prompt_logprobs":1,"cache_salt":"probe-123"}'</span>
+
+<span class="c1"># 4. All the server checks (API, prompt logprobs, prefix-cache hit, cache_salt isolation, metrics)</span>
+<span class="c1">#    and the throughput baseline (vllm bench serve inside the container, VLLM_CONTAINER)</span>
+scripts/gpu_check.sh<span class="w"> </span>server
+scripts/gpu_check.sh<span class="w"> </span>bench
 </code></pre></div>
 
 <p>Open Grafana at <code>http://&lt;gpu-box&gt;:3000</code> and Prometheus at <code>http://&lt;gpu-box&gt;:9090</code>.</p>

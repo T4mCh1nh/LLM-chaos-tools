@@ -14,11 +14,11 @@
 
 | Component | Version |
 |---|---|
-| NVIDIA driver / CUDA | record in LC-003 |
+| NVIDIA driver / CUDA | a driver that reports CUDA ≥ 13.2 (Linux ≥ 595.45.04), needed by the pinned image; the exact version is recorded by LC-003 |
 | Docker + NVIDIA Container Toolkit | latest stable |
 | Python | 3.12 (`.python-version`) |
 | uv | ≥ 0.5 |
-| vLLM | **one pinned version**, recorded in ADR-0002 (LC-003) |
+| vLLM | **v0.35.0**, image `vllm/vllm-openai:v0.35.0` (torch 2.14.0, CUDA 13.2.1, Python 3.14 inside the image): [ADR-0002](adr/0002-vllm-first-pinned.md) |
 | k3s | M3 only |
 
 ## First-time setup (laptop)
@@ -36,13 +36,16 @@ On Windows without WSL2, `make` is not available. Run the commands inside each M
 
 ## GPU box setup (owner: R2 + R4, LC-003/LC-004)
 
+The full LC-003 procedure, including a plain `docker run` of the baseline server before the compose stack exists, is in the [LC-003 baseline note](spikes/LC-003-vllm-baseline.md). [`scripts/gpu_check.sh`](../scripts/gpu_check.sh) automates the checks. It changes no host settings (clocks, power, network, processes) and writes what it finds to `runs/lc-003/` (git-ignored).
+
 ```bash
-# 1. Driver + container runtime
-nvidia-smi                                   # driver OK?
-docker run --rm --gpus all nvidia/cuda:12.4.1-base-ubuntu22.04 nvidia-smi
+# 1. Driver, container runtime and the pinned image (LC-003)
+cp .env.example .env                          # VLLM_IMAGE is the pinned tag, VLLM_MODEL the dev model
+docker pull vllm/vllm-openai:v0.35.0          # about 10 GB compressed
+scripts/gpu_check.sh host                     # driver reports CUDA >= 13.2? Docker reachable?
+scripts/gpu_check.sh image                    # versions inside the image; GPU visible in a container
 
 # 2. Lab stack (after LC-004)
-cp .env.example .env                          # set VLLM_IMAGE to the pinned tag, VLLM_MODEL
 make stack-up
 curl -s localhost:8000/v1/models | jq .
 curl -s localhost:8000/v1/chat/completions -H 'Content-Type: application/json' \
@@ -51,6 +54,11 @@ curl -s localhost:8000/v1/chat/completions -H 'Content-Type: application/json' \
 # 3. Prompt logprobs + cache salt (needed by the canary)
 curl -s localhost:8000/v1/completions -H 'Content-Type: application/json' \
   -d '{"model":"Qwen/Qwen2.5-1.5B-Instruct","prompt":"Water boils at","max_tokens":1,"prompt_logprobs":1,"cache_salt":"probe-123"}'
+
+# 4. All the server checks (API, prompt logprobs, prefix-cache hit, cache_salt isolation, metrics)
+#    and the throughput baseline (vllm bench serve inside the container, VLLM_CONTAINER)
+scripts/gpu_check.sh server
+scripts/gpu_check.sh bench
 ```
 
 Open Grafana at `http://<gpu-box>:3000` and Prometheus at `http://<gpu-box>:9090`.

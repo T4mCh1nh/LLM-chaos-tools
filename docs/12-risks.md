@@ -27,7 +27,7 @@ Reviewed at every sprint retro. P = probability, I = impact (1 low to 3 high). S
 | OD-01 | License | Apache-2.0 / MIT | **Apache-2.0** (patent grant, CNCF-friendly) | W1 | open |
 | OD-02 | Team size and role mapping | 4 or 5 people | 5 roles; merge R5 if there are 4 | W1 | open |
 | OD-03 | GPU source | university lab / rented / own | lab box with root + rental for TP=2 | W1 | open |
-| OD-04 | Pinned vLLM version | latest stable at W1 | decided in LC-003 → ADR-0002 | W2 | open |
+| OD-04 | Pinned vLLM version | latest stable at W1 | **v0.35.0**, proposed in LC-003 ([ADR-0002](adr/0002-vllm-first-pinned.md)); fallback v0.34.0 | W2 | proposed: confirm with the baseline run on GPU box A |
 | OD-05 | Dev model | Qwen2.5-1.5B-Instruct / newer equivalent | Qwen2.5-1.5B-Instruct | W2 | open |
 | OD-06 | Repo hosting and tracker | GitHub org + Projects / GitLab | GitHub (Actions, Projects, Pages for docs/site) | W1 | open |
 | OD-07 | Report language | English / Vietnamese | English for reports and code (FPT convention); Vietnamese summary in docs | W1 | open |
