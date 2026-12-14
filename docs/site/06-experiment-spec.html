@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>06 · Experiment spec (llmchaos.dev/v1alpha1) · LLM-Chaos docs</title>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/pygments.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html">LLM-Chaos<span>docs</span></a>
+  <span class="src">source: <code>docs/06-experiment-spec.md</code> · generated, do not edit</span>
+</header>
+<div class="layout">
+  <nav class="sidebar"><div class="nav-section"><div class="nav-title">Project docs</div><ul>
+<li><a href="index.html">LLM-Chaos documentation</a></li>
+<li><a href="00-project-charter.html">00 · Project charter</a></li>
+<li><a href="01-background-related-work.html">01 · Background &amp; related work</a></li>
+<li><a href="02-requirements.html">02 · Requirements</a></li>
+<li><a href="03-architecture.html">03 · Architecture</a></li>
+<li><a href="04-fault-catalog.html">04 · Fault catalog</a></li>
+<li><a href="05-canary-detection.html">05 · Canary &amp; silent-failure detection</a></li>
+<li><a class="active" href="06-experiment-spec.html">06 · Experiment spec (llmchaos.dev/v1alpha1)</a></li>
+<li><a href="07-evaluation-plan.html">07 · Evaluation plan</a></li>
+<li><a href="08-roadmap.html">08 · Roadmap</a></li>
+<li><a href="09-backlog.html">09 · Backlog (task cards)</a></li>
+<li><a href="10-dev-environment.html">10 · Development environment</a></li>
+<li><a href="11-demo-script.html">11 · Demo script</a></li>
+<li><a href="12-risks.html">12 · Risks &amp; open decisions</a></li>
+<li><a href="13-glossary.html">13 · Glossary</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Architecture decisions</div><ul>
+<li><a href="adr/index.html">Architecture Decision Records</a></li>
+<li><a href="adr/0001-python-monorepo-uv.html">ADR-0001: Python monorepo managed with uv</a></li>
+<li><a href="adr/0002-vllm-first-pinned.html">ADR-0002: vLLM first, one pinned version</a></li>
+<li><a href="adr/0003-fault-control-protocol-http.html">ADR-0003: One HTTP/JSON Fault Control Protocol for all injectors</a></li>
+<li><a href="adr/0004-grafana-and-report-no-custom-ui.html">ADR-0004: Grafana + HTML report instead of a custom web UI</a></li>
+<li><a href="adr/0005-markdown-source-of-truth.html">ADR-0005: Markdown is the docs source of truth; HTML is generated</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Spikes</div><ul>
+<li><a href="spikes/index.html">Spikes</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Vibe coding</div><ul>
+<li><a href="vibe/index.html">Vibe coding playbook</a></li>
+<li><a href="vibe/prompt-library.html">Prompt library</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Capstone</div><ul>
+<li><a href="capstone/report-mapping.html">Capstone report mapping</a></li>
+</ul></div></nav>
+  <main class="content">
+    <article><h1 id="06-experiment-spec-llmchaosdevv1alpha1">06 · Experiment spec (<code>llmchaos.dev/v1alpha1</code>)<a class="headerlink" href="#06-experiment-spec-llmchaosdevv1alpha1" title="Permanent link">#</a></h1>
+<blockquote>
+<p>Status: <strong>DRAFT</strong>. The schema is implemented by LC-010. The files in <code>experiments/</code> are the acceptance fixtures, so change this doc and those files together. Field names are camelCase and enum values are snake_case.</p>
+</blockquote>
+<h2 id="skeleton">Skeleton<a class="headerlink" href="#skeleton" title="Permanent link">#</a></h2>
+<div class="highlight"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">llmchaos.dev/v1alpha1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Experiment</span>
+<span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">&lt;dns-label&gt;</span><span class="w">                 </span><span class="c1"># [a-z0-9-], ≤ 63 chars</span>
+<span class="w">  </span><span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">&lt;text&gt;</span>
+<span class="w">  </span><span class="nt">labels</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">&lt;k&gt;</span><span class="p">:</span><span class="w"> </span><span class="nv">&lt;v&gt;</span><span class="p p-Indicator">}</span>
+<span class="nt">spec</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">seed</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">&lt;int&gt;</span><span class="w">                       </span><span class="c1"># optional; generated and recorded if missing</span>
+<span class="w">  </span><span class="nt">targets</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nv">...</span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="nt">load</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nv">...</span><span class="p p-Indicator">}</span><span class="w">                       </span><span class="c1"># optional</span>
+<span class="w">  </span><span class="nt">canary</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nv">...</span><span class="p p-Indicator">}</span><span class="w">                     </span><span class="c1"># optional, but required for silent-fault experiments</span>
+<span class="w">  </span><span class="nt">steadyState</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nv">...</span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="nt">faults</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">...</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">abort</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">...</span><span class="p p-Indicator">]</span><span class="w">                      </span><span class="c1"># optional</span>
+<span class="w">  </span><span class="nt">recovery</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nv">...</span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="nt">report</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nv">...</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+
+<h2 id="durations">Durations<a class="headerlink" href="#durations" title="Permanent link">#</a></h2>
+<p>A string with a unit: <code>500ms</code>, <code>30s</code>, <code>5m</code>, <code>1h</code>. Parsed into <code>timedelta</code>. Bare numbers are rejected.</p>
+<h2 id="targets"><code>targets</code><a class="headerlink" href="#targets" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>engine.kind</code></td>
+<td><code>vllm</code></td>
+<td>yes</td>
+<td>only <code>vllm</code> in v1</td>
+</tr>
+<tr>
+<td><code>engine.baseUrl</code></td>
+<td>URL</td>
+<td>yes</td>
+<td>OpenAI-compatible base URL</td>
+</tr>
+<tr>
+<td><code>engine.model</code></td>
+<td>string</td>
+<td>yes</td>
+<td>served model name</td>
+</tr>
+<tr>
+<td><code>engine.control</code></td>
+<td>list[URL]</td>
+<td>for model and comm faults</td>
+<td>engine plugin FCP, one per rank, in rank order</td>
+</tr>
+<tr>
+<td><code>proxy.baseUrl</code> / <code>proxy.control</code></td>
+<td>URL</td>
+<td>for api faults or <code>via: proxy</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>node.control</code></td>
+<td>URL</td>
+<td>for infra and gpu faults</td>
+<td></td>
+</tr>
+<tr>
+<td><code>k8s.namespace</code> / <code>k8s.selector</code></td>
+<td>string</td>
+<td>for <code>infra.pod_kill</code></td>
+<td>the namespace must carry the allowed label</td>
+</tr>
+<tr>
+<td><code>prometheus.url</code></td>
+<td>URL</td>
+<td>if any <code>promql</code> is used</td>
+<td></td>
+</tr>
+<tr>
+<td><code>grafana.url</code> / <code>grafana.annotate</code></td>
+<td>URL / bool</td>
+<td>no</td>
+<td>annotations need <code>GRAFANA_API_TOKEN</code></td>
+</tr>
+</tbody>
+</table>
+<p>Every host must pass the lab guard (<code>LLMCHAOS_ALLOWED_TARGETS</code>).</p>
+<h2 id="load"><code>load</code><a class="headerlink" href="#load" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Default</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pattern</code></td>
+<td><code>constant</code>, <code>poisson</code>, <code>burst</code></td>
+<td><code>poisson</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>rps</code></td>
+<td>float</td>
+<td>2</td>
+<td>mean rate</td>
+</tr>
+<tr>
+<td><code>burst</code></td>
+<td><code>{on, off, multiplier}</code></td>
+<td>n/a</td>
+<td>for <code>burst</code> only</td>
+</tr>
+<tr>
+<td><code>dataset</code></td>
+<td><code>builtin:&lt;name&gt;</code> or a path</td>
+<td><code>builtin:chat-mix-small</code></td>
+<td>JSONL of <code>{messages}</code></td>
+</tr>
+<tr>
+<td><code>systemPrompt</code></td>
+<td>path</td>
+<td>none</td>
+<td>prepended to every request (creates a hot prefix)</td>
+</tr>
+<tr>
+<td><code>maxTokens</code></td>
+<td>int</td>
+<td>128</td>
+<td></td>
+</tr>
+<tr>
+<td><code>stream</code></td>
+<td>bool</td>
+<td>true</td>
+<td></td>
+</tr>
+<tr>
+<td><code>captureReference</code></td>
+<td>bool</td>
+<td>false</td>
+<td>store outputs during steady state to measure divergence</td>
+</tr>
+</tbody>
+</table>
+<h2 id="canary"><code>canary</code><a class="headerlink" href="#canary" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Default</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>mode</code></td>
+<td><code>embedded</code> or <code>external</code></td>
+<td><code>embedded</code></td>
+<td><code>external</code> reads an existing canary service (<code>url</code>)</td>
+</tr>
+<tr>
+<td><code>via</code></td>
+<td><code>proxy</code> or <code>engine</code></td>
+<td><code>proxy</code></td>
+<td><code>proxy</code> is end-to-end; <code>engine</code> bypasses the gateway</td>
+</tr>
+<tr>
+<td><code>hotPrefixes</code></td>
+<td>list[path]</td>
+<td>[]</td>
+<td>used by <code>prefix_differential</code></td>
+</tr>
+<tr>
+<td><code>probeSets[]</code></td>
+<td><code>{ref, kind, interval}</code></td>
+<td>n/a</td>
+<td><code>kind</code> selects which records of the set to use</td>
+</tr>
+<tr>
+<td><code>detectors[]</code></td>
+<td><code>{name, kind, signal, params, for}</code></td>
+<td>n/a</td>
+<td>kinds: <code>threshold</code>, <code>ewma</code>, <code>cusum</code>; signals: <code>pass_ratio</code>, <code>logprob_drift</code>, <code>prefix_divergence</code>, <code>replica_disagreement</code></td>
+</tr>
+<tr>
+<td><code>budget.maxTokensPerMinute</code></td>
+<td>int</td>
+<td>unlimited</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h2 id="steadystate"><code>steadyState</code><a class="headerlink" href="#steadystate" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>duration</code></td>
+<td>duration</td>
+<td><code>60s</code></td>
+</tr>
+<tr>
+<td><code>evalInterval</code></td>
+<td>duration</td>
+<td><code>5s</code></td>
+</tr>
+<tr>
+<td><code>hypotheses[]</code></td>
+<td>Condition</td>
+<td>at least 1</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Condition</strong> (also used by <code>abort</code>):</p>
+<div class="highlight"><pre><span></span><code><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">canary-healthy</span>
+<span class="w">  </span><span class="nt">canary</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">pass_ratio</span><span class="w">            </span><span class="c1"># exactly one of: canary (signal name) | promql (query string)</span>
+<span class="w">  </span><span class="nt">op</span><span class="p">:</span><span class="w"> </span><span class="s">"&gt;="</span><span class="w">                      </span><span class="c1"># one of &lt; &lt;= &gt; &gt;= == !=</span>
+<span class="w">  </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.95</span>
+<span class="w">  </span><span class="nt">for</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">15s</span><span class="w">                      </span><span class="c1"># optional: must hold continuously this long</span>
+</code></pre></div>
+
+<p>A hypothesis holds when the condition is true at <strong>every</strong> evaluation in the window, or for the last <code>for</code> when <code>for</code> is set.</p>
+<h2 id="faults"><code>faults[]</code><a class="headerlink" href="#faults" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>string</td>
+<td>yes</td>
+<td>unique within the experiment</td>
+</tr>
+<tr>
+<td><code>type</code></td>
+<td>fault type</td>
+<td>yes</td>
+<td>see the <a href="04-fault-catalog.html">fault catalog</a></td>
+</tr>
+<tr>
+<td><code>injector</code></td>
+<td><code>proxy</code>, <code>node</code>, <code>engine</code>, <code>k8s</code></td>
+<td>yes</td>
+<td>must be able to execute <code>type</code> (checked in PRECHECK through <code>/v1/capabilities</code>)</td>
+</tr>
+<tr>
+<td><code>start</code></td>
+<td>duration</td>
+<td>yes</td>
+<td>offset from the <strong>end of steady state</strong></td>
+</tr>
+<tr>
+<td><code>duration</code></td>
+<td>duration</td>
+<td>no</td>
+<td>omit for instantaneous faults (kill)</td>
+</tr>
+<tr>
+<td><code>ttl</code></td>
+<td>duration</td>
+<td>yes</td>
+<td>lease. Must be ≥ <code>duration</code> and ≤ the fault's <code>max_ttl</code></td>
+</tr>
+<tr>
+<td><code>params</code></td>
+<td>object</td>
+<td>yes</td>
+<td>validated against the fault's params model</td>
+</tr>
+<tr>
+<td><code>repeat</code></td>
+<td><code>{count, every}</code></td>
+<td>no</td>
+<td>v2 (LC-044)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="abort"><code>abort[]</code><a class="headerlink" href="#abort" title="Permanent link">#</a></h2>
+<p>A list of Conditions. When any one of them holds, the orchestrator jumps to RECOVER and marks the run <code>ABORTED</code>.</p>
+<h2 id="recovery"><code>recovery</code><a class="headerlink" href="#recovery" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Default</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>actions</code></td>
+<td>list of <code>reset_prefix_cache</code>, <code>restart_engine</code></td>
+<td>[]</td>
+<td>run after all faults are recovered</td>
+</tr>
+<tr>
+<td><code>verify</code></td>
+<td>duration</td>
+<td><code>60s</code></td>
+<td>the steady-state hypotheses must hold again within this time</td>
+</tr>
+</tbody>
+</table>
+<h2 id="report"><code>report</code><a class="headerlink" href="#report" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>formats</code></td>
+<td>list of <code>html</code>, <code>json</code></td>
+<td><code>[html, json]</code></td>
+</tr>
+<tr>
+<td><code>snapshot</code></td>
+<td>list of <code>{name, promql}</code></td>
+<td>built-in set (error rate, p99, pass ratio, drift)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="validation-rules-beyond-types">Validation rules (beyond types)<a class="headerlink" href="#validation-rules-beyond-types" title="Permanent link">#</a></h2>
+<ol>
+<li>Every fault <code>injector</code> has the matching <code>targets.*.control</code> endpoint.</li>
+<li><code>model.*</code> and <code>comm.*</code> faults need <code>targets.engine.control</code>. The number of URLs must equal the TP size reported by the plugins.</li>
+<li>The timeline must fit: <code>start + duration ≤ ttl</code> for every fault.</li>
+<li><code>prefix_differential</code> probes require <code>canary.hotPrefixes</code> or a <code>prefixRef</code> in the probe set.</li>
+<li><code>promql</code> conditions require <code>targets.prometheus</code>.</li>
+<li>Unknown fields are errors (no silent typos).</li>
+</ol>
+<h2 id="complete-example">Complete example<a class="headerlink" href="#complete-example" title="Permanent link">#</a></h2>
+<p>See <a href="../../experiments/30-prefix-cache-poison.yaml"><code>experiments/30-prefix-cache-poison.yaml</code></a>, the demo centrepiece, and the <a href="../../experiments/README.md">experiments README</a> for the full list.</p></article>
+    <footer class="pager"><a class="prev" href="05-canary-detection.html">← 05 · Canary &amp; silent-failure detection</a><a class="next" href="07-evaluation-plan.html">07 · Evaluation plan →</a></footer>
+  </main>
+  <aside class="toc"><div class="toc">
+<ul>
+<li><a href="#skeleton">Skeleton</a></li>
+<li><a href="#durations">Durations</a></li>
+<li><a href="#targets">targets</a></li>
+<li><a href="#load">load</a></li>
+<li><a href="#canary">canary</a></li>
+<li><a href="#steadystate">steadyState</a></li>
+<li><a href="#faults">faults[]</a></li>
+<li><a href="#abort">abort[]</a></li>
+<li><a href="#recovery">recovery</a></li>
+<li><a href="#report">report</a></li>
+<li><a href="#validation-rules-beyond-types">Validation rules (beyond types)</a></li>
+<li><a href="#complete-example">Complete example</a></li>
+</ul>
+</div>
+</aside>
+</div>
+<script type="module">
+  if (document.querySelector("pre.mermaid")) {
+    try {
+      const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs");
+      const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "neutral", securityLevel: "strict" });
+      await mermaid.run({ querySelector: "pre.mermaid" });
+    } catch (e) {
+      document.body.classList.add("mermaid-offline");
+    }
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+# Run from WSL2 / Linux. On plain Windows, run the commands after each target by hand.
+COMPOSE := docker compose -f deploy/compose/docker-compose.yml --env-file .env
+
+.PHONY: help setup lint fmt test test-gpu test-k8s docs docs-check stack-up stack-down stack-logs clean
+
+help:  ## List targets
+	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-12s %s\n", $$1, $$2}'
+
+setup:  ## Install the dev environment (control plane, no GPU deps)
+	uv sync
+
+lint:  ## Ruff lint + format check + mypy
+	uv run ruff check .
+	uv run ruff format --check .
+	uv run mypy
+
+fmt:  ## Auto-format and auto-fix
+	uv run ruff format .
+	uv run ruff check --fix .
+
+test:  ## CPU tests (unit + integration)
+	uv run pytest -m "not gpu and not k8s"
+
+test-gpu:  ## GPU tests: needs a GPU, vLLM and LLMCHAOS_LAB_MODE=1
+	uv run pytest -m gpu
+
+test-k8s:  ## k8s tests: needs a lab cluster
+	uv run pytest -m k8s
+
+docs:  ## Build the HTML docs into docs/site/
+	uv run scripts/build_docs.py
+
+docs-check:  ## Fail if docs/site/ is out of date
+	uv run scripts/build_docs.py --check
+
+stack-up:  ## Start the local lab stack (vLLM + Prometheus + Grafana)
+	$(COMPOSE) up -d
+
+stack-down:  ## Stop the local lab stack
+	$(COMPOSE) down
+
+stack-logs:  ## Follow the stack logs
+	$(COMPOSE) logs -f --tail=100
+
+clean:  ## Remove caches (keeps runs/)
+	rm -rf .pytest_cache .mypy_cache .ruff_cache dist build

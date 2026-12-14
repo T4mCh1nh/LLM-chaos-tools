@@ -1,0 +1,3 @@
+{"id": "fp-0001", "kind": "logprob_fingerprint", "text": "Water boils at one hundred degrees Celsius at sea level. At higher altitudes the air pressure is lower, so water boils at a lower temperature, which is why cooking pasta in the mountains takes longer.", "baseline": null, "tags": ["science"]}
+{"id": "fp-0002", "kind": "logprob_fingerprint", "text": "def fibonacci(n):\n    a, b = 0, 1\n    for _ in range(n):\n        a, b = b, a + b\n    return a\n", "baseline": null, "tags": ["code"]}
+{"id": "fp-0003", "kind": "logprob_fingerprint", "text": "Hà Nội là thủ đô của Việt Nam. Thành phố nằm bên bờ sông Hồng và có lịch sử hơn một nghìn năm.", "baseline": null, "tags": ["vietnamese"]}

@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02 · Requirements · LLM-Chaos docs</title>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/pygments.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html">LLM-Chaos<span>docs</span></a>
+  <span class="src">source: <code>docs/02-requirements.md</code> · generated, do not edit</span>
+</header>
+<div class="layout">
+  <nav class="sidebar"><div class="nav-section"><div class="nav-title">Project docs</div><ul>
+<li><a href="index.html">LLM-Chaos documentation</a></li>
+<li><a href="00-project-charter.html">00 · Project charter</a></li>
+<li><a href="01-background-related-work.html">01 · Background &amp; related work</a></li>
+<li><a class="active" href="02-requirements.html">02 · Requirements</a></li>
+<li><a href="03-architecture.html">03 · Architecture</a></li>
+<li><a href="04-fault-catalog.html">04 · Fault catalog</a></li>
+<li><a href="05-canary-detection.html">05 · Canary &amp; silent-failure detection</a></li>
+<li><a href="06-experiment-spec.html">06 · Experiment spec (llmchaos.dev/v1alpha1)</a></li>
+<li><a href="07-evaluation-plan.html">07 · Evaluation plan</a></li>
+<li><a href="08-roadmap.html">08 · Roadmap</a></li>
+<li><a href="09-backlog.html">09 · Backlog (task cards)</a></li>
+<li><a href="10-dev-environment.html">10 · Development environment</a></li>
+<li><a href="11-demo-script.html">11 · Demo script</a></li>
+<li><a href="12-risks.html">12 · Risks &amp; open decisions</a></li>
+<li><a href="13-glossary.html">13 · Glossary</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Architecture decisions</div><ul>
+<li><a href="adr/index.html">Architecture Decision Records</a></li>
+<li><a href="adr/0001-python-monorepo-uv.html">ADR-0001: Python monorepo managed with uv</a></li>
+<li><a href="adr/0002-vllm-first-pinned.html">ADR-0002: vLLM first, one pinned version</a></li>
+<li><a href="adr/0003-fault-control-protocol-http.html">ADR-0003: One HTTP/JSON Fault Control Protocol for all injectors</a></li>
+<li><a href="adr/0004-grafana-and-report-no-custom-ui.html">ADR-0004: Grafana + HTML report instead of a custom web UI</a></li>
+<li><a href="adr/0005-markdown-source-of-truth.html">ADR-0005: Markdown is the docs source of truth; HTML is generated</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Spikes</div><ul>
+<li><a href="spikes/index.html">Spikes</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Vibe coding</div><ul>
+<li><a href="vibe/index.html">Vibe coding playbook</a></li>
+<li><a href="vibe/prompt-library.html">Prompt library</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Capstone</div><ul>
+<li><a href="capstone/report-mapping.html">Capstone report mapping</a></li>
+</ul></div></nav>
+  <main class="content">
+    <article><h1 id="02-requirements">02 · Requirements<a class="headerlink" href="#02-requirements" title="Permanent link">#</a></h1>
+<p>Priorities use MoSCoW: <strong>M</strong>ust, <strong>S</strong>hould, <strong>C</strong>ould, <strong>W</strong>on't (this version). The milestone columns refer to <a href="08-roadmap.html">08-roadmap.md</a>.</p>
+<h2 id="actors">Actors<a class="headerlink" href="#actors" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Actor</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>SRE / ML platform engineer</strong> (primary)</td>
+<td>Runs experiments against a lab or staging serving stack and operates the canary service</td>
+</tr>
+<tr>
+<td><strong>Researcher</strong></td>
+<td>Runs evaluation campaigns and analyses detection quality</td>
+</tr>
+<tr>
+<td><strong>CI pipeline</strong></td>
+<td>Runs experiments automatically, e.g. before upgrading vLLM or the model</td>
+</tr>
+<tr>
+<td><strong>Lab admin</strong></td>
+<td>Owns the GPU hosts and grants node-agent privileges</td>
+</tr>
+</tbody>
+</table>
+<h2 id="use-cases">Use cases<a class="headerlink" href="#use-cases" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Use case</th>
+<th>Actor</th>
+<th>Main flow (short)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>UC-01</td>
+<td>Run an experiment</td>
+<td>SRE</td>
+<td>write or choose YAML → <code>llmchaos validate</code> → <code>llmchaos run</code> → read the report</td>
+</tr>
+<tr>
+<td>UC-02</td>
+<td>Inject an ad-hoc fault</td>
+<td>SRE</td>
+<td><code>llmchaos inject &lt;type&gt; --ttl 60s ...</code> → observe in Grafana → <code>llmchaos recover</code></td>
+</tr>
+<tr>
+<td>UC-03</td>
+<td>Emergency stop</td>
+<td>SRE</td>
+<td><code>llmchaos panic</code> → every injector recovers every fault</td>
+</tr>
+<tr>
+<td>UC-04</td>
+<td>Operate a continuous canary</td>
+<td>SRE</td>
+<td><code>llmchaos canary serve</code> → Prometheus scrape → alert rules</td>
+</tr>
+<tr>
+<td>UC-05</td>
+<td>Build and calibrate a golden set</td>
+<td>SRE / Researcher</td>
+<td><code>llmchaos canary build-golden</code> against a fault-free engine under varied load</td>
+</tr>
+<tr>
+<td>UC-06</td>
+<td>Watch the system</td>
+<td>SRE</td>
+<td>Grafana: "Classic health" vs "Canary truth" + fault annotations</td>
+</tr>
+<tr>
+<td>UC-07</td>
+<td>Run an evaluation campaign</td>
+<td>Researcher</td>
+<td>campaign YAML → N runs × seeds → aggregated summaries and figures</td>
+</tr>
+<tr>
+<td>UC-08</td>
+<td>Add a custom fault or probe</td>
+<td>Developer</td>
+<td>implement the Fault/Probe interface → register through an entry point → test</td>
+</tr>
+<tr>
+<td>UC-09</td>
+<td>Gate an engine upgrade in CI</td>
+<td>CI</td>
+<td>run the smoke + silent-fault suite against a candidate image → fail on missed detection</td>
+</tr>
+</tbody>
+</table>
+<h2 id="functional-requirements">Functional requirements<a class="headerlink" href="#functional-requirements" title="Permanent link">#</a></h2>
+<h3 id="experiment-spec-orchestration">Experiment spec &amp; orchestration<a class="headerlink" href="#experiment-spec-orchestration" title="Permanent link">#</a></h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Requirement</th>
+<th>Priority</th>
+<th>Milestone</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FR-01</td>
+<td>Load and validate experiment YAML (<code>llmchaos.dev/v1alpha1</code>) with field-level errors and export a JSON Schema</td>
+<td>M</td>
+<td>M1</td>
+</tr>
+<tr>
+<td>FR-02</td>
+<td>Execute the phases PRECHECK → STEADY_STATE → INJECT/OBSERVE → RECOVER → VERIFY → REPORT</td>
+<td>M</td>
+<td>M1</td>
+</tr>
+<tr>
+<td>FR-03</td>
+<td>Evaluate abort conditions (PromQL or canary signal, with <code>for:</code> duration). On abort, RECOVER still runs</td>
+<td>M</td>
+<td>M1</td>
+</tr>
+<tr>
+<td>FR-04</td>
+<td><code>--dry-run</code>: resolve and validate everything and contact injectors read-only, without injecting</td>
+<td>S</td>
+<td>M1</td>
+</tr>
+<tr>
+<td>FR-05</td>
+<td>Multiple faults per experiment on a timeline. Campaigns with repetitions and seed sweeps</td>
+<td>S</td>
+<td>M3</td>
+</tr>
+<tr>
+<td>FR-06</td>
+<td>Ad-hoc CLI <code>inject</code>, <code>recover</code>, <code>panic</code>, <code>faults list</code></td>
+<td>M</td>
+<td>M1</td>
+</tr>
+<tr>
+<td>FR-07</td>
+<td>Write a complete run directory (resolved spec, events, canary results, metric snapshots, summary)</td>
+<td>M</td>
+<td>M1</td>
+</tr>
+</tbody>
+</table>
+<h3 id="faults">Faults<a class="headerlink" href="#faults" title="Permanent link">#</a></h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Requirement</th>
+<th>Priority</th>
+<th>Milestone</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FR-10</td>
+<td>API faults: latency and error (M); stream cut (S); silent request mutation (S)</td>
+<td>M/S</td>
+<td>M1/M2</td>
+</tr>
+<tr>
+<td>FR-11</td>
+<td>Infra faults: process kill (M); process pause (S); network delay/loss (S); pod kill (S)</td>
+<td>M/S</td>
+<td>M1/M3</td>
+</tr>
+<tr>
+<td>FR-12</td>
+<td>GPU faults: compute hog (M); memory pressure (S); clock/power throttle (S)</td>
+<td>M/S</td>
+<td>M1/M3</td>
+</tr>
+<tr>
+<td>FR-13</td>
+<td>Model-state faults inside vLLM: weight bit-flip, KV-cache bit-flip, prefix-cache corruption (M); activation noise (C)</td>
+<td>M/C</td>
+<td>M2</td>
+</tr>
+<tr>
+<td>FR-14</td>
+<td>Communication faults with TP=2: straggler rank, all-reduce delay (S); all-reduce corruption (C)</td>
+<td>S/C</td>
+<td>M3</td>
+</tr>
+<tr>
+<td>FR-15</td>
+<td>Dtype-aware bit selection: sign, exponent MSB, exponent, mantissa, random, explicit index</td>
+<td>M</td>
+<td>M2</td>
+</tr>
+<tr>
+<td>FR-16</td>
+<td>Selectors for model faults: layers, K/V, block count or ids, element count, ranks, target requests (any, canary, non-canary)</td>
+<td>M</td>
+<td>M2</td>
+</tr>
+<tr>
+<td>FR-17</td>
+<td>Fault registry with discovery through Python entry points (third-party faults)</td>
+<td>S</td>
+<td>M1</td>
+</tr>
+</tbody>
+</table>
+<h3 id="safety">Safety<a class="headerlink" href="#safety" title="Permanent link">#</a></h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Requirement</th>
+<th>Priority</th>
+<th>Milestone</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FR-20</td>
+<td>Lab guard: injectors refuse unless lab mode is on and the target is allow-listed (k8s: the namespace label too)</td>
+<td>M</td>
+<td>M1</td>
+</tr>
+<tr>
+<td>FR-21</td>
+<td>TTL lease per fault with heartbeat. Injectors auto-recover when the lease expires (dead-man switch)</td>
+<td>M</td>
+<td>M1</td>
+</tr>
+<tr>
+<td>FR-22</td>
+<td>Idempotent recovery. Reversible faults restore the original state bit-exactly from an undo log</td>
+<td>M</td>
+<td>M1/M2</td>
+</tr>
+<tr>
+<td>FR-23</td>
+<td>Panic: recover every fault on every known injector</td>
+<td>M</td>
+<td>M1</td>
+</tr>
+<tr>
+<td>FR-24</td>
+<td>Append-only audit log of every inject and recover (who, what, params, seed, result)</td>
+<td>M</td>
+<td>M1</td>
+</tr>
+<tr>
+<td>FR-25</td>
+<td>Host-state changes (clocks, power, tc) are persisted before they are applied, so recovery survives crashes</td>
+<td>S</td>
+<td>M3</td>
+</tr>
+</tbody>
+</table>
+<h3 id="canary-detection">Canary &amp; detection<a class="headerlink" href="#canary-detection" title="Permanent link">#</a></h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Requirement</th>
+<th>Priority</th>
+<th>Milestone</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FR-30</td>
+<td>C-01 <code>golden_exact</code> probes with exact, regex, numeric and JSON matching</td>
+<td>M</td>
+<td>M1</td>
+</tr>
+<tr>
+<td>FR-31</td>
+<td>C-02 <code>logprob_fingerprint</code> probes using prompt logprobs, compared to a calibrated baseline</td>
+<td>M</td>
+<td>M1</td>
+</tr>
+<tr>
+<td>FR-32</td>
+<td>C-03 <code>prefix_differential</code> probes: cache hit vs <code>cache_salt</code>-forced miss on hot prefixes</td>
+<td>M</td>
+<td>M2</td>
+</tr>
+<tr>
+<td>FR-33</td>
+<td>C-05 <code>echo_checksum</code> probes that need no baseline</td>
+<td>S</td>
+<td>M1</td>
+</tr>
+<tr>
+<td>FR-34</td>
+<td>C-04 <code>cross_replica</code> probes that compare replicas and localise the faulty one</td>
+<td>S</td>
+<td>M3</td>
+</tr>
+<tr>
+<td>FR-35</td>
+<td>Golden-set builder: candidate generation, high-margin selection, calibration under load, sidecar meta file</td>
+<td>M</td>
+<td>M1</td>
+</tr>
+<tr>
+<td>FR-36</td>
+<td>Detectors: threshold (M), EWMA (M), CUSUM (S), with <code>for:</code> debounce</td>
+<td>M/S</td>
+<td>M2</td>
+</tr>
+<tr>
+<td>FR-37</td>
+<td>Long-running canary service with <code>/metrics</code> and <code>/v1/canary/status</code></td>
+<td>M</td>
+<td>M1</td>
+</tr>
+<tr>
+<td>FR-38</td>
+<td>Scheduler with per-set interval, jitter and token budget</td>
+<td>S</td>
+<td>M2</td>
+</tr>
+<tr>
+<td>FR-39</td>
+<td>Refuse to run a probe set whose meta (model, engine version, dtype) does not match the target</td>
+<td>S</td>
+<td>M2</td>
+</tr>
+</tbody>
+</table>
+<h3 id="observability-load-reporting">Observability, load, reporting<a class="headerlink" href="#observability-load-reporting" title="Permanent link">#</a></h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Requirement</th>
+<th>Priority</th>
+<th>Milestone</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FR-40</td>
+<td>Prometheus metrics as listed in <a href="03-architecture.html#metrics">03-architecture.md</a></td>
+<td>M</td>
+<td>M1</td>
+</tr>
+<tr>
+<td>FR-41</td>
+<td>Grafana dashboard with separate "Classic health" and "Canary truth" rows</td>
+<td>M</td>
+<td>M1</td>
+</tr>
+<tr>
+<td>FR-42</td>
+<td>Grafana annotations for inject, recover and alert events</td>
+<td>S</td>
+<td>M2</td>
+</tr>
+<tr>
+<td>FR-43</td>
+<td>HTML + JSON report with timeline, detection table and verdict (<code>SILENT_DETECTED</code>, …)</td>
+<td>M</td>
+<td>M3</td>
+</tr>
+<tr>
+<td>FR-50</td>
+<td>Load generator: constant, Poisson and burst patterns; built-in dataset; streaming; seeded</td>
+<td>M</td>
+<td>M1</td>
+</tr>
+<tr>
+<td>FR-51</td>
+<td>Reference capture of fault-free outputs, to measure divergence during faults</td>
+<td>S</td>
+<td>M2</td>
+</tr>
+</tbody>
+</table>
+<h3 id="platform-evaluation">Platform &amp; evaluation<a class="headerlink" href="#platform-evaluation" title="Permanent link">#</a></h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Requirement</th>
+<th>Priority</th>
+<th>Milestone</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FR-60</td>
+<td>Docker Compose lab stack (vLLM + Prometheus + Grafana + DCGM exporter)</td>
+<td>M</td>
+<td>M0</td>
+</tr>
+<tr>
+<td>FR-61</td>
+<td>Engine image with the plugin installed; injector images</td>
+<td>M</td>
+<td>M2</td>
+</tr>
+<tr>
+<td>FR-62</td>
+<td>k3s deployment (kustomize) with node agent as a DaemonSet</td>
+<td>S</td>
+<td>M3</td>
+</tr>
+<tr>
+<td>FR-63</td>
+<td>k8s actions: pod kill, network chaos in a pod namespace</td>
+<td>S</td>
+<td>M3</td>
+</tr>
+<tr>
+<td>FR-70</td>
+<td>Campaign runner + harm measurement (task-accuracy drop / output divergence)</td>
+<td>M</td>
+<td>M4</td>
+</tr>
+<tr>
+<td>FR-71</td>
+<td>Sensitivity study tooling (bit position × layer × tensor)</td>
+<td>C</td>
+<td>M4</td>
+</tr>
+<tr>
+<td>FR-80</td>
+<td>Custom web UI</td>
+<td>W</td>
+<td>n/a</td>
+</tr>
+<tr>
+<td>FR-81</td>
+<td>Engines other than vLLM</td>
+<td>W</td>
+<td>n/a</td>
+</tr>
+</tbody>
+</table>
+<h2 id="non-functional-requirements">Non-functional requirements<a class="headerlink" href="#non-functional-requirements" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Category</th>
+<th>Requirement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NFR-01</td>
+<td>Safety</td>
+<td>After the controller is lost, every fault is recovered within TTL + 10 s. After <code>panic</code>, no fault remains active (tested).</td>
+</tr>
+<tr>
+<td>NFR-02</td>
+<td>Reproducibility</td>
+<td>Same spec + seed + engine state produce the same fault targets (blocks, elements, bits). The seed is always recorded.</td>
+</tr>
+<tr>
+<td>NFR-03</td>
+<td>Overhead</td>
+<td>With no active fault: proxy ≤ 2 ms p50 / ≤ 5 ms p99 added latency; engine plugin ≤ 1 % throughput loss. Canary at its default rate costs ≤ 5 % throughput.</td>
+</tr>
+<tr>
+<td>NFR-04</td>
+<td>Detection quality</td>
+<td>Targets in the charter (O2) are evaluated and reported honestly, including misses.</td>
+</tr>
+<tr>
+<td>NFR-05</td>
+<td>Portability</td>
+<td>The control plane is pure Python and runs on Linux, macOS and Windows. Injectors run on Linux + NVIDIA. Validated on one 24 GB GPU.</td>
+</tr>
+<tr>
+<td>NFR-06</td>
+<td>Usability</td>
+<td>Quickstart ≤ 15 min (model download excluded). Every CLI error states the cause and a fix.</td>
+</tr>
+<tr>
+<td>NFR-07</td>
+<td>Maintainability</td>
+<td>ruff clean, mypy strict (except <code>integrations/</code>), unit coverage ≥ 70 % for pure packages, module READMEs current.</td>
+</tr>
+<tr>
+<td>NFR-08</td>
+<td>Compatibility</td>
+<td>Exactly one pinned vLLM version per release, with a documented upgrade procedure (re-run spike checks + GPU tests).</td>
+</tr>
+<tr>
+<td>NFR-09</td>
+<td>Security</td>
+<td>FCP requires a bearer token and binds to 127.0.0.1 unless configured otherwise. No secrets in logs or reports.</td>
+</tr>
+<tr>
+<td>NFR-10</td>
+<td>Documentation</td>
+<td>MD is the source of truth, HTML is generated, and CI fails when they drift. Every contract change updates its doc.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="constraints">Constraints<a class="headerlink" href="#constraints" title="Permanent link">#</a></h2>
+<ul>
+<li>14-week schedule, 4–5 people, limited GPU budget.</li>
+<li>vLLM internals change between versions, so the integration is isolated in <code>integrations/vllm</code> and pinned.</li>
+<li>GPU clock and power control needs root on bare metal, which rented container GPUs often do not allow.</li>
+<li>Models: prefer permissively licensed models (e.g. Qwen2.5 Instruct, Apache-2.0) so that demos and published data carry no licence risk.</li>
+</ul>
+<h2 id="traceability-summary">Traceability (summary)<a class="headerlink" href="#traceability-summary" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Requirement group</th>
+<th>Packages</th>
+<th>Cards</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FR-01..07</td>
+<td><code>spec</code>, <code>orchestrator</code>, <code>cli</code></td>
+<td>LC-010, LC-014, LC-015, LC-044</td>
+</tr>
+<tr>
+<td>FR-10..17</td>
+<td><code>faults/*</code>, <code>proxy</code>, <code>node_agent</code>, <code>integrations/vllm</code>, <code>k8s</code></td>
+<td>LC-011, LC-016, LC-022, LC-030..036, LC-041..043</td>
+</tr>
+<tr>
+<td>FR-20..25</td>
+<td><code>safety</code>, <code>control</code></td>
+<td>LC-012, LC-013</td>
+</tr>
+<tr>
+<td>FR-30..39</td>
+<td><code>canary</code></td>
+<td>LC-018..020, LC-034, LC-035, LC-046</td>
+</tr>
+<tr>
+<td>FR-40..51</td>
+<td><code>observability</code>, <code>loadgen</code>, <code>report</code></td>
+<td>LC-017, LC-021, LC-045</td>
+</tr>
+<tr>
+<td>FR-60..71</td>
+<td><code>deploy</code>, <code>benchmarks</code></td>
+<td>LC-004, LC-040, LC-050..052</td>
+</tr>
+</tbody>
+</table></article>
+    <footer class="pager"><a class="prev" href="01-background-related-work.html">← 01 · Background &amp; related work</a><a class="next" href="03-architecture.html">03 · Architecture →</a></footer>
+  </main>
+  <aside class="toc"><div class="toc">
+<ul>
+<li><a href="#actors">Actors</a></li>
+<li><a href="#use-cases">Use cases</a></li>
+<li><a href="#functional-requirements">Functional requirements</a><ul>
+<li><a href="#experiment-spec-orchestration">Experiment spec &amp; orchestration</a></li>
+<li><a href="#faults">Faults</a></li>
+<li><a href="#safety">Safety</a></li>
+<li><a href="#canary-detection">Canary &amp; detection</a></li>
+<li><a href="#observability-load-reporting">Observability, load, reporting</a></li>
+<li><a href="#platform-evaluation">Platform &amp; evaluation</a></li>
+</ul>
+</li>
+<li><a href="#non-functional-requirements">Non-functional requirements</a></li>
+<li><a href="#constraints">Constraints</a></li>
+<li><a href="#traceability-summary">Traceability (summary)</a></li>
+</ul>
+</div>
+</aside>
+</div>
+<script type="module">
+  if (document.querySelector("pre.mermaid")) {
+    try {
+      const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs");
+      const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "neutral", securityLevel: "strict" });
+      await mermaid.run({ querySelector: "pre.mermaid" });
+    } catch (e) {
+      document.body.classList.add("mermaid-offline");
+    }
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>11 · Demo script · LLM-Chaos docs</title>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/pygments.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html">LLM-Chaos<span>docs</span></a>
+  <span class="src">source: <code>docs/11-demo-script.md</code> · generated, do not edit</span>
+</header>
+<div class="layout">
+  <nav class="sidebar"><div class="nav-section"><div class="nav-title">Project docs</div><ul>
+<li><a href="index.html">LLM-Chaos documentation</a></li>
+<li><a href="00-project-charter.html">00 · Project charter</a></li>
+<li><a href="01-background-related-work.html">01 · Background &amp; related work</a></li>
+<li><a href="02-requirements.html">02 · Requirements</a></li>
+<li><a href="03-architecture.html">03 · Architecture</a></li>
+<li><a href="04-fault-catalog.html">04 · Fault catalog</a></li>
+<li><a href="05-canary-detection.html">05 · Canary &amp; silent-failure detection</a></li>
+<li><a href="06-experiment-spec.html">06 · Experiment spec (llmchaos.dev/v1alpha1)</a></li>
+<li><a href="07-evaluation-plan.html">07 · Evaluation plan</a></li>
+<li><a href="08-roadmap.html">08 · Roadmap</a></li>
+<li><a href="09-backlog.html">09 · Backlog (task cards)</a></li>
+<li><a href="10-dev-environment.html">10 · Development environment</a></li>
+<li><a class="active" href="11-demo-script.html">11 · Demo script</a></li>
+<li><a href="12-risks.html">12 · Risks &amp; open decisions</a></li>
+<li><a href="13-glossary.html">13 · Glossary</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Architecture decisions</div><ul>
+<li><a href="adr/index.html">Architecture Decision Records</a></li>
+<li><a href="adr/0001-python-monorepo-uv.html">ADR-0001: Python monorepo managed with uv</a></li>
+<li><a href="adr/0002-vllm-first-pinned.html">ADR-0002: vLLM first, one pinned version</a></li>
+<li><a href="adr/0003-fault-control-protocol-http.html">ADR-0003: One HTTP/JSON Fault Control Protocol for all injectors</a></li>
+<li><a href="adr/0004-grafana-and-report-no-custom-ui.html">ADR-0004: Grafana + HTML report instead of a custom web UI</a></li>
+<li><a href="adr/0005-markdown-source-of-truth.html">ADR-0005: Markdown is the docs source of truth; HTML is generated</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Spikes</div><ul>
+<li><a href="spikes/index.html">Spikes</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Vibe coding</div><ul>
+<li><a href="vibe/index.html">Vibe coding playbook</a></li>
+<li><a href="vibe/prompt-library.html">Prompt library</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Capstone</div><ul>
+<li><a href="capstone/report-mapping.html">Capstone report mapping</a></li>
+</ul></div></nav>
+  <main class="content">
+    <article><h1 id="11-demo-script">11 · Demo script<a class="headerlink" href="#11-demo-script" title="Permanent link">#</a></h1>
+<p>The demo shows one idea: <strong>the dashboards say everything is fine, the answers are wrong, and only LLM-Chaos notices.</strong> It is used for the mid-term (LC-038) and the final defence (LC-055).</p>
+<h2 id="stage-setup">Stage setup<a class="headerlink" href="#stage-setup" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Screen</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Left (large)</td>
+<td>Grafana "LLM-Chaos overview". Top row <strong>Classic health</strong>: request rate, 5xx %, p99 latency, GPU utilisation. Bottom row <strong>Canary truth</strong>: pass ratio, prefix divergence, active alerts, active faults</td>
+</tr>
+<tr>
+<td>Right top</td>
+<td>a chat UI (e.g. Open WebUI) pointed at the proxy <code>:8080</code>, using the "Example Bookstore" support-bot system prompt</td>
+</tr>
+<tr>
+<td>Right bottom</td>
+<td>terminal running <code>llmchaos</code></td>
+</tr>
+</tbody>
+</table>
+<p>Before the session: stack up, canary calibrated, load generator at 4 rps, <code>llmchaos panic</code> run once, the browser zoomed in.</p>
+<h2 id="script-about-10-minutes">Script (about 10 minutes)<a class="headerlink" href="#script-about-10-minutes" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>Action</th>
+<th>What the audience sees</th>
+<th>Talking point</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0:00</td>
+<td>Introduce the support bot; ask it "What are your opening hours?" and "17 × 23?"</td>
+<td>correct answers, all panels green</td>
+<td>"A normal self-hosted LLM service, monitored the usual way."</td>
+</tr>
+<tr>
+<td>1:00</td>
+<td><code>llmchaos run experiments/40-process-kill.yaml</code> (shortened)</td>
+<td>5xx spike, the health row turns red, the canary row turns red too, recovery</td>
+<td>"Loud failures: classic monitoring handles these, and we can inject them as well."</td>
+</tr>
+<tr>
+<td>3:00</td>
+<td><code>llmchaos run experiments/30-prefix-cache-poison.yaml</code></td>
+<td>a Grafana annotation "fault injected"; the <strong>Classic health row stays green</strong></td>
+<td>"Now one of the most realistic silent failures: corrupted shared KV blocks of the system prompt."</td>
+</tr>
+<tr>
+<td>3:30</td>
+<td>Ask the bot the same two questions</td>
+<td>wrong or garbled answers, still HTTP 200 and fast</td>
+<td>"Every user of this system prompt now gets wrong answers. Look at the dashboard: nothing."</td>
+</tr>
+<tr>
+<td>4:00</td>
+<td>Point at the Canary truth row</td>
+<td>prefix divergence jumps, the alert fires within about 10–30 s</td>
+<td>"The prefix-differential canary compares a cache hit with a fresh computation, and they disagree."</td>
+</tr>
+<tr>
+<td>5:00</td>
+<td>The fault window ends → automatic recovery (<code>reset_prefix_cache</code>)</td>
+<td>the canary returns to green; the bot answers correctly again</td>
+<td>"Every fault has a TTL lease and exact recovery. Safe to run."</td>
+</tr>
+<tr>
+<td>6:00</td>
+<td>Open <code>runs/&lt;latest&gt;/report.html</code></td>
+<td>timeline, verdict <code>SILENT_DETECTED</code>, TTD, impact</td>
+<td>"Every run is reproducible: seed, spec, events."</td>
+</tr>
+<tr>
+<td>7:00</td>
+<td>Results slides</td>
+<td>detection matrix, TTD CDF, overhead curve</td>
+<td>the research answers (RQ1–RQ3)</td>
+</tr>
+<tr>
+<td>9:00</td>
+<td>Q&amp;A</td>
+<td>n/a</td>
+<td>n/a</td>
+</tr>
+</tbody>
+</table>
+<h2 id="failure-plan">Failure plan<a class="headerlink" href="#failure-plan" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Problem</th>
+<th>Fallback</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The GPU box is unreachable</td>
+<td>play the recorded video of the same script; show a pre-generated <code>report.html</code></td>
+</tr>
+<tr>
+<td>The model answers correctly despite the fault</td>
+<td>raise the severity (<code>elementsPerBlock</code>, more blocks). A pre-tested "strong" variant lives in <code>experiments/demo/</code></td>
+</tr>
+<tr>
+<td>The canary fires a false alarm before injection</td>
+<td>explain the calibration and show the false-alert data. It is honest and still informative</td>
+</tr>
+<tr>
+<td>The fault does not recover</td>
+<td><code>llmchaos panic</code>, then <code>curl -X POST :8000/reset_prefix_cache</code>, then restart the engine (known: about 60 s)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="rehearsal-checklist">Rehearsal checklist<a class="headerlink" href="#rehearsal-checklist" title="Permanent link">#</a></h2>
+<ul>
+<li class="task"><input type="checkbox" disabled> Fresh <code>make stack-up</code>, the model warmed up</li>
+<li class="task"><input type="checkbox" disabled> Canary calibrated on <strong>this</strong> box, same model and vLLM version</li>
+<li class="task"><input type="checkbox" disabled> The demo variant of experiment 30 tested 3× in a row</li>
+<li class="task"><input type="checkbox" disabled> Recording of the full script saved locally (not only in the cloud)</li>
+<li class="task"><input type="checkbox" disabled> Slides with the final figures exported to PDF</li>
+</ul></article>
+    <footer class="pager"><a class="prev" href="10-dev-environment.html">← 10 · Development environment</a><a class="next" href="12-risks.html">12 · Risks &amp; open decisions →</a></footer>
+  </main>
+  <aside class="toc"><div class="toc">
+<ul>
+<li><a href="#stage-setup">Stage setup</a></li>
+<li><a href="#script-about-10-minutes">Script (about 10 minutes)</a></li>
+<li><a href="#failure-plan">Failure plan</a></li>
+<li><a href="#rehearsal-checklist">Rehearsal checklist</a></li>
+</ul>
+</div>
+</aside>
+</div>
+<script type="module">
+  if (document.querySelector("pre.mermaid")) {
+    try {
+      const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs");
+      const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "neutral", securityLevel: "strict" });
+      await mermaid.run({ querySelector: "pre.mermaid" });
+    } catch (e) {
+      document.body.classList.add("mermaid-offline");
+    }
+  }
+</script>
+</body>
+</html>

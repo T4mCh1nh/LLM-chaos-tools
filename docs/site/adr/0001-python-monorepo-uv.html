@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ADR-0001: Python monorepo managed with uv · LLM-Chaos docs</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/pygments.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html">LLM-Chaos<span>docs</span></a>
+  <span class="src">source: <code>docs/adr/0001-python-monorepo-uv.md</code> · generated, do not edit</span>
+</header>
+<div class="layout">
+  <nav class="sidebar"><div class="nav-section"><div class="nav-title">Project docs</div><ul>
+<li><a href="../index.html">LLM-Chaos documentation</a></li>
+<li><a href="../00-project-charter.html">00 · Project charter</a></li>
+<li><a href="../01-background-related-work.html">01 · Background &amp; related work</a></li>
+<li><a href="../02-requirements.html">02 · Requirements</a></li>
+<li><a href="../03-architecture.html">03 · Architecture</a></li>
+<li><a href="../04-fault-catalog.html">04 · Fault catalog</a></li>
+<li><a href="../05-canary-detection.html">05 · Canary &amp; silent-failure detection</a></li>
+<li><a href="../06-experiment-spec.html">06 · Experiment spec (llmchaos.dev/v1alpha1)</a></li>
+<li><a href="../07-evaluation-plan.html">07 · Evaluation plan</a></li>
+<li><a href="../08-roadmap.html">08 · Roadmap</a></li>
+<li><a href="../09-backlog.html">09 · Backlog (task cards)</a></li>
+<li><a href="../10-dev-environment.html">10 · Development environment</a></li>
+<li><a href="../11-demo-script.html">11 · Demo script</a></li>
+<li><a href="../12-risks.html">12 · Risks &amp; open decisions</a></li>
+<li><a href="../13-glossary.html">13 · Glossary</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Architecture decisions</div><ul>
+<li><a href="index.html">Architecture Decision Records</a></li>
+<li><a class="active" href="0001-python-monorepo-uv.html">ADR-0001: Python monorepo managed with uv</a></li>
+<li><a href="0002-vllm-first-pinned.html">ADR-0002: vLLM first, one pinned version</a></li>
+<li><a href="0003-fault-control-protocol-http.html">ADR-0003: One HTTP/JSON Fault Control Protocol for all injectors</a></li>
+<li><a href="0004-grafana-and-report-no-custom-ui.html">ADR-0004: Grafana + HTML report instead of a custom web UI</a></li>
+<li><a href="0005-markdown-source-of-truth.html">ADR-0005: Markdown is the docs source of truth; HTML is generated</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Spikes</div><ul>
+<li><a href="../spikes/index.html">Spikes</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Vibe coding</div><ul>
+<li><a href="../vibe/index.html">Vibe coding playbook</a></li>
+<li><a href="../vibe/prompt-library.html">Prompt library</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Capstone</div><ul>
+<li><a href="../capstone/report-mapping.html">Capstone report mapping</a></li>
+</ul></div></nav>
+  <main class="content">
+    <article><h1 id="adr-0001-python-monorepo-managed-with-uv">ADR-0001: Python monorepo managed with uv<a class="headerlink" href="#adr-0001-python-monorepo-managed-with-uv" title="Permanent link">#</a></h1>
+<ul>
+<li>Status: Accepted</li>
+<li>Date: 2026-12-11</li>
+<li>Deciders: R1 (proposed), team</li>
+<li>Related: LC-001, <a href="../03-architecture.html">03-architecture.md</a></li>
+</ul>
+<h2 id="context">Context<a class="headerlink" href="#context" title="Permanent link">#</a></h2>
+<p>The engine plugin must run inside vLLM, which is Python + PyTorch. The control plane (orchestrator, canary, proxy) is mostly network I/O and statistics. The team is strongest in Python, and AI coding agents are most reliable in mainstream Python stacks.</p>
+<h2 id="decision">Decision<a class="headerlink" href="#decision" title="Permanent link">#</a></h2>
+<ul>
+<li>A single repository with a single package <code>llm_chaos</code> (src layout), managed with <strong>uv</strong>.</li>
+<li>Control-plane dependencies are core dependencies. torch and vllm are <strong>not</strong> dependencies: the engine plugin uses those provided by the vLLM image. Kubernetes is an optional extra.</li>
+<li>Tooling: ruff (lint + format), mypy strict, pytest. Python ≥ 3.11, 3.12 recommended.</li>
+</ul>
+<h2 id="alternatives-considered">Alternatives considered<a class="headerlink" href="#alternatives-considered" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Pros</th>
+<th>Cons</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Go control plane + Python plugin</td>
+<td>operator-friendly, single binary</td>
+<td>two languages and two toolchains for a 5-person, 14-week team; slower vibe coding</td>
+</tr>
+<tr>
+<td>Multiple packages (uv workspace)</td>
+<td>clean dependency isolation</td>
+<td>more packaging overhead now. Revisit if the plugin's dependencies become a problem</td>
+</tr>
+<tr>
+<td>Poetry / pip-tools</td>
+<td>familiar</td>
+<td>uv is faster and handles Python versions and scripts (PEP 723)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="consequences">Consequences<a class="headerlink" href="#consequences" title="Permanent link">#</a></h2>
+<ul>
+<li>One <code>uv sync</code> for everyone, and the docs build script uses inline dependencies.</li>
+<li>Layering must be enforced by an import-linter check (LC-001), because a single package makes accidental imports easy.</li>
+<li>A k8s operator, if ever needed, would be a separate project.</li>
+</ul></article>
+    <footer class="pager"><a class="prev" href="index.html">← Architecture Decision Records</a><a class="next" href="0002-vllm-first-pinned.html">ADR-0002: vLLM first, one pinned version →</a></footer>
+  </main>
+  <aside class="toc"><div class="toc">
+<ul>
+<li><a href="#context">Context</a></li>
+<li><a href="#decision">Decision</a></li>
+<li><a href="#alternatives-considered">Alternatives considered</a></li>
+<li><a href="#consequences">Consequences</a></li>
+</ul>
+</div>
+</aside>
+</div>
+<script type="module">
+  if (document.querySelector("pre.mermaid")) {
+    try {
+      const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs");
+      const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "neutral", securityLevel: "strict" });
+      await mermaid.run({ querySelector: "pre.mermaid" });
+    } catch (e) {
+      document.body.classList.add("mermaid-offline");
+    }
+  }
+</script>
+</body>
+</html>

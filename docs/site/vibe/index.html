@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vibe coding playbook · LLM-Chaos docs</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/pygments.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html">LLM-Chaos<span>docs</span></a>
+  <span class="src">source: <code>docs/vibe/README.md</code> · generated, do not edit</span>
+</header>
+<div class="layout">
+  <nav class="sidebar"><div class="nav-section"><div class="nav-title">Project docs</div><ul>
+<li><a href="../index.html">LLM-Chaos documentation</a></li>
+<li><a href="../00-project-charter.html">00 · Project charter</a></li>
+<li><a href="../01-background-related-work.html">01 · Background &amp; related work</a></li>
+<li><a href="../02-requirements.html">02 · Requirements</a></li>
+<li><a href="../03-architecture.html">03 · Architecture</a></li>
+<li><a href="../04-fault-catalog.html">04 · Fault catalog</a></li>
+<li><a href="../05-canary-detection.html">05 · Canary &amp; silent-failure detection</a></li>
+<li><a href="../06-experiment-spec.html">06 · Experiment spec (llmchaos.dev/v1alpha1)</a></li>
+<li><a href="../07-evaluation-plan.html">07 · Evaluation plan</a></li>
+<li><a href="../08-roadmap.html">08 · Roadmap</a></li>
+<li><a href="../09-backlog.html">09 · Backlog (task cards)</a></li>
+<li><a href="../10-dev-environment.html">10 · Development environment</a></li>
+<li><a href="../11-demo-script.html">11 · Demo script</a></li>
+<li><a href="../12-risks.html">12 · Risks &amp; open decisions</a></li>
+<li><a href="../13-glossary.html">13 · Glossary</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Architecture decisions</div><ul>
+<li><a href="../adr/index.html">Architecture Decision Records</a></li>
+<li><a href="../adr/0001-python-monorepo-uv.html">ADR-0001: Python monorepo managed with uv</a></li>
+<li><a href="../adr/0002-vllm-first-pinned.html">ADR-0002: vLLM first, one pinned version</a></li>
+<li><a href="../adr/0003-fault-control-protocol-http.html">ADR-0003: One HTTP/JSON Fault Control Protocol for all injectors</a></li>
+<li><a href="../adr/0004-grafana-and-report-no-custom-ui.html">ADR-0004: Grafana + HTML report instead of a custom web UI</a></li>
+<li><a href="../adr/0005-markdown-source-of-truth.html">ADR-0005: Markdown is the docs source of truth; HTML is generated</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Spikes</div><ul>
+<li><a href="../spikes/index.html">Spikes</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Vibe coding</div><ul>
+<li><a class="active" href="index.html">Vibe coding playbook</a></li>
+<li><a href="prompt-library.html">Prompt library</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Capstone</div><ul>
+<li><a href="../capstone/report-mapping.html">Capstone report mapping</a></li>
+</ul></div></nav>
+  <main class="content">
+    <article><h1 id="vibe-coding-playbook">Vibe coding playbook<a class="headerlink" href="#vibe-coding-playbook" title="Permanent link">#</a></h1>
+<p>How this team builds LLM-Chaos with AI coding agents <strong>without losing control</strong> of architecture, safety or quality. The rules for agents live in <a href="../../../AGENTS.md"><code>AGENTS.md</code></a>. This page is for the humans who drive them.</p>
+<h2 id="principles">Principles<a class="headerlink" href="#principles" title="Permanent link">#</a></h2>
+<ol>
+<li><strong>Specs before prompts.</strong> The agent works from written contracts: the architecture, the module READMEs and the task cards. If the spec is unclear, fix the spec first. Do not "prompt around" it.</li>
+<li><strong>Small cards, fresh sessions.</strong> One card per session and per branch. Long sessions drift and forget the rules.</li>
+<li><strong>Plan, then code.</strong> Ask for a plan first and approve it. Cards tagged <code>[design]</code> need R1's approval.</li>
+<li><strong>Tests are the guardrail.</strong> The agent writes tests alongside the code. You run them. Nothing merges unexecuted.</li>
+<li><strong>Humans own the risky parts.</strong> Privileged commands, GPU runs, fault injection on shared boxes, merges.</li>
+<li><strong>The docs move with the code.</strong> A contract change and its doc change go in the same PR.</li>
+</ol>
+<h2 id="which-tool-reads-what">Which tool reads what<a class="headerlink" href="#which-tool-reads-what" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Instruction files it loads</th>
+<th>Extras</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Claude Code</td>
+<td><code>CLAUDE.md</code> (imports <code>AGENTS.md</code>)</td>
+<td>slash commands in <code>.claude/commands/</code></td>
+</tr>
+<tr>
+<td>Cursor</td>
+<td><code>.cursor/rules/*.mdc</code> (always-on project rule + glob-scoped rules); also reads <code>AGENTS.md</code></td>
+<td><code>@file</code> mentions for context packs</td>
+</tr>
+<tr>
+<td>GitHub Copilot</td>
+<td><code>.github/copilot-instructions.md</code></td>
+<td>use agent mode for multi-file cards</td>
+</tr>
+<tr>
+<td>Codex / Gemini CLI / others</td>
+<td><code>AGENTS.md</code></td>
+<td>n/a</td>
+</tr>
+</tbody>
+</table>
+<p><code>AGENTS.md</code> is canonical. The other files are thin adapters. <strong>When you change a rule, change <code>AGENTS.md</code> first</strong>, then the adapters if they repeat it.</p>
+<h2 id="the-loop-per-card">The loop (per card)<a class="headerlink" href="#the-loop-per-card" title="Permanent link">#</a></h2>
+<div class="mermaid-wrap"><pre class="mermaid">flowchart TB
+  A[&quot;Pick card LC-xxx&lt;br/&gt;branch feat/LC-xxx-…&quot;] --&gt; B[&quot;Fresh agent session&lt;br/&gt;+ context pack&quot;]
+  B --&gt; C[&quot;Agent restates goal&lt;br/&gt;+ proposes plan&quot;]
+  C --&gt; D{&quot;Plan OK?&lt;br/&gt;[design] → R1&quot;}
+  D -- no --&gt; C
+  D -- yes --&gt; E[&quot;Implement one slice&lt;br/&gt;+ tests&quot;]
+  E --&gt; F[&quot;make lint test&lt;br/&gt;(you run or watch)&quot;]
+  F -- red --&gt; E
+  F -- green --&gt; G{&quot;Card done?&quot;}
+  G -- no --&gt; E
+  G -- yes --&gt; H[&quot;Self-review vs DoD&lt;br/&gt;(P-07)&quot;]
+  H --&gt; I[&quot;Docs sync + make docs&quot;]
+  I --&gt; J[&quot;PR + human review&lt;br/&gt;+ AI-assistance note&quot;]</pre></div>
+
+<ol>
+<li><strong>Pick</strong> a card from <a href="../09-backlog.html">09-backlog.md</a> whose dependencies are done. Create the branch.</li>
+<li><strong>Open a fresh session.</strong> In Claude Code, run <code>/implement-task LC-xxx</code>. Elsewhere, paste prompt <strong>P-01</strong> from the <a href="prompt-library.html">prompt library</a> with the context pack below.</li>
+<li><strong>Review the plan.</strong> Check it against the card's acceptance criteria and the layering rules. Push back on anything that is not on the card.</li>
+<li><strong>Implement in slices.</strong> For example: models and tests → core logic and tests → integration. After each slice: <code>make lint test</code>.</li>
+<li><strong>Self-review.</strong> Run P-07 (or <code>/check-dod</code>). Read the diff yourself, then fix what you find.</li>
+<li><strong>Sync the docs.</strong> Run P-09 (or <code>/sync-docs</code>), then <code>make docs</code>.</li>
+<li><strong>Open the PR</strong> with the template. Paste the agent's final summary under "AI assistance". Another human reviews it.</li>
+</ol>
+<h2 id="context-packs">Context packs<a class="headerlink" href="#context-packs" title="Permanent link">#</a></h2>
+<p>Give the agent exactly these files (with <code>@</code> mentions in Cursor and Claude Code), plus the card. More is not better.</p>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Context pack</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Core (spec, orchestrator, CLI)</td>
+<td><code>AGENTS.md</code>, <code>docs/03-architecture.md</code>, <code>docs/06-experiment-spec.md</code>, <code>src/llm_chaos/{spec,orchestrator,cli}/README.md</code>, <code>experiments/*.yaml</code></td>
+</tr>
+<tr>
+<td>Faults (any layer)</td>
+<td><code>AGENTS.md</code>, <code>docs/04-fault-catalog.md</code>, <code>src/llm_chaos/faults/README.md</code>, the layer README, <code>src/llm_chaos/control/README.md</code>, <code>src/llm_chaos/safety/README.md</code></td>
+</tr>
+<tr>
+<td>Engine plugin</td>
+<td>the faults pack + <code>src/llm_chaos/integrations/vllm/README.md</code>, <code>docs/spikes/LC-005-*.md</code>, <code>docs/adr/0006-*.md</code> (after the spike), and the <strong>vLLM source at the pinned version</strong></td>
+</tr>
+<tr>
+<td>Canary</td>
+<td><code>AGENTS.md</code>, <code>docs/05-canary-detection.md</code>, <code>src/llm_chaos/canary/README.md</code>, <code>canary-sets/README.md</code>, <code>docs/spikes/LC-006-*.md</code></td>
+</tr>
+<tr>
+<td>Platform</td>
+<td><code>AGENTS.md</code>, <code>docs/03-architecture.md</code> (deployment views, ports, metrics), <code>deploy/README.md</code>, <code>src/llm_chaos/{proxy,node_agent,k8s,observability}/README.md</code></td>
+</tr>
+<tr>
+<td>Evaluation</td>
+<td><code>AGENTS.md</code>, <code>docs/07-evaluation-plan.md</code>, <code>benchmarks/README.md</code>, <code>src/llm_chaos/report/README.md</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="guardrails-that-matter-for-this-project">Guardrails that matter for this project<a class="headerlink" href="#guardrails-that-matter-for-this-project" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Risk</th>
+<th>Guardrail</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The agent invents vLLM internals ("<code>model_runner.kv_cache</code>" that does not exist)</td>
+<td>Engine work starts only after spike LC-005. Require citations (file and version) for every internal, and reject PRs without them.</td>
+</tr>
+<tr>
+<td>The agent runs a destructive command</td>
+<td>AGENTS.md §9. In Claude Code, keep permission prompts on for Bash on the GPU box and never auto-approve <code>nvidia-smi -pl/-lgc</code>, <code>tc</code>, <code>kill</code> or <code>kubectl delete</code>.</td>
+</tr>
+<tr>
+<td>The agent breaks layering (control plane imports torch)</td>
+<td>The import-linter CI check from LC-001, plus review.</td>
+</tr>
+<tr>
+<td>The agent "fixes" tests by weakening them</td>
+<td>Review the test diffs first. AGENTS.md forbids it.</td>
+</tr>
+<tr>
+<td>The agent drifts from the contracts</td>
+<td>Contract docs are in the context pack, and the PR checklist asks "contract changed → doc updated?".</td>
+</tr>
+<tr>
+<td>Fake progress (code that never ran)</td>
+<td>DoD requires a demonstration: test output or command output pasted in the PR.</td>
+</tr>
+<tr>
+<td>Secrets leak into prompts or commits</td>
+<td><code>.env</code> is git-ignored. Never paste tokens into chats. Use placeholders.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="anti-patterns">Anti-patterns<a class="headerlink" href="#anti-patterns" title="Permanent link">#</a></h2>
+<ul>
+<li>"Build the whole canary system." It is too big: split it into cards.</li>
+<li>Accepting a 1,000-line diff you have not read.</li>
+<li>Letting the agent edit <code>docs/site/</code> or regenerate the docs by hand-writing HTML.</li>
+<li>Continuing a session across cards ("while you're at it…").</li>
+<li>Asking the agent to "make CI green" without reading why it is red.</li>
+</ul>
+<h2 id="session-note-paste-into-the-pr">Session note (paste into the PR)<a class="headerlink" href="#session-note-paste-into-the-pr" title="Permanent link">#</a></h2>
+<div class="highlight"><pre><span></span><code><span class="gu">### AI assistance</span>
+<span class="k">-</span><span class="w"> </span>Tool / model: &lt;e.g. Claude Code, Cursor + model&gt;
+<span class="k">-</span><span class="w"> </span>Card: LC-xxx · Sessions: &lt;n&gt;
+<span class="k">-</span><span class="w"> </span>What the agent did: &lt;summary from the agent&gt;
+<span class="k">-</span><span class="w"> </span>What I changed or rejected: &lt;human edits, rejected suggestions and why&gt;
+<span class="k">-</span><span class="w"> </span>How it was verified: &lt;tests, commands, GPU runs, by whom&gt;
+</code></pre></div>
+
+<h2 id="weekly-practice">Weekly practice<a class="headerlink" href="#weekly-practice" title="Permanent link">#</a></h2>
+<ul>
+<li><strong>Knowledge share</strong> (30 min/week): one person demos what they learned from the agent (a vLLM internal, a testing trick) and adds it to the docs.</li>
+<li><strong>Rules retro</strong>: when an agent makes the same mistake twice, add a rule to <code>AGENTS.md</code> (and to the adapter if needed) in a small PR.</li>
+</ul></article>
+    <footer class="pager"><a class="prev" href="../spikes/index.html">← Spikes</a><a class="next" href="prompt-library.html">Prompt library →</a></footer>
+  </main>
+  <aside class="toc"><div class="toc">
+<ul>
+<li><a href="#principles">Principles</a></li>
+<li><a href="#which-tool-reads-what">Which tool reads what</a></li>
+<li><a href="#the-loop-per-card">The loop (per card)</a></li>
+<li><a href="#context-packs">Context packs</a></li>
+<li><a href="#guardrails-that-matter-for-this-project">Guardrails that matter for this project</a></li>
+<li><a href="#anti-patterns">Anti-patterns</a></li>
+<li><a href="#session-note-paste-into-the-pr">Session note (paste into the PR)</a></li>
+<li><a href="#weekly-practice">Weekly practice</a></li>
+</ul>
+</div>
+</aside>
+</div>
+<script type="module">
+  if (document.querySelector("pre.mermaid")) {
+    try {
+      const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs");
+      const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "neutral", securityLevel: "strict" });
+      await mermaid.run({ querySelector: "pre.mermaid" });
+    } catch (e) {
+      document.body.classList.add("mermaid-offline");
+    }
+  }
+</script>
+</body>
+</html>

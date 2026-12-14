@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>08 · Roadmap · LLM-Chaos docs</title>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/pygments.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html">LLM-Chaos<span>docs</span></a>
+  <span class="src">source: <code>docs/08-roadmap.md</code> · generated, do not edit</span>
+</header>
+<div class="layout">
+  <nav class="sidebar"><div class="nav-section"><div class="nav-title">Project docs</div><ul>
+<li><a href="index.html">LLM-Chaos documentation</a></li>
+<li><a href="00-project-charter.html">00 · Project charter</a></li>
+<li><a href="01-background-related-work.html">01 · Background &amp; related work</a></li>
+<li><a href="02-requirements.html">02 · Requirements</a></li>
+<li><a href="03-architecture.html">03 · Architecture</a></li>
+<li><a href="04-fault-catalog.html">04 · Fault catalog</a></li>
+<li><a href="05-canary-detection.html">05 · Canary &amp; silent-failure detection</a></li>
+<li><a href="06-experiment-spec.html">06 · Experiment spec (llmchaos.dev/v1alpha1)</a></li>
+<li><a href="07-evaluation-plan.html">07 · Evaluation plan</a></li>
+<li><a class="active" href="08-roadmap.html">08 · Roadmap</a></li>
+<li><a href="09-backlog.html">09 · Backlog (task cards)</a></li>
+<li><a href="10-dev-environment.html">10 · Development environment</a></li>
+<li><a href="11-demo-script.html">11 · Demo script</a></li>
+<li><a href="12-risks.html">12 · Risks &amp; open decisions</a></li>
+<li><a href="13-glossary.html">13 · Glossary</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Architecture decisions</div><ul>
+<li><a href="adr/index.html">Architecture Decision Records</a></li>
+<li><a href="adr/0001-python-monorepo-uv.html">ADR-0001: Python monorepo managed with uv</a></li>
+<li><a href="adr/0002-vllm-first-pinned.html">ADR-0002: vLLM first, one pinned version</a></li>
+<li><a href="adr/0003-fault-control-protocol-http.html">ADR-0003: One HTTP/JSON Fault Control Protocol for all injectors</a></li>
+<li><a href="adr/0004-grafana-and-report-no-custom-ui.html">ADR-0004: Grafana + HTML report instead of a custom web UI</a></li>
+<li><a href="adr/0005-markdown-source-of-truth.html">ADR-0005: Markdown is the docs source of truth; HTML is generated</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Spikes</div><ul>
+<li><a href="spikes/index.html">Spikes</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Vibe coding</div><ul>
+<li><a href="vibe/index.html">Vibe coding playbook</a></li>
+<li><a href="vibe/prompt-library.html">Prompt library</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Capstone</div><ul>
+<li><a href="capstone/report-mapping.html">Capstone report mapping</a></li>
+</ul></div></nav>
+  <main class="content">
+    <article><h1 id="08-roadmap">08 · Roadmap<a class="headerlink" href="#08-roadmap" title="Permanent link">#</a></h1>
+<p>Fourteen weeks, five milestones, two-week sprints. <strong>Week 1 is assumed to be 2027-01-04.</strong> Shift the dates to the real FPT semester, and insert the <strong>Tết break</strong> (Lunar New Year 2027 falls on 2027-02-06) by pushing M2 and later back by its length.</p>
+<h2 id="milestones">Milestones<a class="headerlink" href="#milestones" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Milestone</th>
+<th>Weeks</th>
+<th>Goal</th>
+<th>Exit demo</th>
+<th>Cards</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>M0 Foundations</strong></td>
+<td>W1–W2</td>
+<td>Tooling, lab stack, risk-killing spikes</td>
+<td>vLLM + Grafana running; spike notes answered; ADR-0002/0006 drafted</td>
+<td>LC-001..007</td>
+</tr>
+<tr>
+<td><strong>M1 Core + loud faults + canary v1</strong></td>
+<td>W3–W5</td>
+<td>Spec, FCP, safety, orchestrator, proxy, node agent, golden and fingerprint probes</td>
+<td><code>llmchaos run 00-smoke-latency.yaml</code> and <code>40-process-kill.yaml</code> end to end, with a report</td>
+<td>LC-010..023</td>
+</tr>
+<tr>
+<td><strong>M2 Silent faults</strong></td>
+<td>W6–W8</td>
+<td>Engine plugin; weight, KV and prefix faults; prefix-differential probe; detectors</td>
+<td><strong>Mid-term demo:</strong> prefix-cache poisoning, dashboard green, canary red, auto-recovery</td>
+<td>LC-030..038</td>
+</tr>
+<tr>
+<td><strong>M3 Platform &amp; distributed</strong></td>
+<td>W9–W11</td>
+<td>k3s, network and pod faults, TP=2 comm faults, throttle, orchestrator v2, report, hardening</td>
+<td>experiments running on k3s; TP=2 straggler; full HTML report</td>
+<td>LC-040..047</td>
+</tr>
+<tr>
+<td><strong>M4 Evaluation &amp; release</strong></td>
+<td>W12–W14</td>
+<td>Campaigns, analysis, packaging, docs, final demo</td>
+<td>evaluation figures; release candidate; final defence rehearsal</td>
+<td>LC-050..055</td>
+</tr>
+</tbody>
+</table>
+<div class="mermaid-wrap"><pre class="mermaid">gantt
+  title LLM-Chaos plan (W1 = 2027-01-04, shift to the real semester)
+  dateFormat YYYY-MM-DD
+  axisFormat %d/%m
+  section M0 Foundations
+  Tooling + docs pipeline        :m0a, 2027-01-04, 7d
+  Lab stack + vLLM baseline      :m0b, 2027-01-04, 14d
+  Spikes (vLLM, nondeterminism, GPU) :m0c, 2027-01-06, 12d
+  section M1 Core + canary v1
+  Spec, registry, FCP, safety    :m1a, 2027-01-18, 10d
+  Orchestrator + CLI             :m1b, after m1a, 9d
+  Proxy + node agent + loadgen   :m1c, 2027-01-18, 17d
+  Canary v1 (golden, fingerprint):m1d, 2027-01-18, 19d
+  M1 demo                        :milestone, 2027-02-05, 0d
+  section M2 Silent faults
+  Engine plugin skeleton         :m2a, 2027-02-08, 7d
+  Weight / KV / prefix faults    :m2b, after m2a, 12d
+  Prefix-diff probe + detectors  :m2c, 2027-02-08, 17d
+  Mid-term demo                  :milestone, 2027-02-26, 0d
+  section M3 Platform
+  k3s + network/pod faults       :m3a, 2027-03-01, 14d
+  TP=2 comm faults + throttle    :m3b, 2027-03-01, 14d
+  Orchestrator v2 + report + hardening :m3c, 2027-03-01, 19d
+  section M4 Evaluation &amp; release
+  Campaign runner                :m4a, 2027-03-22, 5d
+  Run campaigns + analysis       :m4b, after m4a, 12d
+  Packaging + docs + reports     :m4c, 2027-03-29, 12d
+  Final demo rehearsal           :milestone, 2027-04-09, 0d</pre></div>
+
+<h2 id="sprint-cadence">Sprint cadence<a class="headerlink" href="#sprint-cadence" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Sprint</th>
+<th>Weeks</th>
+<th>Focus</th>
+<th>Review checkpoint</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S1</td>
+<td>W1–2</td>
+<td>M0</td>
+<td>supervisor: scope + architecture sign-off</td>
+</tr>
+<tr>
+<td>S2</td>
+<td>W3–4</td>
+<td>M1 core</td>
+<td>internal demo: spec → inject → recover with a dummy fault</td>
+</tr>
+<tr>
+<td>S3</td>
+<td>W5–6</td>
+<td>M1 finish, M2 start</td>
+<td>M1 demo</td>
+</tr>
+<tr>
+<td>S4</td>
+<td>W7–8</td>
+<td>M2</td>
+<td><strong>mid-term review</strong></td>
+</tr>
+<tr>
+<td>S5</td>
+<td>W9–10</td>
+<td>M3</td>
+<td>k3s + TP=2 demo</td>
+</tr>
+<tr>
+<td>S6</td>
+<td>W11–12</td>
+<td>M3 finish, M4 start</td>
+<td>feature freeze (end of W12)</td>
+</tr>
+<tr>
+<td>S7</td>
+<td>W13–14</td>
+<td>M4</td>
+<td>code freeze (mid W14), final rehearsal</td>
+</tr>
+</tbody>
+</table>
+<p>Ceremonies (light Scrum, run by R5):</p>
+<ul>
+<li><strong>Planning</strong> (Monday, 45 min): pull cards from the backlog and assign owners.</li>
+<li><strong>Async daily</strong> in the team chat: yesterday, today, blockers, card IDs.</li>
+<li><strong>Review + retro</strong> (end of sprint, 60 min): demo from <code>main</code>, update the risk register.</li>
+<li><strong>Supervisor sync</strong> every 2 weeks: show the demo, decisions, risks.</li>
+</ul>
+<h2 id="critical-path-and-parallel-tracks">Critical path and parallel tracks<a class="headerlink" href="#critical-path-and-parallel-tracks" title="Permanent link">#</a></h2>
+<div class="mermaid-wrap"><pre class="mermaid">flowchart LR
+  A[&quot;LC-003 vLLM baseline&quot;] --&gt; B[&quot;LC-005 spike: internals&quot;] --&gt; C[&quot;LC-030 engine plugin&quot;] --&gt; D[&quot;LC-031..033 model faults&quot;] --&gt; E[&quot;LC-038 mid-term demo&quot;] --&gt; F[&quot;LC-051 campaigns&quot;]
+  G[&quot;LC-010..013 spec, faults, FCP, safety&quot;] --&gt; H[&quot;LC-014 orchestrator&quot;] --&gt; E
+  I[&quot;LC-006 nondeterminism spike&quot;] --&gt; J[&quot;LC-018..020 canary v1&quot;] --&gt; K[&quot;LC-034 prefix-diff&quot;] --&gt; E</pre></div>
+
+<p>The <strong>engine track</strong> (R2) is the critical path. If LC-005 slips past W3, cut F-MDL-02 (KV flips) before F-MDL-03 (prefix-cache corruption), because the demo depends on F-MDL-03.</p>
+<h2 id="scope-cut-order-if-late">Scope cut order (if late)<a class="headerlink" href="#scope-cut-order-if-late" title="Permanent link">#</a></h2>
+<ol>
+<li>Could items: F-MDL-04, F-COM-03, RQ4.</li>
+<li><code>gpu.throttle</code> (LC-043), <code>cross_replica</code> (LC-046).</li>
+<li>k3s deployment (LC-040/041): stay on compose and use process kill instead of pod kill.</li>
+<li>TP=2 (LC-042).</li>
+<li><strong>Never cut:</strong> the safety layer, the prefix-cache fault, the prefix-differential probe, the evaluation of RQ1–RQ3, the docs.</li>
+</ol></article>
+    <footer class="pager"><a class="prev" href="07-evaluation-plan.html">← 07 · Evaluation plan</a><a class="next" href="09-backlog.html">09 · Backlog (task cards) →</a></footer>
+  </main>
+  <aside class="toc"><div class="toc">
+<ul>
+<li><a href="#milestones">Milestones</a></li>
+<li><a href="#sprint-cadence">Sprint cadence</a></li>
+<li><a href="#critical-path-and-parallel-tracks">Critical path and parallel tracks</a></li>
+<li><a href="#scope-cut-order-if-late">Scope cut order (if late)</a></li>
+</ul>
+</div>
+</aside>
+</div>
+<script type="module">
+  if (document.querySelector("pre.mermaid")) {
+    try {
+      const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs");
+      const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "neutral", securityLevel: "strict" });
+      await mermaid.run({ querySelector: "pre.mermaid" });
+    } catch (e) {
+      document.body.classList.add("mermaid-offline");
+    }
+  }
+</script>
+</body>
+</html>

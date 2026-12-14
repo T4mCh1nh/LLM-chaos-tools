@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>07 · Evaluation plan · LLM-Chaos docs</title>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/pygments.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html">LLM-Chaos<span>docs</span></a>
+  <span class="src">source: <code>docs/07-evaluation-plan.md</code> · generated, do not edit</span>
+</header>
+<div class="layout">
+  <nav class="sidebar"><div class="nav-section"><div class="nav-title">Project docs</div><ul>
+<li><a href="index.html">LLM-Chaos documentation</a></li>
+<li><a href="00-project-charter.html">00 · Project charter</a></li>
+<li><a href="01-background-related-work.html">01 · Background &amp; related work</a></li>
+<li><a href="02-requirements.html">02 · Requirements</a></li>
+<li><a href="03-architecture.html">03 · Architecture</a></li>
+<li><a href="04-fault-catalog.html">04 · Fault catalog</a></li>
+<li><a href="05-canary-detection.html">05 · Canary &amp; silent-failure detection</a></li>
+<li><a href="06-experiment-spec.html">06 · Experiment spec (llmchaos.dev/v1alpha1)</a></li>
+<li><a class="active" href="07-evaluation-plan.html">07 · Evaluation plan</a></li>
+<li><a href="08-roadmap.html">08 · Roadmap</a></li>
+<li><a href="09-backlog.html">09 · Backlog (task cards)</a></li>
+<li><a href="10-dev-environment.html">10 · Development environment</a></li>
+<li><a href="11-demo-script.html">11 · Demo script</a></li>
+<li><a href="12-risks.html">12 · Risks &amp; open decisions</a></li>
+<li><a href="13-glossary.html">13 · Glossary</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Architecture decisions</div><ul>
+<li><a href="adr/index.html">Architecture Decision Records</a></li>
+<li><a href="adr/0001-python-monorepo-uv.html">ADR-0001: Python monorepo managed with uv</a></li>
+<li><a href="adr/0002-vllm-first-pinned.html">ADR-0002: vLLM first, one pinned version</a></li>
+<li><a href="adr/0003-fault-control-protocol-http.html">ADR-0003: One HTTP/JSON Fault Control Protocol for all injectors</a></li>
+<li><a href="adr/0004-grafana-and-report-no-custom-ui.html">ADR-0004: Grafana + HTML report instead of a custom web UI</a></li>
+<li><a href="adr/0005-markdown-source-of-truth.html">ADR-0005: Markdown is the docs source of truth; HTML is generated</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Spikes</div><ul>
+<li><a href="spikes/index.html">Spikes</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Vibe coding</div><ul>
+<li><a href="vibe/index.html">Vibe coding playbook</a></li>
+<li><a href="vibe/prompt-library.html">Prompt library</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Capstone</div><ul>
+<li><a href="capstone/report-mapping.html">Capstone report mapping</a></li>
+</ul></div></nav>
+  <main class="content">
+    <article><h1 id="07-evaluation-plan">07 · Evaluation plan<a class="headerlink" href="#07-evaluation-plan" title="Permanent link">#</a></h1>
+<p>The evaluation turns the tool into a research contribution: measured evidence about how LLM serving fails and how well content-level canaries catch it.</p>
+<h2 id="research-questions">Research questions<a class="headerlink" href="#research-questions" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Question</th>
+<th>Main output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>RQ1</strong></td>
+<td><em>Manifestation</em>: which faults are loud and which are silent? How does user-visible harm depend on fault type and severity?</td>
+<td>fault × severity → symptom matrix</td>
+</tr>
+<tr>
+<td><strong>RQ2</strong></td>
+<td><em>Detection</em>: how well do canary probes (C-01..C-05, alone and combined) detect silent faults, compared with classic monitoring?</td>
+<td>recall, time-to-detect, false-alert rate</td>
+</tr>
+<tr>
+<td><strong>RQ3</strong></td>
+<td><em>Cost</em>: what throughput and latency overhead does probing add, and what is the detection-vs-cost trade-off?</td>
+<td>overhead curve, Pareto front</td>
+</tr>
+<tr>
+<td>RQ4 (Could)</td>
+<td><em>Sensitivity</em>: which bit positions, layers and tensors (K, V, weights) cause the most harm?</td>
+<td>sensitivity heatmap</td>
+</tr>
+</tbody>
+</table>
+<h2 id="setup">Setup<a class="headerlink" href="#setup" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Value (fill in at LC-051)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GPU / driver / CUDA</td>
+<td>e.g. 1× RTX 4090 24 GB / 5xx / 12.x</td>
+</tr>
+<tr>
+<td>vLLM version</td>
+<td>pinned (ADR-0002)</td>
+</tr>
+<tr>
+<td>Models</td>
+<td>Qwen2.5-1.5B-Instruct (main), Qwen2.5-7B-Instruct (TP=2 and generalisation check)</td>
+</tr>
+<tr>
+<td>dtype / KV dtype</td>
+<td>bf16 / auto</td>
+</tr>
+<tr>
+<td>Load</td>
+<td>Poisson, rps ∈ {2, 6, 12}, <code>chat-mix-small</code> dataset, shared system prompt for prefix experiments</td>
+</tr>
+<tr>
+<td>Canary default</td>
+<td>golden every 5 s, fingerprint every 10 s, prefix-diff every 5 s</td>
+</tr>
+</tbody>
+</table>
+<p>Everything goes in <code>benchmarks/results/summary/&lt;campaign&gt;/env.json</code>.</p>
+<h2 id="measuring-harm-ground-truth">Measuring harm (ground truth)<a class="headerlink" href="#measuring-harm-ground-truth" title="Permanent link">#</a></h2>
+<p>A fault is <em>harmful</em> only if users would receive worse answers. Two complementary measures:</p>
+<ol>
+<li><strong>Output divergence</strong> (all load requests): with <code>captureReference: true</code>, compare each output during the fault with the fault-free reference for the same prompt. Normalise whitespace, then compute an exact-match flag and a token-level edit distance. <strong>Subtract the fault-free divergence</strong> measured in the same setup, because nondeterminism is not zero (spike LC-006).</li>
+<li><strong>Task accuracy</strong> (held-out set): 200 verifiable questions (arithmetic word problems, e.g. a sample of GSM8K, which is MIT-licensed, plus team-written factual and JSON tasks) that are <strong>disjoint from the canary sets</strong>. They are asked during the fault window, and harm is the accuracy drop in percentage points against the fault-free run.</li>
+</ol>
+<p><strong>Severity classes:</strong> S0 <em>no effect</em> (within noise) · S1 <em>degraded</em> (divergence up, accuracy drop &lt; 5 pp) · S2 <em>harmful</em> (accuracy drop ≥ 5 pp) · S3 <em>catastrophic</em> (garbage, NaN, crashes).</p>
+<h2 id="verdict-per-run">Verdict per run<a class="headerlink" href="#verdict-per-run" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Verdict</th>
+<th>Condition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NO_EFFECT</code></td>
+<td>severity S0</td>
+</tr>
+<tr>
+<td><code>LOUD_DETECTED</code></td>
+<td>a classic baseline alert fired during the fault</td>
+</tr>
+<tr>
+<td><code>SILENT_DETECTED</code></td>
+<td>no classic alert, a canary detector fired, severity ≥ S1</td>
+</tr>
+<tr>
+<td><code>SILENT_MISSED</code></td>
+<td>no alert at all, severity ≥ S1</td>
+</tr>
+<tr>
+<td><code>FALSE_ALERT</code></td>
+<td>a canary alert with severity S0 (counted against FPR)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="baselines-what-classic-monitoring-means">Baselines (what "classic monitoring" means)<a class="headerlink" href="#baselines-what-classic-monitoring-means" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Baseline</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>B1</td>
+<td>Health check</td>
+<td><code>GET /health</code> fails 3× in a row</td>
+</tr>
+<tr>
+<td>B2</td>
+<td>Gateway SLO</td>
+<td>5xx rate &gt; 5 % over 1 m, or p99 e2e latency &gt; 2× steady-state p99</td>
+</tr>
+<tr>
+<td>B3</td>
+<td>Engine metrics</td>
+<td>queue length or KV usage outside the steady-state mean ± 4σ</td>
+</tr>
+<tr>
+<td>B4</td>
+<td>GPU telemetry</td>
+<td>DCGM XID errors, ECC counters, throttle reasons</td>
+</tr>
+</tbody>
+</table>
+<p>Simulated bit flips do not raise ECC or XID events, so B4 cannot detect them by construction. This is realistic for SDC, which by definition escapes hardware checks, and it is stated as a threat to validity.</p>
+<h2 id="campaign-matrix-v1">Campaign matrix (v1)<a class="headerlink" href="#campaign-matrix-v1" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Fault</th>
+<th>Varied factors</th>
+<th>Levels</th>
+<th>Seeds</th>
+<th>Runs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>F-MDL-01 weight bit-flip</td>
+<td>bit × elements × layer depth</td>
+<td>3 × 3 × 3</td>
+<td>5</td>
+<td>135</td>
+</tr>
+<tr>
+<td>F-MDL-02 KV bit-flip</td>
+<td>bit × blocks/event × targetRequests</td>
+<td>3 × 2 × 2</td>
+<td>5</td>
+<td>60</td>
+</tr>
+<tr>
+<td>F-MDL-03 prefix-cache corruption</td>
+<td>bit × blocks corrupted</td>
+<td>2 × 2</td>
+<td>5</td>
+<td>20</td>
+</tr>
+<tr>
+<td>F-API-04 request mutation</td>
+<td>mutation kind</td>
+<td>3</td>
+<td>5</td>
+<td>15</td>
+</tr>
+<tr>
+<td>Loud controls: F-API-01, F-INF-01, F-GPU-01, F-COM-01</td>
+<td>severity</td>
+<td>2 each</td>
+<td>5</td>
+<td>40</td>
+</tr>
+<tr>
+<td>Fault-free soak (FPR)</td>
+<td>load level</td>
+<td>3 × 2 h</td>
+<td>n/a</td>
+<td>3</td>
+</tr>
+</tbody>
+</table>
+<p>About 270 runs at roughly 6 min each comes to about 27 GPU-hours, plus 6 h of soak. Plan for <strong>2×</strong> that to cover re-runs.</p>
+<h2 id="metrics-and-statistics">Metrics and statistics<a class="headerlink" href="#metrics-and-statistics" title="Permanent link">#</a></h2>
+<ul>
+<li><strong>Detection recall</strong> per probe kind and combination: detected / (silent runs with severity ≥ S1), with a <strong>Wilson 95 % interval</strong>.</li>
+<li><strong>Time-to-detect (TTD):</strong> first alert minus injection time. Report the median, p90 and a CDF.</li>
+<li><strong>False-alert rate:</strong> alerts per hour in the fault-free soak, plus <code>FALSE_ALERT</code> verdicts. With zero events, report the rule-of-three upper bound.</li>
+<li><strong>Overhead:</strong> throughput (output tokens/s) and p50/p99 TTFT and TPOT with the canary off versus probe rates {0.1, 0.5, 1, 2} probes/s. Mean ± 95 % bootstrap CI over 5 repetitions.</li>
+<li><strong>RQ3 trade-off:</strong> recall and TTD versus overhead, with the Pareto-optimal configurations highlighted.</li>
+</ul>
+<h2 id="figures-and-tables-to-produce">Figures and tables to produce<a class="headerlink" href="#figures-and-tables-to-produce" title="Permanent link">#</a></h2>
+<ol>
+<li>Fault × severity symptom matrix (heatmap: harm, classic alert yes/no).</li>
+<li>Detection recall per probe kind, per fault (grouped bars with CIs).</li>
+<li>TTD CDF per probe kind.</li>
+<li>Overhead vs probe rate (two panels: throughput, p99 TTFT).</li>
+<li>Recall vs overhead Pareto plot.</li>
+<li>(RQ4) Harm heatmap: bit position × layer depth, separately for K, V and weights.</li>
+</ol>
+<p>Each figure is generated by one script in <code>benchmarks/analysis/</code> from <code>results/summary/</code>.</p>
+<h2 id="threats-to-validity">Threats to validity<a class="headerlink" href="#threats-to-validity" title="Permanent link">#</a></h2>
+<ul>
+<li><strong>Construct:</strong> simulated bit flips approximate real SDC and memory errors, but real faults may be correlated, intermittent or in compute units rather than memory.</li>
+<li><strong>Internal:</strong> inference nondeterminism can be mistaken for faults. We mitigate it with reference subtraction, high-margin probes and fault-free soaks.</li>
+<li><strong>External:</strong> one engine (vLLM, one version), small models (1.5B–7B) and consumer or datacentre GPUs of one generation. Results may not transfer to larger models, other engines or quantized weights.</li>
+<li><strong>Bias:</strong> the canary sets and the harm sets are built by the same team. We keep them disjoint and publish both.</li>
+</ul></article>
+    <footer class="pager"><a class="prev" href="06-experiment-spec.html">← 06 · Experiment spec (llmchaos.dev/v1alpha1)</a><a class="next" href="08-roadmap.html">08 · Roadmap →</a></footer>
+  </main>
+  <aside class="toc"><div class="toc">
+<ul>
+<li><a href="#research-questions">Research questions</a></li>
+<li><a href="#setup">Setup</a></li>
+<li><a href="#measuring-harm-ground-truth">Measuring harm (ground truth)</a></li>
+<li><a href="#verdict-per-run">Verdict per run</a></li>
+<li><a href="#baselines-what-classic-monitoring-means">Baselines (what "classic monitoring" means)</a></li>
+<li><a href="#campaign-matrix-v1">Campaign matrix (v1)</a></li>
+<li><a href="#metrics-and-statistics">Metrics and statistics</a></li>
+<li><a href="#figures-and-tables-to-produce">Figures and tables to produce</a></li>
+<li><a href="#threats-to-validity">Threats to validity</a></li>
+</ul>
+</div>
+</aside>
+</div>
+<script type="module">
+  if (document.querySelector("pre.mermaid")) {
+    try {
+      const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs");
+      const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "neutral", securityLevel: "strict" });
+      await mermaid.run({ querySelector: "pre.mermaid" });
+    } catch (e) {
+      document.body.classList.add("mermaid-offline");
+    }
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+---
+description: Python conventions for all source and test files
+globs: **/*.py
+alwaysApply: false
+---
+
+# Python conventions
+
+- Python ≥ 3.11. Type hints everywhere. `mypy --strict` must pass (relaxed only in `integrations/`).
+- Pydantic v2 models for every structured value that crosses a module or process boundary. Use `model_config = ConfigDict(extra="forbid")` for spec and params models, and camelCase aliases for YAML fields.
+- Async network code: `httpx.AsyncClient`, FastAPI. No blocking calls in `async def`. Use `asyncio.TaskGroup` for concurrency.
+- Heavy optional imports (`torch`, `vllm`, `kubernetes`) go inside functions, and only in the packages allowed by the layering table.
+- Errors: raise subclasses of `llm_chaos.errors.LLMChaosError`. Never swallow exceptions.
+- Logging: `logger = logging.getLogger(__name__)`. Structured `extra={}`. No `print` outside `cli/`.
+- Randomness: accept a `numpy.random.Generator` or a seed. Never use the global `random` or `np.random.*` functions.
+- Time: `datetime.timedelta` for durations. Inject clocks (a `Clock` protocol) where timing matters, so that tests can use a fake clock.
+- Google-style docstrings on public APIs. Comments explain *why*.
+- Keep files under about 400 lines and functions under about 50 lines. Prefer explicit code over clever code.

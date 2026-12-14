@@ -1,0 +1,22 @@
+# DRAFT alert rules: finalised in LC-035. The thresholds come from canary calibration, not guesses.
+groups:
+  - name: llmchaos-canary
+    rules:
+      - alert: LLMCanaryContentFailure
+        expr: max by (target) (llmchaos_canary_alert) == 1
+        for: 0s
+        labels: {severity: critical, kind: silent}
+        annotations:
+          summary: "Canary detected wrong model output on {{ $labels.target }}"
+          description: "A content detector fired while classic health may still look normal."
+
+  - name: llmchaos-classic
+    rules:
+      - alert: LLMGatewayErrorRate
+        expr: |
+          sum(rate(llmchaos_proxy_requests_total{code=~"5.."}[1m]))
+            / clamp_min(sum(rate(llmchaos_proxy_requests_total[1m])), 1e-9) > 0.05
+        for: 30s
+        labels: {severity: warning, kind: classic}
+        annotations:
+          summary: "Gateway 5xx rate above 5%"

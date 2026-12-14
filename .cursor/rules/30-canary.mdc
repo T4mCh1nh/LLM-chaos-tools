@@ -1,0 +1,17 @@
+---
+description: Rules for the canary subsystem and probe sets
+globs: src/llm_chaos/canary/**, canary-sets/**
+alwaysApply: false
+---
+
+# Canary
+
+Context: `docs/05-canary-detection.md`, `src/llm_chaos/canary/README.md`, `canary-sets/README.md`, `docs/spikes/LC-006-*.md`.
+
+- Verdicts are about **content** (exact, regex, numeric, JSON match, logprob distance). HTTP errors are `outcome=error`, never `fail`.
+- Nondeterminism is real. Use high-margin probes and calibrated tolerances, never naive equality on long outputs.
+- Every canary request sets the header `X-LLMChaos-Canary: 1`. `logprob_fingerprint` uses `max_tokens=1` + `prompt_logprobs` and a random `cache_salt` to force fresh compute. `prefix_differential` compares no-salt (cache hit) with random-salt (fresh) requests.
+- Probe sets carry a `*.meta.json` (model, engine version, dtype). Refuse to run on a mismatch.
+- Detectors (threshold, EWMA, CUSUM) are pure and unit-tested on synthetic series with known change points and a fake clock.
+- Metric names must match `docs/03-architecture.md` (section "Metrics").
+- Never hand-edit calibrated sets. Rebuild them with the builder. No copyrighted passages.

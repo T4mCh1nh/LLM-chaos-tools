@@ -1,0 +1,44 @@
+# Transient corruption of KV blocks of in-flight requests: do canaries ever see it? (RQ2)
+apiVersion: llmchaos.dev/v1alpha1
+kind: Experiment
+metadata:
+  name: kv-bitflip-silent
+  description: Every 10 s flip one bit in 4 random KV blocks of running requests (layers 8-9, K and V).
+  labels: {milestone: m2, layer: model}
+spec:
+  seed: 7
+  targets:
+    engine: {kind: vllm, baseUrl: "http://localhost:8000", model: "Qwen/Qwen2.5-1.5B-Instruct", control: ["http://localhost:9410"]}
+    proxy: {baseUrl: "http://localhost:8080", control: "http://localhost:9401"}
+    prometheus: {url: "http://localhost:9090"}
+  load: {pattern: poisson, rps: 6, dataset: "builtin:chat-mix-small", maxTokens: 256, captureReference: true}
+  canary:
+    mode: embedded
+    via: proxy
+    probeSets:
+      - {ref: canary-sets/golden-v0.example.jsonl, kind: golden_exact, interval: 2s}
+      - {ref: canary-sets/golden-v0.example.jsonl, kind: echo_checksum, interval: 5s}
+    detectors:
+      - {name: golden-pass, kind: ewma, signal: pass_ratio, params: {alpha: 0.2, below: 0.9}}
+  steadyState:
+    duration: 60s
+    hypotheses:
+      - {name: canary-healthy, canary: pass_ratio, op: ">=", value: 0.95}
+  faults:
+    - name: flip-kv
+      type: model.kv_bitflip
+      injector: engine
+      start: 30s
+      duration: 180s
+      ttl: 300s
+      params:
+        layers: [8, 9]
+        tensor: both              # k | v | both
+        blocks: {count: 4}        # random among blocks owned by running requests
+        elementsPerBlock: 1
+        bit: exponent_msb
+        targetRequests: any       # any | canary | non_canary  (to measure the sampling limit)
+        mode: periodic
+        interval: 10s
+  recovery: {verify: 60s}
+  report: {formats: [html, json]}

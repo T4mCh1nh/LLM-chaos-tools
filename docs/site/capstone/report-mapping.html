@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Capstone report mapping · LLM-Chaos docs</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/pygments.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html">LLM-Chaos<span>docs</span></a>
+  <span class="src">source: <code>docs/capstone/report-mapping.md</code> · generated, do not edit</span>
+</header>
+<div class="layout">
+  <nav class="sidebar"><div class="nav-section"><div class="nav-title">Project docs</div><ul>
+<li><a href="../index.html">LLM-Chaos documentation</a></li>
+<li><a href="../00-project-charter.html">00 · Project charter</a></li>
+<li><a href="../01-background-related-work.html">01 · Background &amp; related work</a></li>
+<li><a href="../02-requirements.html">02 · Requirements</a></li>
+<li><a href="../03-architecture.html">03 · Architecture</a></li>
+<li><a href="../04-fault-catalog.html">04 · Fault catalog</a></li>
+<li><a href="../05-canary-detection.html">05 · Canary &amp; silent-failure detection</a></li>
+<li><a href="../06-experiment-spec.html">06 · Experiment spec (llmchaos.dev/v1alpha1)</a></li>
+<li><a href="../07-evaluation-plan.html">07 · Evaluation plan</a></li>
+<li><a href="../08-roadmap.html">08 · Roadmap</a></li>
+<li><a href="../09-backlog.html">09 · Backlog (task cards)</a></li>
+<li><a href="../10-dev-environment.html">10 · Development environment</a></li>
+<li><a href="../11-demo-script.html">11 · Demo script</a></li>
+<li><a href="../12-risks.html">12 · Risks &amp; open decisions</a></li>
+<li><a href="../13-glossary.html">13 · Glossary</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Architecture decisions</div><ul>
+<li><a href="../adr/index.html">Architecture Decision Records</a></li>
+<li><a href="../adr/0001-python-monorepo-uv.html">ADR-0001: Python monorepo managed with uv</a></li>
+<li><a href="../adr/0002-vllm-first-pinned.html">ADR-0002: vLLM first, one pinned version</a></li>
+<li><a href="../adr/0003-fault-control-protocol-http.html">ADR-0003: One HTTP/JSON Fault Control Protocol for all injectors</a></li>
+<li><a href="../adr/0004-grafana-and-report-no-custom-ui.html">ADR-0004: Grafana + HTML report instead of a custom web UI</a></li>
+<li><a href="../adr/0005-markdown-source-of-truth.html">ADR-0005: Markdown is the docs source of truth; HTML is generated</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Spikes</div><ul>
+<li><a href="../spikes/index.html">Spikes</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Vibe coding</div><ul>
+<li><a href="../vibe/index.html">Vibe coding playbook</a></li>
+<li><a href="../vibe/prompt-library.html">Prompt library</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Capstone</div><ul>
+<li><a class="active" href="report-mapping.html">Capstone report mapping</a></li>
+</ul></div></nav>
+  <main class="content">
+    <article><h1 id="capstone-report-mapping">Capstone report mapping<a class="headerlink" href="#capstone-report-mapping" title="Permanent link">#</a></h1>
+<p>FPT University capstone projects usually deliver a series of reports. The list below follows the common structure. <strong>Check it against the template your department issues this semester</strong> and adjust the mapping. The point is that the reports are <em>assembled</em> from these living docs, not written from scratch at the end.</p>
+<table>
+<thead>
+<tr>
+<th>Report</th>
+<th>Typical content</th>
+<th>Source docs</th>
+<th>Owner</th>
+<th>Due (week)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Report 1: Introduction</td>
+<td>problem, related work, proposed solution, scope, team</td>
+<td><a href="../00-project-charter.html">00 charter</a>, <a href="../01-background-related-work.html">01 background</a></td>
+<td>R5 + R1</td>
+<td>W2</td>
+</tr>
+<tr>
+<td>Report 2: Project management plan</td>
+<td>WBS, schedule, roles, risks, process, tools</td>
+<td><a href="../08-roadmap.html">08 roadmap</a>, <a href="../09-backlog.html">09 backlog</a>, <a href="../12-risks.html">12 risks</a>, <a href="../vibe/index.html">vibe playbook</a></td>
+<td>R5</td>
+<td>W3</td>
+</tr>
+<tr>
+<td>Report 3: Software requirement specification</td>
+<td>actors, use cases, FR/NFR</td>
+<td><a href="../02-requirements.html">02 requirements</a>, <a href="../06-experiment-spec.html">06 spec</a></td>
+<td>R1</td>
+<td>W4</td>
+</tr>
+<tr>
+<td>Report 4: Software design description</td>
+<td>architecture, components, interfaces, data, decisions</td>
+<td><a href="../03-architecture.html">03 architecture</a>, <a href="../04-fault-catalog.html">04 faults</a>, <a href="../05-canary-detection.html">05 canary</a>, <a href="../adr/index.html">ADRs</a></td>
+<td>R1 + R2 + R3</td>
+<td>W7</td>
+</tr>
+<tr>
+<td>Report 5: Test documentation</td>
+<td>test plan, test cases, results</td>
+<td><code>tests/README.md</code>, CI reports, <a href="../07-evaluation-plan.html">07 evaluation</a> (for research results)</td>
+<td>R5</td>
+<td>W12</td>
+</tr>
+<tr>
+<td>Report 6: User guide / installation</td>
+<td>install, configure, run, troubleshoot</td>
+<td><a href="../10-dev-environment.html">10 dev environment</a>, <code>docs/user-guide.md</code> (LC-054)</td>
+<td>R4 + R5</td>
+<td>W13</td>
+</tr>
+<tr>
+<td>Report 7: Final report</td>
+<td>everything above + evaluation results + conclusions</td>
+<td>all + <code>benchmarks/results/</code></td>
+<td>all</td>
+<td>W14</td>
+</tr>
+</tbody>
+</table>
+<h2 id="tips">Tips<a class="headerlink" href="#tips" title="Permanent link">#</a></h2>
+<ul>
+<li>Diagrams: the Mermaid sources in these docs render in the HTML site. Export them as PNG or SVG for Word or LaTeX (mermaid.live, or the Mermaid CLI).</li>
+<li>Keep a single bibliography (<code>docs/references.bib</code>, LC-002) and cite from it in every report.</li>
+<li>Freeze a copy of the docs at each report deadline with a git tag (<code>report-1</code>, <code>report-2</code>, …) so reviewers can see what was submitted.</li>
+<li>Write the AI-assistance disclosure as FPT requires: which tools, for what, and how outputs were reviewed. The PR "AI assistance" sections are the raw evidence.</li>
+</ul></article>
+    <footer class="pager"><a class="prev" href="../vibe/prompt-library.html">← Prompt library</a></footer>
+  </main>
+  <aside class="toc"><div class="toc">
+<ul>
+<li><a href="#tips">Tips</a></li>
+</ul>
+</div>
+</aside>
+</div>
+<script type="module">
+  if (document.querySelector("pre.mermaid")) {
+    try {
+      const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs");
+      const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "neutral", securityLevel: "strict" });
+      await mermaid.run({ querySelector: "pre.mermaid" });
+    } catch (e) {
+      document.body.classList.add("mermaid-offline");
+    }
+  }
+</script>
+</body>
+</html>

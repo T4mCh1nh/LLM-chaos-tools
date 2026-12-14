@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Architecture Decision Records · LLM-Chaos docs</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/pygments.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html">LLM-Chaos<span>docs</span></a>
+  <span class="src">source: <code>docs/adr/README.md</code> · generated, do not edit</span>
+</header>
+<div class="layout">
+  <nav class="sidebar"><div class="nav-section"><div class="nav-title">Project docs</div><ul>
+<li><a href="../index.html">LLM-Chaos documentation</a></li>
+<li><a href="../00-project-charter.html">00 · Project charter</a></li>
+<li><a href="../01-background-related-work.html">01 · Background &amp; related work</a></li>
+<li><a href="../02-requirements.html">02 · Requirements</a></li>
+<li><a href="../03-architecture.html">03 · Architecture</a></li>
+<li><a href="../04-fault-catalog.html">04 · Fault catalog</a></li>
+<li><a href="../05-canary-detection.html">05 · Canary &amp; silent-failure detection</a></li>
+<li><a href="../06-experiment-spec.html">06 · Experiment spec (llmchaos.dev/v1alpha1)</a></li>
+<li><a href="../07-evaluation-plan.html">07 · Evaluation plan</a></li>
+<li><a href="../08-roadmap.html">08 · Roadmap</a></li>
+<li><a href="../09-backlog.html">09 · Backlog (task cards)</a></li>
+<li><a href="../10-dev-environment.html">10 · Development environment</a></li>
+<li><a href="../11-demo-script.html">11 · Demo script</a></li>
+<li><a href="../12-risks.html">12 · Risks &amp; open decisions</a></li>
+<li><a href="../13-glossary.html">13 · Glossary</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Architecture decisions</div><ul>
+<li><a class="active" href="index.html">Architecture Decision Records</a></li>
+<li><a href="0001-python-monorepo-uv.html">ADR-0001: Python monorepo managed with uv</a></li>
+<li><a href="0002-vllm-first-pinned.html">ADR-0002: vLLM first, one pinned version</a></li>
+<li><a href="0003-fault-control-protocol-http.html">ADR-0003: One HTTP/JSON Fault Control Protocol for all injectors</a></li>
+<li><a href="0004-grafana-and-report-no-custom-ui.html">ADR-0004: Grafana + HTML report instead of a custom web UI</a></li>
+<li><a href="0005-markdown-source-of-truth.html">ADR-0005: Markdown is the docs source of truth; HTML is generated</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Spikes</div><ul>
+<li><a href="../spikes/index.html">Spikes</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Vibe coding</div><ul>
+<li><a href="../vibe/index.html">Vibe coding playbook</a></li>
+<li><a href="../vibe/prompt-library.html">Prompt library</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Capstone</div><ul>
+<li><a href="../capstone/report-mapping.html">Capstone report mapping</a></li>
+</ul></div></nav>
+  <main class="content">
+    <article><h1 id="architecture-decision-records">Architecture Decision Records<a class="headerlink" href="#architecture-decision-records" title="Permanent link">#</a></h1>
+<p>An ADR records a decision that is costly to reverse: what was decided, why, and what we gave up. Agents and humans must not silently contradict an accepted ADR. Write a new ADR that supersedes it instead.</p>
+<table>
+<thead>
+<tr>
+<th>ADR</th>
+<th>Title</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="0001-python-monorepo-uv.html">0001</a></td>
+<td>Python monorepo managed with uv</td>
+<td>Accepted</td>
+</tr>
+<tr>
+<td><a href="0002-vllm-first-pinned.html">0002</a></td>
+<td>vLLM first, one pinned version</td>
+<td>Accepted (version TBD in LC-003)</td>
+</tr>
+<tr>
+<td><a href="0003-fault-control-protocol-http.html">0003</a></td>
+<td>One HTTP/JSON Fault Control Protocol for all injectors</td>
+<td>Accepted</td>
+</tr>
+<tr>
+<td><a href="0004-grafana-and-report-no-custom-ui.html">0004</a></td>
+<td>Grafana + HTML report instead of a custom web UI</td>
+<td>Accepted</td>
+</tr>
+<tr>
+<td><a href="0005-markdown-source-of-truth.html">0005</a></td>
+<td>Markdown is the docs source of truth; HTML is generated</td>
+<td>Accepted</td>
+</tr>
+<tr>
+<td>0006</td>
+<td>Engine plugin hook point and tensor access</td>
+<td>Planned (from spike LC-005)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="template">Template<a class="headerlink" href="#template" title="Permanent link">#</a></h2>
+<p>Copy to <code>NNNN-short-title.md</code>, or use <code>/adr &lt;title&gt;</code> in Claude Code.</p>
+<div class="highlight"><pre><span></span><code><span class="gh"># ADR-NNNN: &lt;title&gt;</span>
+
+<span class="k">-</span><span class="w"> </span>Status: Proposed | Accepted | Superseded by ADR-XXXX
+<span class="k">-</span><span class="w"> </span>Date: YYYY-MM-DD
+<span class="k">-</span><span class="w"> </span>Deciders: &lt;roles&gt;
+<span class="k">-</span><span class="w"> </span>Related: &lt;cards, spikes, docs&gt;
+
+<span class="gu">## Context</span>
+What forces are at play? What problem needs a decision?
+
+<span class="gu">## Decision</span>
+What we will do, stated plainly.
+
+<span class="gu">## Alternatives considered</span>
+| Option | Pros | Cons |
+|---|---|---|
+
+<span class="gu">## Consequences</span>
+What becomes easier, what becomes harder, follow-up work (card IDs).
+</code></pre></div></article>
+    <footer class="pager"><a class="prev" href="../13-glossary.html">← 13 · Glossary</a><a class="next" href="0001-python-monorepo-uv.html">ADR-0001: Python monorepo managed with uv →</a></footer>
+  </main>
+  <aside class="toc"><div class="toc">
+<ul>
+<li><a href="#template">Template</a></li>
+</ul>
+</div>
+</aside>
+</div>
+<script type="module">
+  if (document.querySelector("pre.mermaid")) {
+    try {
+      const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs");
+      const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "neutral", securityLevel: "strict" });
+      await mermaid.run({ querySelector: "pre.mermaid" });
+    } catch (e) {
+      document.body.classList.add("mermaid-offline");
+    }
+  }
+</script>
+</body>
+</html>

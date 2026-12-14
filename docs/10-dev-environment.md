@@ -1,0 +1,94 @@
+# 10 · Development environment
+
+## Machines
+
+| Tier | Hardware | Used for |
+|---|---|---|
+| **Laptop** (everyone) | any OS. Windows users: WSL2 Ubuntu | control-plane code, docs, unit and integration tests (fake engine) |
+| **GPU box A** (required by W2) | 1× NVIDIA 24 GB (RTX 3090/4090, A10, L4), ≥ 32 GB RAM, ≥ 200 GB SSD, Ubuntu 22.04/24.04, **root** | vLLM, engine plugin, model faults, the demo |
+| **GPU box B** (by W9) | 2× identical 24 GB GPUs in one host | TP=2 communication faults, `cross_replica` |
+
+**Rented GPUs.** Container-style rentals are fine for engine-plugin work, but they usually deny root, `nvidia-smi` clock and power control, `tc` and k8s. Check before paying (LC-007). Keep a **booking sheet** for shared GPU time.
+
+## Software baseline
+
+| Component | Version |
+|---|---|
+| NVIDIA driver / CUDA | record in LC-003 |
+| Docker + NVIDIA Container Toolkit | latest stable |
+| Python | 3.12 (`.python-version`) |
+| uv | ≥ 0.5 |
+| vLLM | **one pinned version**, recorded in ADR-0002 (LC-003) |
+| k3s | M3 only |
+
+## First-time setup (laptop)
+
+```bash
+git clone <repo-url> llm-chaos && cd llm-chaos
+uv sync                      # creates .venv with dev tools
+cp .env.example .env         # then edit; never commit .env
+make lint test               # should pass (no product code yet)
+make docs                    # builds docs/site/
+```
+
+On Windows without WSL2, `make` is not available. Run the commands inside each Makefile target directly, for example `uv run scripts/build_docs.py`.
+
+## GPU box setup (owner: R2 + R4, LC-003/LC-004)
+
+```bash
+# 1. Driver + container runtime
+nvidia-smi                                   # driver OK?
+docker run --rm --gpus all nvidia/cuda:12.4.1-base-ubuntu22.04 nvidia-smi
+
+# 2. Lab stack (after LC-004)
+cp .env.example .env                          # set VLLM_IMAGE to the pinned tag, VLLM_MODEL
+make stack-up
+curl -s localhost:8000/v1/models | jq .
+curl -s localhost:8000/v1/chat/completions -H 'Content-Type: application/json' \
+  -d '{"model":"Qwen/Qwen2.5-1.5B-Instruct","messages":[{"role":"user","content":"Compute 17*23. Number only."}],"temperature":0}'
+
+# 3. Prompt logprobs + cache salt (needed by the canary)
+curl -s localhost:8000/v1/completions -H 'Content-Type: application/json' \
+  -d '{"model":"Qwen/Qwen2.5-1.5B-Instruct","prompt":"Water boils at","max_tokens":1,"prompt_logprobs":1,"cache_salt":"probe-123"}'
+```
+
+Open Grafana at `http://<gpu-box>:3000` and Prometheus at `http://<gpu-box>:9090`.
+
+## Models
+
+| Use | Model | Why |
+|---|---|---|
+| Development and most experiments | `Qwen/Qwen2.5-1.5B-Instruct` | small, fast, Apache-2.0, not gated |
+| Demo and generalisation check | `Qwen/Qwen2.5-7B-Instruct` | realistic quality, fits 24 GB in bf16 |
+| TP=2 | `Qwen/Qwen2.5-7B-Instruct` | sharded over 2 GPUs |
+
+A newer model family is fine if it is permissively licensed. Record the choice in ADR-0002 and recalibrate the canary sets.
+
+## Environment variables
+
+See [`.env.example`](../.env.example). The important ones:
+
+| Variable | Purpose |
+|---|---|
+| `LLMCHAOS_LAB_MODE=1` | injectors refuse to act without it |
+| `LLMCHAOS_ALLOWED_TARGETS` | host allow-list for the lab guard |
+| `LLMCHAOS_FCP_TOKEN` | bearer token for FCP |
+| `LLMCHAOS_ENGINE_FCP_PORT_BASE` | engine plugin FCP port = base + rank |
+| `VLLM_SERVER_DEV_MODE=1` | enables `/reset_prefix_cache` (**lab only**) |
+| `VLLM_IMAGE`, `VLLM_MODEL`, `VLLM_TP_SIZE` | serving stack |
+
+Ports are listed in [03-architecture.md](03-architecture.md#ports).
+
+## Remote development on the GPU box
+
+- VS Code Remote-SSH, or Cursor over SSH. Run AI agents **on the box** so that they see the real environment, but remember the safety rules: agents never run fault commands.
+- Use `tmux` for long runs. Write run outputs to `runs/` (git-ignored).
+- One person "owns" the stack during a booked slot. Run `llmchaos panic` before you hand the box over.
+
+## k3s (M3, LC-040)
+
+Outline: install k3s → NVIDIA container runtime as the default for containerd → NVIDIA device plugin (or GPU Operator) → `kubectl create ns llmchaos-lab && kubectl label ns llmchaos-lab llmchaos.dev/allowed=true` → `kubectl apply -k deploy/k8s/overlays/k3s-1gpu`. The detailed steps are written by LC-040.
+
+## Troubleshooting log
+
+Add problems and fixes here as you meet them. Use the format **symptom → cause → fix**, and give the date.

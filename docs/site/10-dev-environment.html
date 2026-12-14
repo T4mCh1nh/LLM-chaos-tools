@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>10 · Development environment · LLM-Chaos docs</title>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/pygments.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html">LLM-Chaos<span>docs</span></a>
+  <span class="src">source: <code>docs/10-dev-environment.md</code> · generated, do not edit</span>
+</header>
+<div class="layout">
+  <nav class="sidebar"><div class="nav-section"><div class="nav-title">Project docs</div><ul>
+<li><a href="index.html">LLM-Chaos documentation</a></li>
+<li><a href="00-project-charter.html">00 · Project charter</a></li>
+<li><a href="01-background-related-work.html">01 · Background &amp; related work</a></li>
+<li><a href="02-requirements.html">02 · Requirements</a></li>
+<li><a href="03-architecture.html">03 · Architecture</a></li>
+<li><a href="04-fault-catalog.html">04 · Fault catalog</a></li>
+<li><a href="05-canary-detection.html">05 · Canary &amp; silent-failure detection</a></li>
+<li><a href="06-experiment-spec.html">06 · Experiment spec (llmchaos.dev/v1alpha1)</a></li>
+<li><a href="07-evaluation-plan.html">07 · Evaluation plan</a></li>
+<li><a href="08-roadmap.html">08 · Roadmap</a></li>
+<li><a href="09-backlog.html">09 · Backlog (task cards)</a></li>
+<li><a class="active" href="10-dev-environment.html">10 · Development environment</a></li>
+<li><a href="11-demo-script.html">11 · Demo script</a></li>
+<li><a href="12-risks.html">12 · Risks &amp; open decisions</a></li>
+<li><a href="13-glossary.html">13 · Glossary</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Architecture decisions</div><ul>
+<li><a href="adr/index.html">Architecture Decision Records</a></li>
+<li><a href="adr/0001-python-monorepo-uv.html">ADR-0001: Python monorepo managed with uv</a></li>
+<li><a href="adr/0002-vllm-first-pinned.html">ADR-0002: vLLM first, one pinned version</a></li>
+<li><a href="adr/0003-fault-control-protocol-http.html">ADR-0003: One HTTP/JSON Fault Control Protocol for all injectors</a></li>
+<li><a href="adr/0004-grafana-and-report-no-custom-ui.html">ADR-0004: Grafana + HTML report instead of a custom web UI</a></li>
+<li><a href="adr/0005-markdown-source-of-truth.html">ADR-0005: Markdown is the docs source of truth; HTML is generated</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Spikes</div><ul>
+<li><a href="spikes/index.html">Spikes</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Vibe coding</div><ul>
+<li><a href="vibe/index.html">Vibe coding playbook</a></li>
+<li><a href="vibe/prompt-library.html">Prompt library</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Capstone</div><ul>
+<li><a href="capstone/report-mapping.html">Capstone report mapping</a></li>
+</ul></div></nav>
+  <main class="content">
+    <article><h1 id="10-development-environment">10 · Development environment<a class="headerlink" href="#10-development-environment" title="Permanent link">#</a></h1>
+<h2 id="machines">Machines<a class="headerlink" href="#machines" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Tier</th>
+<th>Hardware</th>
+<th>Used for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Laptop</strong> (everyone)</td>
+<td>any OS. Windows users: WSL2 Ubuntu</td>
+<td>control-plane code, docs, unit and integration tests (fake engine)</td>
+</tr>
+<tr>
+<td><strong>GPU box A</strong> (required by W2)</td>
+<td>1× NVIDIA 24 GB (RTX 3090/4090, A10, L4), ≥ 32 GB RAM, ≥ 200 GB SSD, Ubuntu 22.04/24.04, <strong>root</strong></td>
+<td>vLLM, engine plugin, model faults, the demo</td>
+</tr>
+<tr>
+<td><strong>GPU box B</strong> (by W9)</td>
+<td>2× identical 24 GB GPUs in one host</td>
+<td>TP=2 communication faults, <code>cross_replica</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Rented GPUs.</strong> Container-style rentals are fine for engine-plugin work, but they usually deny root, <code>nvidia-smi</code> clock and power control, <code>tc</code> and k8s. Check before paying (LC-007). Keep a <strong>booking sheet</strong> for shared GPU time.</p>
+<h2 id="software-baseline">Software baseline<a class="headerlink" href="#software-baseline" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Version</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NVIDIA driver / CUDA</td>
+<td>record in LC-003</td>
+</tr>
+<tr>
+<td>Docker + NVIDIA Container Toolkit</td>
+<td>latest stable</td>
+</tr>
+<tr>
+<td>Python</td>
+<td>3.12 (<code>.python-version</code>)</td>
+</tr>
+<tr>
+<td>uv</td>
+<td>≥ 0.5</td>
+</tr>
+<tr>
+<td>vLLM</td>
+<td><strong>one pinned version</strong>, recorded in ADR-0002 (LC-003)</td>
+</tr>
+<tr>
+<td>k3s</td>
+<td>M3 only</td>
+</tr>
+</tbody>
+</table>
+<h2 id="first-time-setup-laptop">First-time setup (laptop)<a class="headerlink" href="#first-time-setup-laptop" title="Permanent link">#</a></h2>
+<div class="highlight"><pre><span></span><code>git<span class="w"> </span>clone<span class="w"> </span>&lt;repo-url&gt;<span class="w"> </span>llm-chaos<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>llm-chaos
+uv<span class="w"> </span>sync<span class="w">                      </span><span class="c1"># creates .venv with dev tools</span>
+cp<span class="w"> </span>.env.example<span class="w"> </span>.env<span class="w">         </span><span class="c1"># then edit; never commit .env</span>
+make<span class="w"> </span>lint<span class="w"> </span><span class="nb">test</span><span class="w">               </span><span class="c1"># should pass (no product code yet)</span>
+make<span class="w"> </span>docs<span class="w">                    </span><span class="c1"># builds docs/site/</span>
+</code></pre></div>
+
+<p>On Windows without WSL2, <code>make</code> is not available. Run the commands inside each Makefile target directly, for example <code>uv run scripts/build_docs.py</code>.</p>
+<h2 id="gpu-box-setup-owner-r2-r4-lc-003lc-004">GPU box setup (owner: R2 + R4, LC-003/LC-004)<a class="headerlink" href="#gpu-box-setup-owner-r2-r4-lc-003lc-004" title="Permanent link">#</a></h2>
+<div class="highlight"><pre><span></span><code><span class="c1"># 1. Driver + container runtime</span>
+nvidia-smi<span class="w">                                   </span><span class="c1"># driver OK?</span>
+docker<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>--gpus<span class="w"> </span>all<span class="w"> </span>nvidia/cuda:12.4.1-base-ubuntu22.04<span class="w"> </span>nvidia-smi
+
+<span class="c1"># 2. Lab stack (after LC-004)</span>
+cp<span class="w"> </span>.env.example<span class="w"> </span>.env<span class="w">                          </span><span class="c1"># set VLLM_IMAGE to the pinned tag, VLLM_MODEL</span>
+make<span class="w"> </span>stack-up
+curl<span class="w"> </span>-s<span class="w"> </span>localhost:8000/v1/models<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>.
+curl<span class="w"> </span>-s<span class="w"> </span>localhost:8000/v1/chat/completions<span class="w"> </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-d<span class="w"> </span><span class="s1">'{"model":"Qwen/Qwen2.5-1.5B-Instruct","messages":[{"role":"user","content":"Compute 17*23. Number only."}],"temperature":0}'</span>
+
+<span class="c1"># 3. Prompt logprobs + cache salt (needed by the canary)</span>
+curl<span class="w"> </span>-s<span class="w"> </span>localhost:8000/v1/completions<span class="w"> </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-d<span class="w"> </span><span class="s1">'{"model":"Qwen/Qwen2.5-1.5B-Instruct","prompt":"Water boils at","max_tokens":1,"prompt_logprobs":1,"cache_salt":"probe-123"}'</span>
+</code></pre></div>
+
+<p>Open Grafana at <code>http://&lt;gpu-box&gt;:3000</code> and Prometheus at <code>http://&lt;gpu-box&gt;:9090</code>.</p>
+<h2 id="models">Models<a class="headerlink" href="#models" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Use</th>
+<th>Model</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Development and most experiments</td>
+<td><code>Qwen/Qwen2.5-1.5B-Instruct</code></td>
+<td>small, fast, Apache-2.0, not gated</td>
+</tr>
+<tr>
+<td>Demo and generalisation check</td>
+<td><code>Qwen/Qwen2.5-7B-Instruct</code></td>
+<td>realistic quality, fits 24 GB in bf16</td>
+</tr>
+<tr>
+<td>TP=2</td>
+<td><code>Qwen/Qwen2.5-7B-Instruct</code></td>
+<td>sharded over 2 GPUs</td>
+</tr>
+</tbody>
+</table>
+<p>A newer model family is fine if it is permissively licensed. Record the choice in ADR-0002 and recalibrate the canary sets.</p>
+<h2 id="environment-variables">Environment variables<a class="headerlink" href="#environment-variables" title="Permanent link">#</a></h2>
+<p>See <a href="../../.env.example"><code>.env.example</code></a>. The important ones:</p>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>LLMCHAOS_LAB_MODE=1</code></td>
+<td>injectors refuse to act without it</td>
+</tr>
+<tr>
+<td><code>LLMCHAOS_ALLOWED_TARGETS</code></td>
+<td>host allow-list for the lab guard</td>
+</tr>
+<tr>
+<td><code>LLMCHAOS_FCP_TOKEN</code></td>
+<td>bearer token for FCP</td>
+</tr>
+<tr>
+<td><code>LLMCHAOS_ENGINE_FCP_PORT_BASE</code></td>
+<td>engine plugin FCP port = base + rank</td>
+</tr>
+<tr>
+<td><code>VLLM_SERVER_DEV_MODE=1</code></td>
+<td>enables <code>/reset_prefix_cache</code> (<strong>lab only</strong>)</td>
+</tr>
+<tr>
+<td><code>VLLM_IMAGE</code>, <code>VLLM_MODEL</code>, <code>VLLM_TP_SIZE</code></td>
+<td>serving stack</td>
+</tr>
+</tbody>
+</table>
+<p>Ports are listed in <a href="03-architecture.html#ports">03-architecture.md</a>.</p>
+<h2 id="remote-development-on-the-gpu-box">Remote development on the GPU box<a class="headerlink" href="#remote-development-on-the-gpu-box" title="Permanent link">#</a></h2>
+<ul>
+<li>VS Code Remote-SSH, or Cursor over SSH. Run AI agents <strong>on the box</strong> so that they see the real environment, but remember the safety rules: agents never run fault commands.</li>
+<li>Use <code>tmux</code> for long runs. Write run outputs to <code>runs/</code> (git-ignored).</li>
+<li>One person "owns" the stack during a booked slot. Run <code>llmchaos panic</code> before you hand the box over.</li>
+</ul>
+<h2 id="k3s-m3-lc-040">k3s (M3, LC-040)<a class="headerlink" href="#k3s-m3-lc-040" title="Permanent link">#</a></h2>
+<p>Outline: install k3s → NVIDIA container runtime as the default for containerd → NVIDIA device plugin (or GPU Operator) → <code>kubectl create ns llmchaos-lab &amp;&amp; kubectl label ns llmchaos-lab llmchaos.dev/allowed=true</code> → <code>kubectl apply -k deploy/k8s/overlays/k3s-1gpu</code>. The detailed steps are written by LC-040.</p>
+<h2 id="troubleshooting-log">Troubleshooting log<a class="headerlink" href="#troubleshooting-log" title="Permanent link">#</a></h2>
+<p>Add problems and fixes here as you meet them. Use the format <strong>symptom → cause → fix</strong>, and give the date.</p></article>
+    <footer class="pager"><a class="prev" href="09-backlog.html">← 09 · Backlog (task cards)</a><a class="next" href="11-demo-script.html">11 · Demo script →</a></footer>
+  </main>
+  <aside class="toc"><div class="toc">
+<ul>
+<li><a href="#machines">Machines</a></li>
+<li><a href="#software-baseline">Software baseline</a></li>
+<li><a href="#first-time-setup-laptop">First-time setup (laptop)</a></li>
+<li><a href="#gpu-box-setup-owner-r2-r4-lc-003lc-004">GPU box setup (owner: R2 + R4, LC-003/LC-004)</a></li>
+<li><a href="#models">Models</a></li>
+<li><a href="#environment-variables">Environment variables</a></li>
+<li><a href="#remote-development-on-the-gpu-box">Remote development on the GPU box</a></li>
+<li><a href="#k3s-m3-lc-040">k3s (M3, LC-040)</a></li>
+<li><a href="#troubleshooting-log">Troubleshooting log</a></li>
+</ul>
+</div>
+</aside>
+</div>
+<script type="module">
+  if (document.querySelector("pre.mermaid")) {
+    try {
+      const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs");
+      const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "neutral", securityLevel: "strict" });
+      await mermaid.run({ querySelector: "pre.mermaid" });
+    } catch (e) {
+      document.body.classList.add("mermaid-offline");
+    }
+  }
+</script>
+</body>
+</html>

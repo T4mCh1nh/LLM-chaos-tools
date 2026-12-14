@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>03 · Architecture · LLM-Chaos docs</title>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/pygments.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html">LLM-Chaos<span>docs</span></a>
+  <span class="src">source: <code>docs/03-architecture.md</code> · generated, do not edit</span>
+</header>
+<div class="layout">
+  <nav class="sidebar"><div class="nav-section"><div class="nav-title">Project docs</div><ul>
+<li><a href="index.html">LLM-Chaos documentation</a></li>
+<li><a href="00-project-charter.html">00 · Project charter</a></li>
+<li><a href="01-background-related-work.html">01 · Background &amp; related work</a></li>
+<li><a href="02-requirements.html">02 · Requirements</a></li>
+<li><a class="active" href="03-architecture.html">03 · Architecture</a></li>
+<li><a href="04-fault-catalog.html">04 · Fault catalog</a></li>
+<li><a href="05-canary-detection.html">05 · Canary &amp; silent-failure detection</a></li>
+<li><a href="06-experiment-spec.html">06 · Experiment spec (llmchaos.dev/v1alpha1)</a></li>
+<li><a href="07-evaluation-plan.html">07 · Evaluation plan</a></li>
+<li><a href="08-roadmap.html">08 · Roadmap</a></li>
+<li><a href="09-backlog.html">09 · Backlog (task cards)</a></li>
+<li><a href="10-dev-environment.html">10 · Development environment</a></li>
+<li><a href="11-demo-script.html">11 · Demo script</a></li>
+<li><a href="12-risks.html">12 · Risks &amp; open decisions</a></li>
+<li><a href="13-glossary.html">13 · Glossary</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Architecture decisions</div><ul>
+<li><a href="adr/index.html">Architecture Decision Records</a></li>
+<li><a href="adr/0001-python-monorepo-uv.html">ADR-0001: Python monorepo managed with uv</a></li>
+<li><a href="adr/0002-vllm-first-pinned.html">ADR-0002: vLLM first, one pinned version</a></li>
+<li><a href="adr/0003-fault-control-protocol-http.html">ADR-0003: One HTTP/JSON Fault Control Protocol for all injectors</a></li>
+<li><a href="adr/0004-grafana-and-report-no-custom-ui.html">ADR-0004: Grafana + HTML report instead of a custom web UI</a></li>
+<li><a href="adr/0005-markdown-source-of-truth.html">ADR-0005: Markdown is the docs source of truth; HTML is generated</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Spikes</div><ul>
+<li><a href="spikes/index.html">Spikes</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Vibe coding</div><ul>
+<li><a href="vibe/index.html">Vibe coding playbook</a></li>
+<li><a href="vibe/prompt-library.html">Prompt library</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Capstone</div><ul>
+<li><a href="capstone/report-mapping.html">Capstone report mapping</a></li>
+</ul></div></nav>
+  <main class="content">
+    <article><h1 id="03-architecture">03 · Architecture<a class="headerlink" href="#03-architecture" title="Permanent link">#</a></h1>
+<p>This document is the <strong>contract</strong> between packages. If code and this document disagree, fix one of them in the same PR.</p>
+<h2 id="system-context">System context<a class="headerlink" href="#system-context" title="Permanent link">#</a></h2>
+<div class="mermaid-wrap"><pre class="mermaid">flowchart LR
+  subgraph CP[&quot;Control plane (no GPU, no torch)&quot;]
+    CLI[&quot;llmchaos CLI&quot;] --&gt; ORCH[&quot;Orchestrator&quot;]
+    ORCH --&gt; SAFE[&quot;Safety&lt;br/&gt;leases, guard, audit&quot;]
+    ORCH --&gt; REP[&quot;Report&quot;]
+    ORCH --&gt; LOAD[&quot;Load generator&quot;]
+    ORCH --&gt; CAN[&quot;Canary&lt;br/&gt;(embedded or service)&quot;]
+  end
+  subgraph DP[&quot;Serving stack under test&quot;]
+    PROXY[&quot;Gateway proxy&lt;br/&gt;api.* faults&quot;] --&gt; API[&quot;vLLM API server&quot;]
+    API --&gt; CORE[&quot;vLLM engine core&quot;]
+    CORE --&gt; W0[&quot;Worker rank 0&lt;br/&gt;+ engine plugin&quot;]
+    CORE --&gt; W1[&quot;Worker rank 1&lt;br/&gt;+ engine plugin&quot;]
+    NODE[&quot;Node agent&lt;br/&gt;infra.* gpu.* faults&quot;]
+  end
+  LOAD --&gt; PROXY
+  CAN --&gt; PROXY
+  ORCH -- &quot;FCP&quot; --&gt; PROXY
+  ORCH -- &quot;FCP&quot; --&gt; NODE
+  ORCH -- &quot;FCP&quot; --&gt; W0
+  ORCH -- &quot;FCP&quot; --&gt; W1
+  ORCH -- &quot;k8s API&quot; --&gt; K8S[(&quot;Kubernetes&quot;)]
+  PROM[(&quot;Prometheus&quot;)] --&gt; GRAF[&quot;Grafana&quot;]
+  API -. &quot;/metrics&quot; .-&gt; PROM
+  CAN -. &quot;/metrics&quot; .-&gt; PROM
+  PROXY -. &quot;/metrics&quot; .-&gt; PROM
+  DCGM[&quot;DCGM exporter&quot;] -. &quot;/metrics&quot; .-&gt; PROM
+  ORCH -. &quot;annotations&quot; .-&gt; GRAF</pre></div>
+
+<h2 id="components">Components<a class="headerlink" href="#components" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Package</th>
+<th>Process</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CLI</td>
+<td><code>cli</code></td>
+<td>user shell</td>
+<td>Entry point; wires packages together</td>
+</tr>
+<tr>
+<td>Orchestrator</td>
+<td><code>orchestrator</code></td>
+<td>controller</td>
+<td>Runs the experiment phases, heartbeats leases, evaluates hypotheses and abort conditions, writes the run directory</td>
+</tr>
+<tr>
+<td>Safety</td>
+<td><code>safety</code></td>
+<td>every process</td>
+<td>Lab guard, TTL leases, panic, audit, state files</td>
+</tr>
+<tr>
+<td>Fault Control Protocol</td>
+<td><code>control</code></td>
+<td>every injector</td>
+<td>One HTTP/JSON API to inject, inspect and recover faults</td>
+</tr>
+<tr>
+<td>Gateway proxy</td>
+<td><code>proxy</code></td>
+<td>own service</td>
+<td>OpenAI-compatible pass-through; executes <code>api.*</code> faults; classic gateway metrics</td>
+</tr>
+<tr>
+<td>Node agent</td>
+<td><code>node_agent</code></td>
+<td>own service (privileged)</td>
+<td>Executes <code>infra.*</code> and <code>gpu.*</code> faults on the host</td>
+</tr>
+<tr>
+<td>Engine plugin</td>
+<td><code>integrations/vllm</code></td>
+<td><strong>inside each vLLM worker</strong></td>
+<td>Executes <code>model.*</code> and <code>comm.*</code> faults at safe points</td>
+</tr>
+<tr>
+<td>k8s actuator</td>
+<td><code>k8s</code></td>
+<td>controller</td>
+<td>Pod kill, target discovery, namespace guard</td>
+</tr>
+<tr>
+<td>Canary</td>
+<td><code>canary</code></td>
+<td>embedded in the controller, or a service</td>
+<td>Probes, comparators, detectors, metrics</td>
+</tr>
+<tr>
+<td>Load generator</td>
+<td><code>loadgen</code></td>
+<td>controller</td>
+<td>Background traffic and reference capture</td>
+</tr>
+<tr>
+<td>Observability</td>
+<td><code>observability</code></td>
+<td>every process</td>
+<td>Metrics registry, logging, events, Grafana annotations</td>
+</tr>
+<tr>
+<td>Report</td>
+<td><code>report</code></td>
+<td>controller</td>
+<td><code>summary.json</code> + <code>report.html</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="deployment-views">Deployment views<a class="headerlink" href="#deployment-views" title="Permanent link">#</a></h2>
+<h3 id="local-lab-docker-compose-m0m2">Local lab (Docker Compose, M0–M2)<a class="headerlink" href="#local-lab-docker-compose-m0m2" title="Permanent link">#</a></h3>
+<div class="mermaid-wrap"><pre class="mermaid">flowchart TB
+  subgraph HOST[&quot;GPU host (Linux / WSL2)&quot;]
+    subgraph DOCKER[&quot;docker compose: llmchaos-lab&quot;]
+      VLLM[&quot;vllm :8000&lt;br/&gt;(engine image: + plugin :9410+rank)&quot;]
+      PROM[&quot;prometheus :9090&quot;]
+      GRAF[&quot;grafana :3000&quot;]
+      DCGM[&quot;dcgm-exporter :9400&quot;]
+    end
+    PROXYP[&quot;llmchaos proxy serve&lt;br/&gt;:8080 data, :9401 admin&quot;]
+    NODEP[&quot;llmchaos node-agent serve :9402&quot;]
+    CTRL[&quot;llmchaos run …&lt;br/&gt;:9501 metrics&quot;]
+    CANS[&quot;llmchaos canary serve :9500&quot;]
+  end
+  CTRL --&gt; PROXYP --&gt; VLLM
+  CANS --&gt; PROXYP</pre></div>
+
+<h3 id="kubernetes-k3s-m3">Kubernetes (k3s, M3+)<a class="headerlink" href="#kubernetes-k3s-m3" title="Permanent link">#</a></h3>
+<p>The namespace <code>llmchaos-lab</code> carries the label <code>llmchaos.dev/allowed=true</code>. It contains a Deployment for the engine (vLLM + plugin, GPU), a Deployment for the proxy, a Deployment for the canary service, a node-agent <strong>DaemonSet</strong> on GPU nodes, and ServiceMonitors for kube-prometheus-stack. The controller runs as a Job or from a laptop with a kubeconfig.</p>
+<h2 id="ports">Ports<a class="headerlink" href="#ports" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Port</th>
+<th>Service</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>8000</td>
+<td>vLLM OpenAI API + vLLM <code>/metrics</code></td>
+<td></td>
+</tr>
+<tr>
+<td>8080</td>
+<td>llm-chaos proxy (data path)</td>
+<td>clients and canary call this</td>
+</tr>
+<tr>
+<td>9401</td>
+<td>proxy admin: FCP + <code>/metrics</code></td>
+<td></td>
+</tr>
+<tr>
+<td>9402</td>
+<td>node agent: FCP + <code>/metrics</code></td>
+<td></td>
+</tr>
+<tr>
+<td>9410 + rank</td>
+<td>engine plugin: FCP + <code>/metrics</code></td>
+<td>one per worker rank</td>
+</tr>
+<tr>
+<td>9500</td>
+<td>canary service: <code>/v1/canary/status</code> + <code>/metrics</code></td>
+<td></td>
+</tr>
+<tr>
+<td>9501</td>
+<td>controller <code>/metrics</code> during a run</td>
+<td></td>
+</tr>
+<tr>
+<td>9090 / 3000 / 9400</td>
+<td>Prometheus / Grafana / DCGM exporter</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h2 id="fault-control-protocol-fcp-v0">Fault Control Protocol (FCP) v0<a class="headerlink" href="#fault-control-protocol-fcp-v0" title="Permanent link">#</a></h2>
+<p>Every injector serves this API. The orchestrator talks only FCP (and the k8s API for <code>infra.pod_kill</code>).</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th>Body → Response</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GET</td>
+<td><code>/v1/healthz</code></td>
+<td>→ <code>{"status":"ok","injector":"engine-plugin","version":"0.1.0","rank":0}</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/v1/capabilities</code></td>
+<td>→ <code>{"faultTypes":["model.weight_bitflip",…],"features":{"cudaGraphs":true,"eager":false}}</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/v1/faults</code></td>
+<td><code>InjectRequest</code> → <code>201 FaultRecord</code> (<code>200</code> if the same <code>id</code> already exists)</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/v1/faults</code></td>
+<td>→ <code>[FaultRecord]</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/v1/faults/{id}</code></td>
+<td>→ <code>FaultRecord</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/v1/faults/{id}/lease</code></td>
+<td><code>{"ttl":"60s"}</code> → <code>FaultRecord</code></td>
+</tr>
+<tr>
+<td>DELETE</td>
+<td><code>/v1/faults/{id}</code></td>
+<td>→ <code>FaultRecord</code> with <code>state=recovered</code> (idempotent)</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/v1/panic</code></td>
+<td>→ <code>{"recovered":["…"]}</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>InjectRequest</strong></p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"kv-bitflip-silent/flip-kv/1"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"model.kv_bitflip"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"params"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"layers"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span><span class="p">],</span><span class="w"> </span><span class="nt">"tensor"</span><span class="p">:</span><span class="w"> </span><span class="s2">"both"</span><span class="p">,</span><span class="w"> </span><span class="nt">"blocks"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"count"</span><span class="p">:</span><span class="w"> </span><span class="mi">4</span><span class="p">},</span><span class="w"> </span><span class="nt">"elementsPerBlock"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="w">             </span><span class="nt">"bit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"exponent_msb"</span><span class="p">,</span><span class="w"> </span><span class="nt">"targetRequests"</span><span class="p">:</span><span class="w"> </span><span class="s2">"any"</span><span class="p">,</span><span class="w"> </span><span class="nt">"mode"</span><span class="p">:</span><span class="w"> </span><span class="s2">"periodic"</span><span class="p">,</span><span class="w"> </span><span class="nt">"interval"</span><span class="p">:</span><span class="w"> </span><span class="s2">"10s"</span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"ttl"</span><span class="p">:</span><span class="w"> </span><span class="s2">"300s"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"seed"</span><span class="p">:</span><span class="w"> </span><span class="mi">7</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"experiment"</span><span class="p">:</span><span class="w"> </span><span class="s2">"kv-bitflip-silent"</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p><strong>FaultRecord</strong></p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"kv-bitflip-silent/flip-kv/1"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"model.kv_bitflip"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"state"</span><span class="p">:</span><span class="w"> </span><span class="s2">"active"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"injectedAt"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2027-02-01T10:31:00Z"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"leaseExpiresAt"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2027-02-01T10:36:00Z"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"details"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"flips"</span><span class="p">:</span><span class="w"> </span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="nt">"blocks"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="mi">112</span><span class="p">,</span><span class="w"> </span><span class="mi">540</span><span class="p">,</span><span class="w"> </span><span class="mi">77</span><span class="p">,</span><span class="w"> </span><span class="mi">903</span><span class="p">],</span><span class="w"> </span><span class="nt">"layers"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span><span class="p">]},</span>
+<span class="w">  </span><span class="nt">"error"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p><strong>Errors</strong> use RFC 7807 <code>application/problem+json</code>: 400 invalid params · 401 missing or bad token · 403 lab guard refused · 404 unknown fault id · 409 conflicting fault already active · 422 fault type not supported by this injector · 500 injection failed (state <code>failed</code>, and recovery has been attempted).</p>
+<p><strong>Semantics</strong></p>
+<ul>
+<li><code>POST</code> is idempotent on <code>id</code>. A retry never injects twice.</li>
+<li>When a lease expires, the injector calls <code>recover()</code> on its own and records <code>reason=ttl</code>.</li>
+<li><code>DELETE</code> on an already recovered fault returns <code>200</code> with the same record.</li>
+<li>Auth: <code>Authorization: Bearer $LLMCHAOS_FCP_TOKEN</code>. Bind address <code>127.0.0.1</code> by default.</li>
+</ul>
+<h2 id="fault-lifecycle">Fault lifecycle<a class="headerlink" href="#fault-lifecycle" title="Permanent link">#</a></h2>
+<div class="mermaid-wrap"><pre class="mermaid">stateDiagram-v2
+  [*] --&gt; Requested
+  Requested --&gt; Rejected: params invalid / guard refused / unsupported
+  Requested --&gt; Injecting
+  Injecting --&gt; Active: applied
+  Injecting --&gt; Failed: error during apply
+  Active --&gt; Recovering: DELETE / lease expired / panic
+  Failed --&gt; Recovering: automatic best-effort recover
+  Recovering --&gt; Recovered
+  Recovering --&gt; Failed: recover error (alert + retry)
+  Recovered --&gt; [*]
+  Rejected --&gt; [*]</pre></div>
+
+<h2 id="experiment-sequence">Experiment sequence<a class="headerlink" href="#experiment-sequence" title="Permanent link">#</a></h2>
+<div class="mermaid-wrap"><pre class="mermaid">sequenceDiagram
+  autonumber
+  actor U as Engineer
+  participant C as Orchestrator
+  participant K as Canary
+  participant I as Injector (FCP)
+  participant P as Prometheus
+  U-&gt;&gt;C: llmchaos run exp.yaml
+  C-&gt;&gt;C: validate spec, lab guard, resolve seed
+  C-&gt;&gt;I: GET /v1/healthz, /v1/capabilities
+  C-&gt;&gt;K: start probes + load
+  C-&gt;&gt;P: evaluate steady-state hypotheses
+  alt steady state not met
+    C--&gt;&gt;U: ABORTED (nothing injected)
+  end
+  C-&gt;&gt;I: POST /v1/faults (ttl, seed)
+  I--&gt;&gt;C: 201 FaultRecord(active)
+  loop every evalInterval until duration ends
+    C-&gt;&gt;I: POST /v1/faults/{id}/lease (heartbeat)
+    C-&gt;&gt;K: read detector states
+    C-&gt;&gt;P: evaluate abort conditions
+  end
+  C-&gt;&gt;I: DELETE /v1/faults/{id}
+  I--&gt;&gt;C: FaultRecord(recovered)
+  C-&gt;&gt;C: recovery actions (e.g. reset_prefix_cache)
+  C-&gt;&gt;K: verify the canary returns to steady state
+  C--&gt;&gt;U: summary + report.html</pre></div>
+
+<h2 id="engine-plugin-design">Engine plugin design<a class="headerlink" href="#engine-plugin-design" title="Permanent link">#</a></h2>
+<p>The plugin is loaded through vLLM's <code>vllm.general_plugins</code> entry point, which vLLM calls <strong>in every process it starts</strong>. The details below are the target design. Spike <strong>LC-005</strong> confirms or corrects them against the pinned vLLM version and records the result in ADR-0006.</p>
+<div class="mermaid-wrap"><pre class="mermaid">flowchart TB
+  REG[&quot;register() in every vLLM process&quot;] --&gt; Q{&quot;worker process&lt;br/&gt;with a model runner?&quot;}
+  Q -- no --&gt; NOOP[&quot;do nothing&quot;]
+  Q -- yes --&gt; START[&quot;start FCP server thread&lt;br/&gt;port = base + rank&quot;]
+  START --&gt; WRAP[&quot;wrap per-step execution&lt;br/&gt;(safe-point hook)&quot;]
+  FCP[&quot;FCP request&quot;] --&gt; QUEUE[&quot;command queue&quot;]
+  WRAP --&gt; CHECK{&quot;queue empty?&quot;}
+  CHECK -- yes --&gt; STEP[&quot;run forward step&quot;]
+  CHECK -- no --&gt; APPLY[&quot;apply/recover faults&lt;br/&gt;(torch ops on weights / KV blocks)&quot;] --&gt; STEP</pre></div>
+
+<p>Rules:</p>
+<ul>
+<li><strong>Safe point.</strong> Faults are applied between steps on the worker's thread and are never concurrent with a running step or graph replay.</li>
+<li><strong>CUDA graphs.</strong> Graph replay skips Python code inside the forward pass. Faults that live <em>inside</em> the forward pass (<code>comm.allreduce_*</code>, <code>model.activation_noise</code>) require <code>--enforce-eager</code>, and the executor rejects them otherwise. Faults applied at the step boundary (weights, KV, prefix, straggler) work with graphs.</li>
+<li><strong>Zero idle cost.</strong> With no queued command, the hook costs one cheap check.</li>
+<li><strong>Undo log.</strong> Weight flips store <code>(param, flat_index, original_bits)</code> and restore bit-exactly.</li>
+<li><strong>Prefix targeting.</strong> The plugin identifies the blocks of a request whose prompt starts with the target prefix (token match) at the step that completes its prefill, then corrupts those blocks. Later requests with the same prefix get cache hits on the poisoned blocks. Recovery is <code>POST /reset_prefix_cache</code> (vLLM dev mode, lab only) after the fault is released.</li>
+</ul>
+<h2 id="canary-pipeline">Canary pipeline<a class="headerlink" href="#canary-pipeline" title="Permanent link">#</a></h2>
+<div class="mermaid-wrap"><pre class="mermaid">flowchart TB
+  SCHED[&quot;Scheduler&lt;br/&gt;interval, jitter, budget&quot;] --&gt; PROBE[&quot;Probe&lt;br/&gt;(kind C-01..C-05)&quot;]
+  PROBE -- &quot;OpenAI request&lt;br/&gt;X-LLMChaos-Canary: 1&quot; --&gt; TARGET[&quot;proxy or engine&quot;]
+  TARGET --&gt; PROBE
+  PROBE --&gt; CMP[&quot;Comparator&lt;br/&gt;exact / json / logprob distance&quot;]
+  CMP --&gt; RES[&quot;ProbeResult&lt;br/&gt;ok, score, details&quot;]
+  RES --&gt; SIG[&quot;Signals&lt;br/&gt;pass_ratio, logprob_drift,&lt;br/&gt;prefix_divergence, replica_disagreement&quot;]
+  SIG --&gt; DET[&quot;Detectors&lt;br/&gt;threshold / EWMA / CUSUM&quot;]
+  DET --&gt; OUT[&quot;Metrics + alerts + events&quot;]</pre></div>
+
+<h2 id="layering-rules">Layering rules<a class="headerlink" href="#layering-rules" title="Permanent link">#</a></h2>
+<p>Arrows mean "may import". Anything not listed is forbidden. CI enforces this with an import-linter style check (LC-001).</p>
+<table>
+<thead>
+<tr>
+<th>Package</th>
+<th>May import (inside llm_chaos)</th>
+<th>Heavy deps allowed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>spec</code></td>
+<td><code>faults</code> (params and registry only)</td>
+<td>n/a</td>
+</tr>
+<tr>
+<td><code>faults</code> (base, registry, <code>*/params.py</code>, <code>bits.py</code>)</td>
+<td>(none)</td>
+<td>numpy</td>
+</tr>
+<tr>
+<td><code>faults/model</code>, <code>faults/comm</code> executors</td>
+<td><code>faults</code></td>
+<td>torch (lazy)</td>
+</tr>
+<tr>
+<td><code>safety</code></td>
+<td>(none)</td>
+<td>n/a</td>
+</tr>
+<tr>
+<td><code>observability</code></td>
+<td>(none)</td>
+<td>prometheus_client, httpx</td>
+</tr>
+<tr>
+<td><code>control</code></td>
+<td><code>faults</code>, <code>safety</code>, <code>observability</code></td>
+<td>fastapi, httpx</td>
+</tr>
+<tr>
+<td><code>proxy</code></td>
+<td><code>control</code>, <code>safety</code>, <code>faults</code>, <code>observability</code></td>
+<td>fastapi, httpx</td>
+</tr>
+<tr>
+<td><code>node_agent</code></td>
+<td><code>control</code>, <code>safety</code>, <code>faults</code>, <code>observability</code></td>
+<td>fastapi; torch only in the hog subprocess</td>
+</tr>
+<tr>
+<td><code>integrations/vllm</code></td>
+<td><code>control</code>, <code>safety</code>, <code>faults</code>, <code>observability</code></td>
+<td>torch, vllm (lazy)</td>
+</tr>
+<tr>
+<td><code>canary</code></td>
+<td><code>spec</code>, <code>observability</code></td>
+<td>httpx, numpy</td>
+</tr>
+<tr>
+<td><code>loadgen</code></td>
+<td><code>spec</code>, <code>observability</code></td>
+<td>httpx</td>
+</tr>
+<tr>
+<td><code>k8s</code></td>
+<td><code>control</code>, <code>safety</code>, <code>faults</code></td>
+<td>kubernetes (lazy)</td>
+</tr>
+<tr>
+<td><code>report</code></td>
+<td><code>spec</code>, <code>observability</code></td>
+<td>n/a</td>
+</tr>
+<tr>
+<td><code>orchestrator</code></td>
+<td><code>spec</code>, <code>control</code>, <code>safety</code>, <code>canary</code>, <code>loadgen</code>, <code>observability</code>, <code>k8s</code>, <code>report</code></td>
+<td>n/a</td>
+</tr>
+<tr>
+<td><code>cli</code></td>
+<td>everything</td>
+<td>n/a</td>
+</tr>
+</tbody>
+</table>
+<h2 id="metrics">Metrics<a class="headerlink" href="#metrics" title="Permanent link">#</a></h2>
+<p>Every llm-chaos process serves <code>/metrics</code> on its admin port. Names are stable contracts.</p>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Type</th>
+<th>Labels</th>
+<th>Emitted by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>llmchaos_fault_active</code></td>
+<td>gauge</td>
+<td><code>type</code>, <code>name</code>, <code>injector</code></td>
+<td>injectors</td>
+</tr>
+<tr>
+<td><code>llmchaos_fault_injections_total</code></td>
+<td>counter</td>
+<td><code>type</code>, <code>result</code> (ok, rejected, failed)</td>
+<td>injectors</td>
+</tr>
+<tr>
+<td><code>llmchaos_fault_recoveries_total</code></td>
+<td>counter</td>
+<td><code>type</code>, <code>reason</code> (delete, ttl, panic)</td>
+<td>injectors</td>
+</tr>
+<tr>
+<td><code>llmchaos_proxy_requests_total</code></td>
+<td>counter</td>
+<td><code>route</code>, <code>code</code>, <code>canary</code></td>
+<td>proxy</td>
+</tr>
+<tr>
+<td><code>llmchaos_proxy_latency_seconds</code></td>
+<td>histogram</td>
+<td><code>route</code></td>
+<td>proxy</td>
+</tr>
+<tr>
+<td><code>llmchaos_canary_probe_total</code></td>
+<td>counter</td>
+<td><code>probe_set</code>, <code>kind</code>, <code>target</code>, <code>outcome</code> (pass, fail, error)</td>
+<td>canary</td>
+</tr>
+<tr>
+<td><code>llmchaos_canary_pass_ratio</code></td>
+<td>gauge</td>
+<td><code>probe_set</code>, <code>target</code></td>
+<td>canary</td>
+</tr>
+<tr>
+<td><code>llmchaos_canary_logprob_drift</code></td>
+<td>gauge</td>
+<td><code>probe_set</code>, <code>target</code></td>
+<td>canary</td>
+</tr>
+<tr>
+<td><code>llmchaos_canary_prefix_divergence</code></td>
+<td>gauge</td>
+<td><code>prefix</code>, <code>target</code></td>
+<td>canary</td>
+</tr>
+<tr>
+<td><code>llmchaos_canary_alert</code></td>
+<td>gauge (0/1)</td>
+<td><code>detector</code>, <code>target</code></td>
+<td>canary</td>
+</tr>
+<tr>
+<td><code>llmchaos_canary_latency_seconds</code></td>
+<td>histogram</td>
+<td><code>kind</code></td>
+<td>canary</td>
+</tr>
+<tr>
+<td><code>llmchaos_experiment_phase</code></td>
+<td>gauge (1 = current)</td>
+<td><code>experiment</code>, <code>phase</code></td>
+<td>controller</td>
+</tr>
+<tr>
+<td><code>llmchaos_engine_hook_seconds</code></td>
+<td>histogram</td>
+<td><code>rank</code></td>
+<td>engine plugin</td>
+</tr>
+</tbody>
+</table>
+<h2 id="run-directory">Run directory<a class="headerlink" href="#run-directory" title="Permanent link">#</a></h2>
+<div class="highlight"><pre><span></span><code>runs/&lt;UTC timestamp&gt;_&lt;experiment&gt;/
+  spec.resolved.yaml   # defaults + seed filled in
+  targets.json         # resolved injector endpoints (used by panic)
+  events.jsonl         # phases, inject/recover, alerts (typed events)
+  canary.jsonl         # every ProbeResult
+  load.jsonl           # every load request (latency, tokens, status, output hash)
+  metrics/*.csv        # Prometheus range-query snapshots
+  summary.json         # verdict, TTD, impact
+  report.html          # self-contained
+</code></pre></div>
+
+<h2 id="security-and-safety-design">Security and safety design<a class="headerlink" href="#security-and-safety-design" title="Permanent link">#</a></h2>
+<ul>
+<li><strong>Defence in depth:</strong> lab mode env + target allow-list + (k8s) namespace label + FCP token + localhost bind.</li>
+<li><strong>Dead-man switch:</strong> leases make every fault temporary by construction.</li>
+<li><strong>Least privilege:</strong> only the node agent is privileged; the engine plugin runs with vLLM's privileges; the control plane needs none.</li>
+<li><strong>Audit:</strong> every action goes to append-only JSONL.</li>
+</ul>
+<h2 id="extension-points">Extension points<a class="headerlink" href="#extension-points" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Entry-point group</th>
+<th>Registers</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>llm_chaos.faults</code></td>
+<td>fault type → (params model, executor, metadata)</td>
+<td>third-party <code>model.attention_mask_corrupt</code></td>
+</tr>
+<tr>
+<td><code>llm_chaos.probes</code></td>
+<td>probe kind → probe class</td>
+<td>domain-specific golden checks</td>
+</tr>
+<tr>
+<td><code>vllm.general_plugins</code></td>
+<td>our engine plugin (<code>llm_chaos.integrations.vllm.plugin:register</code>)</td>
+<td>n/a</td>
+</tr>
+</tbody>
+</table></article>
+    <footer class="pager"><a class="prev" href="02-requirements.html">← 02 · Requirements</a><a class="next" href="04-fault-catalog.html">04 · Fault catalog →</a></footer>
+  </main>
+  <aside class="toc"><div class="toc">
+<ul>
+<li><a href="#system-context">System context</a></li>
+<li><a href="#components">Components</a></li>
+<li><a href="#deployment-views">Deployment views</a><ul>
+<li><a href="#local-lab-docker-compose-m0m2">Local lab (Docker Compose, M0–M2)</a></li>
+<li><a href="#kubernetes-k3s-m3">Kubernetes (k3s, M3+)</a></li>
+</ul>
+</li>
+<li><a href="#ports">Ports</a></li>
+<li><a href="#fault-control-protocol-fcp-v0">Fault Control Protocol (FCP) v0</a></li>
+<li><a href="#fault-lifecycle">Fault lifecycle</a></li>
+<li><a href="#experiment-sequence">Experiment sequence</a></li>
+<li><a href="#engine-plugin-design">Engine plugin design</a></li>
+<li><a href="#canary-pipeline">Canary pipeline</a></li>
+<li><a href="#layering-rules">Layering rules</a></li>
+<li><a href="#metrics">Metrics</a></li>
+<li><a href="#run-directory">Run directory</a></li>
+<li><a href="#security-and-safety-design">Security and safety design</a></li>
+<li><a href="#extension-points">Extension points</a></li>
+</ul>
+</div>
+</aside>
+</div>
+<script type="module">
+  if (document.querySelector("pre.mermaid")) {
+    try {
+      const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs");
+      const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "neutral", securityLevel: "strict" });
+      await mermaid.run({ querySelector: "pre.mermaid" });
+    } catch (e) {
+      document.body.classList.add("mermaid-offline");
+    }
+  }
+</script>
+</body>
+</html>

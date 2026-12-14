@@ -1,0 +1,14 @@
+---
+description: Rules for tests
+globs: tests/**
+alwaysApply: false
+---
+
+# Tests
+
+- Mirror the package path: `src/llm_chaos/x/y.py` → `tests/unit/x/test_y.py`.
+- `unit/`: pure, no network, no GPU, no sleep (use fake clocks). `integration/`: in-process services through the httpx ASGI transport and the **fake engine** (`tests/fakes/fake_engine.py`). `gpu/` and `k8s/` are marked and run by humans.
+- Test behaviour through public interfaces. Each acceptance criterion of the card maps to at least one test.
+- Bit-flip helpers: property tests for every dtype (fp32, fp16, bf16) covering flip → restore = identity, and the right bit changed.
+- Fault tests cover idempotent `recover()` (call it twice) and recovery after a failed inject.
+- Never weaken or delete assertions to make a test pass. GPU tests must recover every fault in a fixture finalizer.

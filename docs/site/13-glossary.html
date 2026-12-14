@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>13 · Glossary · LLM-Chaos docs</title>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/pygments.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html">LLM-Chaos<span>docs</span></a>
+  <span class="src">source: <code>docs/13-glossary.md</code> · generated, do not edit</span>
+</header>
+<div class="layout">
+  <nav class="sidebar"><div class="nav-section"><div class="nav-title">Project docs</div><ul>
+<li><a href="index.html">LLM-Chaos documentation</a></li>
+<li><a href="00-project-charter.html">00 · Project charter</a></li>
+<li><a href="01-background-related-work.html">01 · Background &amp; related work</a></li>
+<li><a href="02-requirements.html">02 · Requirements</a></li>
+<li><a href="03-architecture.html">03 · Architecture</a></li>
+<li><a href="04-fault-catalog.html">04 · Fault catalog</a></li>
+<li><a href="05-canary-detection.html">05 · Canary &amp; silent-failure detection</a></li>
+<li><a href="06-experiment-spec.html">06 · Experiment spec (llmchaos.dev/v1alpha1)</a></li>
+<li><a href="07-evaluation-plan.html">07 · Evaluation plan</a></li>
+<li><a href="08-roadmap.html">08 · Roadmap</a></li>
+<li><a href="09-backlog.html">09 · Backlog (task cards)</a></li>
+<li><a href="10-dev-environment.html">10 · Development environment</a></li>
+<li><a href="11-demo-script.html">11 · Demo script</a></li>
+<li><a href="12-risks.html">12 · Risks &amp; open decisions</a></li>
+<li><a class="active" href="13-glossary.html">13 · Glossary</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Architecture decisions</div><ul>
+<li><a href="adr/index.html">Architecture Decision Records</a></li>
+<li><a href="adr/0001-python-monorepo-uv.html">ADR-0001: Python monorepo managed with uv</a></li>
+<li><a href="adr/0002-vllm-first-pinned.html">ADR-0002: vLLM first, one pinned version</a></li>
+<li><a href="adr/0003-fault-control-protocol-http.html">ADR-0003: One HTTP/JSON Fault Control Protocol for all injectors</a></li>
+<li><a href="adr/0004-grafana-and-report-no-custom-ui.html">ADR-0004: Grafana + HTML report instead of a custom web UI</a></li>
+<li><a href="adr/0005-markdown-source-of-truth.html">ADR-0005: Markdown is the docs source of truth; HTML is generated</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Spikes</div><ul>
+<li><a href="spikes/index.html">Spikes</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Vibe coding</div><ul>
+<li><a href="vibe/index.html">Vibe coding playbook</a></li>
+<li><a href="vibe/prompt-library.html">Prompt library</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Capstone</div><ul>
+<li><a href="capstone/report-mapping.html">Capstone report mapping</a></li>
+</ul></div></nav>
+  <main class="content">
+    <article><h1 id="13-glossary">13 · Glossary<a class="headerlink" href="#13-glossary" title="Permanent link">#</a></h1>
+<table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Blast radius</strong></td>
+<td>The part of the system an experiment can affect. Keep it minimal.</td>
+</tr>
+<tr>
+<td><strong>Bit flip</strong></td>
+<td>Inverting one bit of a stored value. For floats, the sign, exponent or mantissa bit matters (see the <a href="04-fault-catalog.html#dtype-aware-bit-positions">fault catalog</a>).</td>
+</tr>
+<tr>
+<td><strong>Block / KV block</strong></td>
+<td>Fixed-size chunk of the paged KV cache holding the keys and values of N tokens for every layer.</td>
+</tr>
+<tr>
+<td><strong>Block table</strong></td>
+<td>The per-request mapping from logical token positions to physical KV blocks.</td>
+</tr>
+<tr>
+<td><strong>Cache salt (<code>cache_salt</code>)</strong></td>
+<td>A vLLM request parameter mixed into the prefix-cache hash, so that only requests with the same salt share cached blocks. We use a random salt to force a fresh computation.</td>
+</tr>
+<tr>
+<td><strong>Canary</strong></td>
+<td>A synthetic request with a verifiable expected result, sent continuously to judge output correctness.</td>
+</tr>
+<tr>
+<td><strong>Chaos engineering</strong></td>
+<td>Experimenting on a system to build confidence in its resilience to real-world faults.</td>
+</tr>
+<tr>
+<td><strong>CUDA graph</strong></td>
+<td>A captured GPU work sequence that is replayed without Python. Python hooks inside the forward pass do not run during replay.</td>
+</tr>
+<tr>
+<td><strong>CUSUM / EWMA</strong></td>
+<td>Change-detection algorithms: cumulative sum, and exponentially weighted moving average.</td>
+</tr>
+<tr>
+<td><strong>Dead-man switch</strong></td>
+<td>Faults recover on their own if the controller stops renewing the lease.</td>
+</tr>
+<tr>
+<td><strong>DCGM</strong></td>
+<td>NVIDIA Data Center GPU Manager: GPU telemetry, health checks and diagnostics.</td>
+</tr>
+<tr>
+<td><strong>Eager mode</strong></td>
+<td>Running vLLM with <code>--enforce-eager</code>, which disables CUDA graphs.</td>
+</tr>
+<tr>
+<td><strong>FCP</strong></td>
+<td>Fault Control Protocol: our HTTP/JSON API between the orchestrator and the injectors.</td>
+</tr>
+<tr>
+<td><strong>Golden set</strong></td>
+<td>A file of canary probes with expected answers and calibration data.</td>
+</tr>
+<tr>
+<td><strong>High-margin probe</strong></td>
+<td>A probe whose generated tokens are each far ahead of the runner-up token, so it is robust to numerical noise.</td>
+</tr>
+<tr>
+<td><strong>Injector</strong></td>
+<td>A process that executes faults: the proxy, the node agent or the engine plugin.</td>
+</tr>
+<tr>
+<td><strong>Lab guard</strong></td>
+<td>A safety check that refuses injection outside allow-listed lab targets.</td>
+</tr>
+<tr>
+<td><strong>Lease / TTL</strong></td>
+<td>The time limit of an active fault. It is renewed by heartbeats and recovered automatically on expiry.</td>
+</tr>
+<tr>
+<td><strong>Loud fault</strong></td>
+<td>A fault that classic monitoring notices (errors, latency, health checks).</td>
+</tr>
+<tr>
+<td><strong>Prefix caching</strong></td>
+<td>Reusing the KV blocks of identical prompt prefixes across requests.</td>
+</tr>
+<tr>
+<td><strong>Prompt logprobs</strong></td>
+<td>The log-probabilities of the prompt tokens. vLLM returns them through <code>prompt_logprobs</code>.</td>
+</tr>
+<tr>
+<td><strong>Safe point</strong></td>
+<td>The moment between two engine steps when no kernel uses the tensors we modify.</td>
+</tr>
+<tr>
+<td><strong>SDC</strong></td>
+<td>Silent data corruption: hardware produces wrong results without signalling an error.</td>
+</tr>
+<tr>
+<td><strong>Silent fault</strong></td>
+<td>A fault that classic monitoring misses, while the output is wrong.</td>
+</tr>
+<tr>
+<td><strong>Steady state</strong></td>
+<td>The measurable normal behaviour that a chaos experiment's hypothesis refers to.</td>
+</tr>
+<tr>
+<td><strong>Straggler</strong></td>
+<td>A rank that is slower than its peers and delays every collective.</td>
+</tr>
+<tr>
+<td><strong>Tensor parallelism (TP)</strong></td>
+<td>Splitting each layer's weights across GPUs, with an all-reduce per layer.</td>
+</tr>
+<tr>
+<td><strong>TTD</strong></td>
+<td>Time-to-detect: from injection to the first alert.</td>
+</tr>
+<tr>
+<td><strong>Undo log</strong></td>
+<td>Recorded original values that allow bit-exact recovery.</td>
+</tr>
+<tr>
+<td><strong>Vibe coding</strong></td>
+<td>Building software by directing AI coding agents with specs and prompts, under human review.</td>
+</tr>
+</tbody>
+</table></article>
+    <footer class="pager"><a class="prev" href="12-risks.html">← 12 · Risks &amp; open decisions</a><a class="next" href="adr/index.html">Architecture Decision Records →</a></footer>
+  </main>
+  <aside class="toc"></aside>
+</div>
+<script type="module">
+  if (document.querySelector("pre.mermaid")) {
+    try {
+      const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs");
+      const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "neutral", securityLevel: "strict" });
+      await mermaid.run({ querySelector: "pre.mermaid" });
+    } catch (e) {
+      document.body.classList.add("mermaid-offline");
+    }
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>05 · Canary &amp; silent-failure detection · LLM-Chaos docs</title>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/pygments.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html">LLM-Chaos<span>docs</span></a>
+  <span class="src">source: <code>docs/05-canary-detection.md</code> · generated, do not edit</span>
+</header>
+<div class="layout">
+  <nav class="sidebar"><div class="nav-section"><div class="nav-title">Project docs</div><ul>
+<li><a href="index.html">LLM-Chaos documentation</a></li>
+<li><a href="00-project-charter.html">00 · Project charter</a></li>
+<li><a href="01-background-related-work.html">01 · Background &amp; related work</a></li>
+<li><a href="02-requirements.html">02 · Requirements</a></li>
+<li><a href="03-architecture.html">03 · Architecture</a></li>
+<li><a href="04-fault-catalog.html">04 · Fault catalog</a></li>
+<li><a class="active" href="05-canary-detection.html">05 · Canary &amp; silent-failure detection</a></li>
+<li><a href="06-experiment-spec.html">06 · Experiment spec (llmchaos.dev/v1alpha1)</a></li>
+<li><a href="07-evaluation-plan.html">07 · Evaluation plan</a></li>
+<li><a href="08-roadmap.html">08 · Roadmap</a></li>
+<li><a href="09-backlog.html">09 · Backlog (task cards)</a></li>
+<li><a href="10-dev-environment.html">10 · Development environment</a></li>
+<li><a href="11-demo-script.html">11 · Demo script</a></li>
+<li><a href="12-risks.html">12 · Risks &amp; open decisions</a></li>
+<li><a href="13-glossary.html">13 · Glossary</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Architecture decisions</div><ul>
+<li><a href="adr/index.html">Architecture Decision Records</a></li>
+<li><a href="adr/0001-python-monorepo-uv.html">ADR-0001: Python monorepo managed with uv</a></li>
+<li><a href="adr/0002-vllm-first-pinned.html">ADR-0002: vLLM first, one pinned version</a></li>
+<li><a href="adr/0003-fault-control-protocol-http.html">ADR-0003: One HTTP/JSON Fault Control Protocol for all injectors</a></li>
+<li><a href="adr/0004-grafana-and-report-no-custom-ui.html">ADR-0004: Grafana + HTML report instead of a custom web UI</a></li>
+<li><a href="adr/0005-markdown-source-of-truth.html">ADR-0005: Markdown is the docs source of truth; HTML is generated</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Spikes</div><ul>
+<li><a href="spikes/index.html">Spikes</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Vibe coding</div><ul>
+<li><a href="vibe/index.html">Vibe coding playbook</a></li>
+<li><a href="vibe/prompt-library.html">Prompt library</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Capstone</div><ul>
+<li><a href="capstone/report-mapping.html">Capstone report mapping</a></li>
+</ul></div></nav>
+  <main class="content">
+    <article><h1 id="05-canary-silent-failure-detection">05 · Canary &amp; silent-failure detection<a class="headerlink" href="#05-canary-silent-failure-detection" title="Permanent link">#</a></h1>
+<h2 id="goal">Goal<a class="headerlink" href="#goal" title="Permanent link">#</a></h2>
+<p>Classic monitoring answers "is it up and fast?". The canary answers <strong>"is it still right?"</strong>. It does so continuously, cheaply, and in a way that can be alerted on and attributed to a replica or cache.</p>
+<h2 id="what-a-silent-failure-looks-like">What a silent failure looks like<a class="headerlink" href="#what-a-silent-failure-looks-like" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Signal</th>
+<th>During a silent fault</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HTTP status</td>
+<td>200</td>
+</tr>
+<tr>
+<td>Latency (TTFT, TPOT, e2e)</td>
+<td>normal</td>
+</tr>
+<tr>
+<td>GPU utilisation, memory, temperature</td>
+<td>normal</td>
+</tr>
+<tr>
+<td>vLLM queue, KV usage</td>
+<td>normal</td>
+</tr>
+<tr>
+<td><strong>Output</strong></td>
+<td>fluent but wrong: wrong arithmetic, wrong facts, language switch, repetition, malformed JSON, subtle logprob drift</td>
+</tr>
+</tbody>
+</table>
+<p>So canary verdicts are based on <strong>content only</strong> (AGENTS.md rule 5).</p>
+<h2 id="probe-kinds">Probe kinds<a class="headerlink" href="#probe-kinds" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Kind</th>
+<th>How it works</th>
+<th>Detects best</th>
+<th>Blind spots</th>
+<th>Cost per probe</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>C-01</td>
+<td><code>golden_exact</code></td>
+<td>Short prompts with verifiable answers (arithmetic, sorting, facts, JSON) at temperature 0. Compare with exact, regex, numeric or JSON matching</td>
+<td>strong corruption, config drift (F-API-04)</td>
+<td>subtle drift that does not flip the answer</td>
+<td>~20–50 tokens</td>
+</tr>
+<tr>
+<td>C-02</td>
+<td><code>logprob_fingerprint</code></td>
+<td>Send a fixed passage with <code>prompt_logprobs</code> and <code>max_tokens=1</code> (prefill only). Compare per-token logprobs with a calibrated baseline (mean and max absolute delta)</td>
+<td>weight corruption, any persistent numeric drift</td>
+<td>transient per-request faults</td>
+<td>~100–200 prompt tokens, no decode</td>
+</tr>
+<tr>
+<td>C-03</td>
+<td><code>prefix_differential</code></td>
+<td>For each hot prefix: request A without salt (uses the shared prefix cache) and request B with a random <code>cache_salt</code> (forces fresh compute). Compare the outputs or logprobs of A and B</td>
+<td>prefix-cache corruption (F-MDL-03)</td>
+<td>faults that hit both paths equally (e.g. weights)</td>
+<td>2 × (prefix + ~24 tokens)</td>
+</tr>
+<tr>
+<td>C-04</td>
+<td><code>cross_replica</code></td>
+<td>Send the same probe to replicas R1..Rn (n ≥ 2, ideally 3) and compare. A majority vote localises the faulty replica</td>
+<td>replica-local faults (one bad GPU)</td>
+<td>faults that hit all replicas</td>
+<td>n × probe</td>
+</tr>
+<tr>
+<td>C-05</td>
+<td><code>echo_checksum</code></td>
+<td>"Repeat exactly: <code>&lt;random 24-char nonce&gt;</code>". Expected output = nonce. Needs no baseline</td>
+<td>severe corruption, tokenizer or sampling bugs</td>
+<td>subtle drift</td>
+<td>~40 tokens</td>
+</tr>
+</tbody>
+</table>
+<h2 id="golden-set-format">Golden set format<a class="headerlink" href="#golden-set-format" title="Permanent link">#</a></h2>
+<p>One JSON object per line in <code>canary-sets/*.jsonl</code>. Fields by kind:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Kinds</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td>all</td>
+<td>unique, stable</td>
+</tr>
+<tr>
+<td><code>kind</code></td>
+<td>all</td>
+<td><code>golden_exact</code>, <code>logprob_fingerprint</code>, <code>prefix_differential</code>, <code>cross_replica</code>, <code>echo_checksum</code></td>
+</tr>
+<tr>
+<td><code>messages</code> or <code>prompt</code></td>
+<td>C-01, C-03, C-04</td>
+<td>chat messages or a raw completion prompt</td>
+</tr>
+<tr>
+<td><code>expected</code></td>
+<td>C-01, C-04</td>
+<td>a string, or an object for <code>match: json</code></td>
+</tr>
+<tr>
+<td><code>match</code></td>
+<td>C-01, C-04, C-05</td>
+<td><code>exact</code>, <code>exact_stripped</code>, <code>regex</code>, <code>numeric</code>, <code>json</code></td>
+</tr>
+<tr>
+<td><code>text</code></td>
+<td>C-02</td>
+<td>the passage to score (public domain or team-written)</td>
+</tr>
+<tr>
+<td><code>baseline</code></td>
+<td>C-02, C-03</td>
+<td>filled in by the builder: token logprobs, tolerance stats</td>
+</tr>
+<tr>
+<td><code>prefixRef</code></td>
+<td>C-03</td>
+<td>path to the hot-prefix file</td>
+</tr>
+<tr>
+<td><code>compare</code></td>
+<td>C-03</td>
+<td><code>text</code> or <code>logprobs</code></td>
+</tr>
+<tr>
+<td><code>template</code>, <code>nonceLength</code>, <code>nonceAlphabet</code></td>
+<td>C-05</td>
+<td>nonce generation</td>
+</tr>
+<tr>
+<td><code>maxTokens</code></td>
+<td>all</td>
+<td>generation cap</td>
+</tr>
+<tr>
+<td><code>minMargin</code></td>
+<td>C-01</td>
+<td>filled in by the builder: smallest top-1 vs top-2 logprob gap over all generated tokens</td>
+</tr>
+<tr>
+<td><code>tags</code></td>
+<td>all</td>
+<td>free-form</td>
+</tr>
+</tbody>
+</table>
+<p>The sidecar <code>&lt;set&gt;.meta.json</code> holds <code>{model, engine, engineVersion, dtype, kvCacheDtype, tp, createdAt, calibration: {runs, loadLevels, perProbeStats}}</code>. A set refuses to run against a mismatched target (FR-39).</p>
+<h2 id="the-golden-set-builder-high-margin-selection">The golden-set builder (high-margin selection)<a class="headerlink" href="#the-golden-set-builder-high-margin-selection" title="Permanent link">#</a></h2>
+<p>Inference is not batch-invariant: under different load the same temperature-0 prompt can produce different tokens when two candidates are almost tied. The builder therefore keeps only probes whose answers are <strong>far from any tie</strong>.</p>
+<div class="mermaid-wrap"><pre class="mermaid">flowchart TB
+  GEN[&quot;Generate candidates&lt;br/&gt;(templates × seeds)&quot;] --&gt; RUN[&quot;Run each candidate K times&lt;br/&gt;at 3+ load levels, logprobs=2&quot;]
+  RUN --&gt; STABLE{&quot;Same output&lt;br/&gt;every time?&quot;}
+  STABLE -- no --&gt; DROP[&quot;discard&quot;]
+  STABLE -- yes --&gt; MARGIN{&quot;min top1-top2 margin&lt;br/&gt;≥ threshold?&quot;}
+  MARGIN -- no --&gt; DROP
+  MARGIN -- yes --&gt; KEEP[&quot;keep + store minMargin,&lt;br/&gt;baseline stats&quot;]
+  KEEP --&gt; META[&quot;write set + meta.json&quot;]</pre></div>
+
+<p>Calibration for C-02 and C-03: run each probe N ≥ 30 times across load levels (idle, medium, high) and store the mean and the standard deviation of the per-token absolute deltas. The alert threshold defaults to <code>mean + k·std</code>, with <code>k</code> chosen on validation runs to meet the false-alert target.</p>
+<p>Spike <strong>LC-006</strong> measures how much nondeterminism there actually is on our hardware, and whether the pinned vLLM version offers a batch-invariant mode, before we freeze these defaults.</p>
+<h2 id="signals-and-detectors">Signals and detectors<a class="headerlink" href="#signals-and-detectors" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Signal</th>
+<th>Computed from</th>
+<th>Range</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pass_ratio</code></td>
+<td>C-01, C-04, C-05 outcomes over a sliding window</td>
+<td>0–1</td>
+</tr>
+<tr>
+<td><code>logprob_drift</code></td>
+<td>C-02: normalised distance to baseline, <code>(d − mean) / std</code></td>
+<td>≥ 0 (z-like)</td>
+</tr>
+<tr>
+<td><code>prefix_divergence</code></td>
+<td>C-03: fraction of hot-prefix probes with A ≠ B beyond tolerance</td>
+<td>0–1</td>
+</tr>
+<tr>
+<td><code>replica_disagreement</code></td>
+<td>C-04: fraction of probes where a replica disagrees with the majority</td>
+<td>0–1 per replica</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Detector</th>
+<th>Use</th>
+<th>Params</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>threshold</code></td>
+<td>simple bounds</td>
+<td><code>above</code> or <code>below</code>, <code>for</code></td>
+</tr>
+<tr>
+<td><code>ewma</code></td>
+<td>smooth noisy ratios</td>
+<td><code>alpha</code>, <code>above</code> or <code>below</code></td>
+</tr>
+<tr>
+<td><code>cusum</code></td>
+<td>small persistent shifts (weight drift)</td>
+<td><code>k</code> (slack), <code>h</code> (decision threshold)</td>
+</tr>
+</tbody>
+</table>
+<p>An alert sets <code>llmchaos_canary_alert{detector,target}=1</code>, emits an <code>AlertFired</code> event, and (in service mode) is picked up by the Prometheus alert rule <code>LLMCanaryContentFailure</code>.</p>
+<h2 id="scheduling-and-overhead">Scheduling and overhead<a class="headerlink" href="#scheduling-and-overhead" title="Permanent link">#</a></h2>
+<ul>
+<li>Each probe set has an <code>interval</code>. The scheduler adds ±20 % jitter so that it does not synchronise with batch boundaries.</li>
+<li>A token budget (<code>maxTokensPerMinute</code>) caps the cost. The overhead is measured in RQ3 at several rates.</li>
+<li>Canary requests carry <code>X-LLMChaos-Canary: 1</code>. The proxy can count them separately, and faults can include or exclude them.</li>
+<li>vLLM's request <code>priority</code> can deprioritise canaries <strong>only</strong> when the engine runs with priority scheduling. This is optional and documented in the spike.</li>
+</ul>
+<h2 id="known-limits-state-them-in-reports">Known limits (state them in reports)<a class="headerlink" href="#known-limits-state-them-in-reports" title="Permanent link">#</a></h2>
+<ol>
+<li><strong>Transient per-request corruption</strong> (F-MDL-02 on random requests) is detected only when it lands on a canary request. With canary share <em>s</em> of active KV blocks, the per-event detection chance is about <em>s</em>. This is a fundamental limit of sampling-based detection and an expected RQ2 finding.</li>
+<li><strong>Fingerprints are model- and engine-specific.</strong> Every model, engine or dtype change requires recalibration (FR-39 enforces it).</li>
+<li><strong>Prefix differential needs to know the hot prefixes</strong>: from configuration, or later from mining gateway logs.</li>
+<li><strong>The canary competes for capacity.</strong> Keep the rate within budget and measure it.</li>
+</ol></article>
+    <footer class="pager"><a class="prev" href="04-fault-catalog.html">← 04 · Fault catalog</a><a class="next" href="06-experiment-spec.html">06 · Experiment spec (llmchaos.dev/v1alpha1) →</a></footer>
+  </main>
+  <aside class="toc"><div class="toc">
+<ul>
+<li><a href="#goal">Goal</a></li>
+<li><a href="#what-a-silent-failure-looks-like">What a silent failure looks like</a></li>
+<li><a href="#probe-kinds">Probe kinds</a></li>
+<li><a href="#golden-set-format">Golden set format</a></li>
+<li><a href="#the-golden-set-builder-high-margin-selection">The golden-set builder (high-margin selection)</a></li>
+<li><a href="#signals-and-detectors">Signals and detectors</a></li>
+<li><a href="#scheduling-and-overhead">Scheduling and overhead</a></li>
+<li><a href="#known-limits-state-them-in-reports">Known limits (state them in reports)</a></li>
+</ul>
+</div>
+</aside>
+</div>
+<script type="module">
+  if (document.querySelector("pre.mermaid")) {
+    try {
+      const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs");
+      const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "neutral", securityLevel: "strict" });
+      await mermaid.run({ querySelector: "pre.mermaid" });
+    } catch (e) {
+      document.body.classList.add("mermaid-offline");
+    }
+  }
+</script>
+</body>
+</html>

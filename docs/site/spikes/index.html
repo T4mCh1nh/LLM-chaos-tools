@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spikes · LLM-Chaos docs</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/pygments.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html">LLM-Chaos<span>docs</span></a>
+  <span class="src">source: <code>docs/spikes/README.md</code> · generated, do not edit</span>
+</header>
+<div class="layout">
+  <nav class="sidebar"><div class="nav-section"><div class="nav-title">Project docs</div><ul>
+<li><a href="../index.html">LLM-Chaos documentation</a></li>
+<li><a href="../00-project-charter.html">00 · Project charter</a></li>
+<li><a href="../01-background-related-work.html">01 · Background &amp; related work</a></li>
+<li><a href="../02-requirements.html">02 · Requirements</a></li>
+<li><a href="../03-architecture.html">03 · Architecture</a></li>
+<li><a href="../04-fault-catalog.html">04 · Fault catalog</a></li>
+<li><a href="../05-canary-detection.html">05 · Canary &amp; silent-failure detection</a></li>
+<li><a href="../06-experiment-spec.html">06 · Experiment spec (llmchaos.dev/v1alpha1)</a></li>
+<li><a href="../07-evaluation-plan.html">07 · Evaluation plan</a></li>
+<li><a href="../08-roadmap.html">08 · Roadmap</a></li>
+<li><a href="../09-backlog.html">09 · Backlog (task cards)</a></li>
+<li><a href="../10-dev-environment.html">10 · Development environment</a></li>
+<li><a href="../11-demo-script.html">11 · Demo script</a></li>
+<li><a href="../12-risks.html">12 · Risks &amp; open decisions</a></li>
+<li><a href="../13-glossary.html">13 · Glossary</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Architecture decisions</div><ul>
+<li><a href="../adr/index.html">Architecture Decision Records</a></li>
+<li><a href="../adr/0001-python-monorepo-uv.html">ADR-0001: Python monorepo managed with uv</a></li>
+<li><a href="../adr/0002-vllm-first-pinned.html">ADR-0002: vLLM first, one pinned version</a></li>
+<li><a href="../adr/0003-fault-control-protocol-http.html">ADR-0003: One HTTP/JSON Fault Control Protocol for all injectors</a></li>
+<li><a href="../adr/0004-grafana-and-report-no-custom-ui.html">ADR-0004: Grafana + HTML report instead of a custom web UI</a></li>
+<li><a href="../adr/0005-markdown-source-of-truth.html">ADR-0005: Markdown is the docs source of truth; HTML is generated</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Spikes</div><ul>
+<li><a class="active" href="index.html">Spikes</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Vibe coding</div><ul>
+<li><a href="../vibe/index.html">Vibe coding playbook</a></li>
+<li><a href="../vibe/prompt-library.html">Prompt library</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Capstone</div><ul>
+<li><a href="../capstone/report-mapping.html">Capstone report mapping</a></li>
+</ul></div></nav>
+  <main class="content">
+    <article><h1 id="spikes">Spikes<a class="headerlink" href="#spikes" title="Permanent link">#</a></h1>
+<p>A spike is a <strong>time-boxed investigation</strong> that answers specific questions before we commit to a design. Each spike produces one note here, named <code>LC-xxx-short-title.md</code>, and often an ADR.</p>
+<table>
+<thead>
+<tr>
+<th>Spike</th>
+<th>Question</th>
+<th>Owner</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LC-005</td>
+<td>How do we hook vLLM workers and reach weights, KV blocks and prefix-cache blocks safely?</td>
+<td>R2</td>
+<td>planned</td>
+</tr>
+<tr>
+<td>LC-006</td>
+<td>How nondeterministic are temperature-0 outputs and logprobs under load?</td>
+<td>R3</td>
+<td>planned</td>
+</tr>
+<tr>
+<td>LC-007</td>
+<td>Can we control GPU clocks and power and use <code>tc</code> on our hardware?</td>
+<td>R4</td>
+<td>planned</td>
+</tr>
+</tbody>
+</table>
+<h2 id="rules">Rules<a class="headerlink" href="#rules" title="Permanent link">#</a></h2>
+<ul>
+<li>Answer the questions on the card. Write "unknown" rather than guessing.</li>
+<li>Cite sources: a file path and version for code, a URL for docs, the commands run and their output for experiments.</li>
+<li>Throwaway code stays in a branch and is never merged as-is.</li>
+</ul>
+<h2 id="template">Template<a class="headerlink" href="#template" title="Permanent link">#</a></h2>
+<div class="highlight"><pre><span></span><code><span class="gh"># Spike LC-xxx: &lt;title&gt;</span>
+
+<span class="k">-</span><span class="w"> </span>Time box: &lt;days&gt; · Owner: &lt;role&gt; · Date: YYYY-MM-DD
+<span class="k">-</span><span class="w"> </span>Environment: &lt;GPU, driver, CUDA, vLLM version, model&gt;
+
+<span class="gu">## Questions</span>
+<span class="k">1.</span> ...
+
+<span class="gu">## Findings</span>
+<span class="gu">### Q1</span>
+Answer, with evidence (file:line @ version, command + output).
+
+<span class="gu">## Recommendation</span>
+What to build, and which ADR to write or update.
+
+<span class="gu">## Open issues</span>
+What we still do not know, and the risk this carries.
+</code></pre></div></article>
+    <footer class="pager"><a class="prev" href="../adr/0005-markdown-source-of-truth.html">← ADR-0005: Markdown is the docs source of truth; HTML is generated</a><a class="next" href="../vibe/index.html">Vibe coding playbook →</a></footer>
+  </main>
+  <aside class="toc"><div class="toc">
+<ul>
+<li><a href="#rules">Rules</a></li>
+<li><a href="#template">Template</a></li>
+</ul>
+</div>
+</aside>
+</div>
+<script type="module">
+  if (document.querySelector("pre.mermaid")) {
+    try {
+      const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs");
+      const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "neutral", securityLevel: "strict" });
+      await mermaid.run({ querySelector: "pre.mermaid" });
+    } catch (e) {
+      document.body.classList.add("mermaid-offline");
+    }
+  }
+</script>
+</body>
+</html>

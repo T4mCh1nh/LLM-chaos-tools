@@ -1,0 +1,23 @@
+---
+description: Rules for fault implementations and injector services (proxy, node agent, engine plugin, k8s)
+globs: src/llm_chaos/faults/**, src/llm_chaos/proxy/**, src/llm_chaos/node_agent/**, src/llm_chaos/integrations/**, src/llm_chaos/k8s/**, src/llm_chaos/control/**, src/llm_chaos/safety/**
+alwaysApply: false
+---
+
+# Faults & injectors
+
+Context: `docs/04-fault-catalog.md`, `src/llm_chaos/faults/README.md`, `docs/03-architecture.md` (FCP + engine plugin design).
+
+- Each fault has a pure params model in `faults/<layer>/params.py` and an executor next to it. Register it in the registry with its injector kind and `max_ttl`.
+- `inject()` records an undo log for reversible faults. `recover()` is **idempotent** and works after a partial or failed inject.
+- Every random choice uses `ctx.rng`. The chosen targets (blocks, indices, bits) go into `status().details`.
+- Injectors are built with `control.create_fcp_app(...)`, which provides auth, the lab guard, leases and idempotency. Do not re-implement them.
+- Host-state changes (clocks, power limit, tc qdisc) are written to the safety state file **before** they are applied.
+- Engine plugin:
+  - activate only in worker processes;
+  - apply faults only at the safe point between steps;
+  - with no fault queued, the hook costs one cheap check;
+  - never import vllm or torch at module top level;
+  - cite the vLLM file and version for every internal you use. If you are unsure an attribute exists, say so and suggest a spike.
+- Faults inside the forward pass require `--enforce-eager`. The executor must detect CUDA-graph mode and reject the fault.
+- Never execute injections yourself. Write tests: params validation, CPU-array logic, idempotent recovery. GPU tests are `@pytest.mark.gpu`.

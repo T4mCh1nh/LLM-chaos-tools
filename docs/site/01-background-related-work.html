@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01 · Background &amp; related work · LLM-Chaos docs</title>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/pygments.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html">LLM-Chaos<span>docs</span></a>
+  <span class="src">source: <code>docs/01-background-related-work.md</code> · generated, do not edit</span>
+</header>
+<div class="layout">
+  <nav class="sidebar"><div class="nav-section"><div class="nav-title">Project docs</div><ul>
+<li><a href="index.html">LLM-Chaos documentation</a></li>
+<li><a href="00-project-charter.html">00 · Project charter</a></li>
+<li><a class="active" href="01-background-related-work.html">01 · Background &amp; related work</a></li>
+<li><a href="02-requirements.html">02 · Requirements</a></li>
+<li><a href="03-architecture.html">03 · Architecture</a></li>
+<li><a href="04-fault-catalog.html">04 · Fault catalog</a></li>
+<li><a href="05-canary-detection.html">05 · Canary &amp; silent-failure detection</a></li>
+<li><a href="06-experiment-spec.html">06 · Experiment spec (llmchaos.dev/v1alpha1)</a></li>
+<li><a href="07-evaluation-plan.html">07 · Evaluation plan</a></li>
+<li><a href="08-roadmap.html">08 · Roadmap</a></li>
+<li><a href="09-backlog.html">09 · Backlog (task cards)</a></li>
+<li><a href="10-dev-environment.html">10 · Development environment</a></li>
+<li><a href="11-demo-script.html">11 · Demo script</a></li>
+<li><a href="12-risks.html">12 · Risks &amp; open decisions</a></li>
+<li><a href="13-glossary.html">13 · Glossary</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Architecture decisions</div><ul>
+<li><a href="adr/index.html">Architecture Decision Records</a></li>
+<li><a href="adr/0001-python-monorepo-uv.html">ADR-0001: Python monorepo managed with uv</a></li>
+<li><a href="adr/0002-vllm-first-pinned.html">ADR-0002: vLLM first, one pinned version</a></li>
+<li><a href="adr/0003-fault-control-protocol-http.html">ADR-0003: One HTTP/JSON Fault Control Protocol for all injectors</a></li>
+<li><a href="adr/0004-grafana-and-report-no-custom-ui.html">ADR-0004: Grafana + HTML report instead of a custom web UI</a></li>
+<li><a href="adr/0005-markdown-source-of-truth.html">ADR-0005: Markdown is the docs source of truth; HTML is generated</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Spikes</div><ul>
+<li><a href="spikes/index.html">Spikes</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Vibe coding</div><ul>
+<li><a href="vibe/index.html">Vibe coding playbook</a></li>
+<li><a href="vibe/prompt-library.html">Prompt library</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Capstone</div><ul>
+<li><a href="capstone/report-mapping.html">Capstone report mapping</a></li>
+</ul></div></nav>
+  <main class="content">
+    <article><h1 id="01-background-related-work">01 · Background &amp; related work<a class="headerlink" href="#01-background-related-work" title="Permanent link">#</a></h1>
+<blockquote>
+<p><strong>Citation hygiene:</strong> every reference must be checked (authors, venue, year, link) before it goes into a capstone report. Entries marked ⚠ come from the ideation sheet or from memory and are <strong>unverified</strong>. R5 owns the check (card LC-002).</p>
+</blockquote>
+<h2 id="chaos-engineering">Chaos engineering<a class="headerlink" href="#chaos-engineering" title="Permanent link">#</a></h2>
+<p>Chaos engineering is the discipline of experimenting on a system to build confidence that it can withstand turbulent conditions in production. Its core loop is:</p>
+<ol>
+<li>define a measurable <strong>steady state</strong>;</li>
+<li>form a hypothesis that it holds during a real-world event;</li>
+<li>inject that event with a minimal <strong>blast radius</strong>;</li>
+<li>try to disprove the hypothesis;</li>
+<li>automate the experiment.</li>
+</ol>
+<p>References:</p>
+<ul>
+<li>Basiri, A. et al., "Chaos Engineering", <em>IEEE Software</em> 33(3), 2016.</li>
+<li>Principles of Chaos Engineering, principlesofchaos.org.</li>
+</ul>
+<p><strong>Tools.</strong> Netflix Chaos Monkey (instance termination); <strong>Chaos Mesh</strong> and <strong>LitmusChaos</strong> (CNCF projects: pod, network, IO, stress, time and kernel faults on Kubernetes); <strong>Chaos Toolkit</strong> (declarative experiments with steady-state hypothesis, method and rollbacks, which is the closest model for our spec format); <strong>Toxiproxy</strong> (TCP proxy that simulates network conditions); cloud services such as AWS Fault Injection Service and Azure Chaos Studio.</p>
+<p><strong>What they cannot do for LLM serving.</strong> These tools operate at the container, OS and network level and treat the inference engine as a black box. They have no notion of a KV block, a prefix-cache entry, a weight shard or a tensor-parallel all-reduce, and their probes check availability and latency, not the <em>correctness of generated text</em>.</p>
+<p>A newer group of tools applies chaos ideas to <strong>LLM applications and agents</strong>: injecting API timeouts, rate limits or malformed responses on the client side. They test how the <em>application</em> copes with a misbehaving model API, not how the <em>serving stack</em> fails.</p>
+<h2 id="silent-data-corruption-sdc-in-hardware">Silent data corruption (SDC) in hardware<a class="headerlink" href="#silent-data-corruption-sdc-in-hardware" title="Permanent link">#</a></h2>
+<ul>
+<li>Hochschild, P. H. et al., "Cores that don't count", <em>HotOS</em> 2021 (Google). Mercurial cores produce wrong results without errors.</li>
+<li>Dixit, H. D. et al., "Silent Data Corruptions at Scale", 2021, and "Detecting Silent Data Corruptions in the Wild", 2022 (Meta). SDC appears at fleet scale and needs dedicated detection.</li>
+<li>Llama Team, "The Llama 3 Herd of Models", 2024. Reports frequent hardware-related interruptions during large-scale training, including GPU failures and silent data corruption.</li>
+<li>GPU memory bit flips through Rowhammer-style effects on GDDR memory have been demonstrated against ML workloads (e.g. "GPUHammer", 2025 ⚠). This motivates bit-flip fault models for model state.</li>
+<li>⚠ "Understanding Silent Data Corruption in LLM Training", 2025: SDC effects on LLM <em>training</em>. We focus on <em>serving</em>.</li>
+<li>NVIDIA DCGM provides health checks and diagnostics (XID errors, ECC counters). They catch reported hardware errors, not silent wrong results.</li>
+</ul>
+<h2 id="fault-injection-for-deep-learning">Fault injection for deep learning<a class="headerlink" href="#fault-injection-for-deep-learning" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Level</th>
+<th>Typical use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PyTorchFI (Mahmoud et al., DSN-W 2020)</td>
+<td>runtime perturbation of PyTorch neurons and weights</td>
+<td>DNN resilience studies</td>
+</tr>
+<tr>
+<td>TensorFI (Chen et al., ISSRE 2020)</td>
+<td>TensorFlow graph operators</td>
+<td>resilience studies</td>
+</tr>
+<tr>
+<td>NVBitFI (Tsai et al., DSN 2021)</td>
+<td>GPU instruction-level via binary instrumentation</td>
+<td>architecture-level vulnerability</td>
+</tr>
+<tr>
+<td>GoldenEye (Mahmoud et al., DSN 2022)</td>
+<td>numerical formats in DNN accelerators</td>
+<td>number-format resilience</td>
+</tr>
+<tr>
+<td>Li et al., SC 2017</td>
+<td>error propagation in DNN accelerators</td>
+<td>foundational analysis</td>
+</tr>
+</tbody>
+</table>
+<p>These are <strong>offline research harnesses</strong>. They run a model in one process and measure accuracy. They do not target LLM serving structures (paged KV cache, shared prefix cache, continuous batching, TP collectives), do not run against a live server under load, and do not integrate with operations tooling (metrics, alerts, dashboards).</p>
+<h2 id="llm-serving-internals-that-matter-for-faults">LLM serving internals that matter for faults<a class="headerlink" href="#llm-serving-internals-that-matter-for-faults" title="Permanent link">#</a></h2>
+<ul>
+<li><strong>PagedAttention / vLLM</strong> (Kwon et al., SOSP 2023). The KV cache is split into fixed-size blocks indexed by per-request block tables. Faults can target specific blocks, layers and K/V tensors.</li>
+<li><strong>Automatic prefix caching</strong> (vLLM) and <strong>RadixAttention</strong> (SGLang; Zheng et al., 2024). Identical prefixes share KV blocks across requests. One corrupted shared block can therefore affect many requests, until eviction or a cache reset. vLLM also supports a per-request <code>cache_salt</code> that isolates cache sharing. We use it to force a <em>fresh</em> computation for differential canaries.</li>
+<li><strong>Tensor parallelism</strong> (Megatron-LM; Shoeybi et al., 2019). Every layer performs all-reduces across GPUs, so a slow or faulty rank slows down or corrupts all of them.</li>
+<li><strong>CUDA graphs.</strong> vLLM captures decode steps as CUDA graphs. Python hooks inside the forward pass do not run during graph replay, which constrains <em>where</em> faults can be injected (see the architecture doc).</li>
+<li><strong>Fault tolerance in LLM serving.</strong> DéjàVu (Strati et al., ICML 2024) streams and replicates the KV cache for fast recovery from failures. It addresses <em>fail-stop</em> failures, while we address <em>silent</em> ones.</li>
+<li>⚠ Ideation-sheet papers on bit flips in shared KV caches and on KV block hijacking ("Bit-flip shared KV", "BlockJack"). Verify the exact titles and claims before citing.</li>
+</ul>
+<h2 id="nondeterminism-of-llm-inference">Nondeterminism of LLM inference<a class="headerlink" href="#nondeterminism-of-llm-inference" title="Permanent link">#</a></h2>
+<p>Even at temperature 0, LLM outputs can change with batch size and concurrent load, because GPU kernels are not batch-invariant (Thinking Machines Lab, "Defeating Nondeterminism in LLM Inference", 2025). This directly affects canary design. A naive "same prompt → same answer" check produces false alarms under load. Our answer is high-margin probe selection, calibration under load, and tolerance bands on logprobs (<a href="05-canary-detection.html">05-canary-detection.md</a>).</p>
+<h2 id="monitoring-llm-serving-today">Monitoring LLM serving today<a class="headerlink" href="#monitoring-llm-serving-today" title="Permanent link">#</a></h2>
+<p>Typical production monitoring combines engine metrics (vLLM's Prometheus endpoint: queue length, KV usage, latency histograms), GPU telemetry (DCGM exporter), gateway metrics (status codes, latency) and offline or periodic quality evaluations of application outputs. None of these is a <em>continuous, infrastructure-level correctness signal</em> that is tied to the serving stack and can localise a failing replica or cache.</p>
+<h2 id="gap-analysis">Gap analysis<a class="headerlink" href="#gap-analysis" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>Chaos Mesh / Litmus</th>
+<th>Chaos Toolkit</th>
+<th>Toxiproxy</th>
+<th>PyTorchFI / NVBitFI</th>
+<th>DCGM diag</th>
+<th><strong>LLM-Chaos</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Infra faults (pod, process, network)</td>
+<td>✅</td>
+<td>✅ (drivers)</td>
+<td>network only</td>
+<td>❌</td>
+<td>❌</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>In-engine model-state faults (weights, KV, prefix cache)</td>
+<td>❌</td>
+<td>❌</td>
+<td>❌</td>
+<td>partial (weights/neurons, offline)</td>
+<td>❌</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>Aware of LLM serving structures (blocks, prefix sharing, TP)</td>
+<td>❌</td>
+<td>❌</td>
+<td>❌</td>
+<td>❌</td>
+<td>❌</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>Detects <em>silent</em> wrong output</td>
+<td>❌</td>
+<td>❌</td>
+<td>❌</td>
+<td>offline accuracy only</td>
+<td>hardware tests only</td>
+<td>✅ (canary)</td>
+</tr>
+<tr>
+<td>Runs against a live server under load</td>
+<td>✅</td>
+<td>✅</td>
+<td>✅</td>
+<td>❌</td>
+<td>maintenance mode</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>Ops integration (Prometheus, Grafana, alerts)</td>
+<td>✅</td>
+<td>partial</td>
+<td>❌</td>
+<td>❌</td>
+<td>✅ (metrics)</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>Declarative, reproducible experiments</td>
+<td>✅</td>
+<td>✅</td>
+<td>❌</td>
+<td>scripts</td>
+<td>❌</td>
+<td>✅</td>
+</tr>
+</tbody>
+</table>
+<h2 id="our-contributions">Our contributions<a class="headerlink" href="#our-contributions" title="Permanent link">#</a></h2>
+<ul>
+<li><strong>C1, LLM-aware fault library.</strong> Reversible, seeded, TTL-guarded fault injection inside a production inference engine, covering weights, the paged KV cache, the <em>shared prefix cache</em> and TP communication, plus infra, GPU and API faults behind one protocol (FCP).</li>
+<li><strong>C2, content-level canary detection.</strong> Five probe kinds, including a <em>prefix-cache differential</em> probe (cache hit vs <code>cache_salt</code>-forced miss) and a high-margin golden-set builder that is robust to inference nondeterminism.</li>
+<li><strong>C3, empirical study.</strong> Which faults are loud and which are silent, how well canaries detect them versus classic monitoring, and at what cost (RQ1–RQ3).</li>
+<li><strong>C4, open-source tooling.</strong> CLI, experiment spec, dashboards and reports that an SRE team can adopt.</li>
+</ul></article>
+    <footer class="pager"><a class="prev" href="00-project-charter.html">← 00 · Project charter</a><a class="next" href="02-requirements.html">02 · Requirements →</a></footer>
+  </main>
+  <aside class="toc"><div class="toc">
+<ul>
+<li><a href="#chaos-engineering">Chaos engineering</a></li>
+<li><a href="#silent-data-corruption-sdc-in-hardware">Silent data corruption (SDC) in hardware</a></li>
+<li><a href="#fault-injection-for-deep-learning">Fault injection for deep learning</a></li>
+<li><a href="#llm-serving-internals-that-matter-for-faults">LLM serving internals that matter for faults</a></li>
+<li><a href="#nondeterminism-of-llm-inference">Nondeterminism of LLM inference</a></li>
+<li><a href="#monitoring-llm-serving-today">Monitoring LLM serving today</a></li>
+<li><a href="#gap-analysis">Gap analysis</a></li>
+<li><a href="#our-contributions">Our contributions</a></li>
+</ul>
+</div>
+</aside>
+</div>
+<script type="module">
+  if (document.querySelector("pre.mermaid")) {
+    try {
+      const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs");
+      const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "neutral", securityLevel: "strict" });
+      await mermaid.run({ querySelector: "pre.mermaid" });
+    } catch (e) {
+      document.body.classList.add("mermaid-offline");
+    }
+  }
+</script>
+</body>
+</html>

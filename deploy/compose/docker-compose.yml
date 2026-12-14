@@ -1,0 +1,64 @@
+# DRAFT: validated and completed in LC-004. Do not rely on it before that card is done.
+# Local lab stack on one GPU host: vLLM + Prometheus + Grafana (+ DCGM exporter).
+# The llm-chaos services (proxy, canary, node agent) run on the host during development,
+# and get their own containers in LC-040.
+name: llmchaos-lab
+
+services:
+  vllm:
+    # LC-030 replaces this with the engine image (pinned vLLM + llm-chaos plugin) from deploy/docker/.
+    image: ${VLLM_IMAGE:?set VLLM_IMAGE to a pinned tag in .env}
+    # Check the argument style against the pinned image's entrypoint in LC-004.
+    command:
+      - --model=${VLLM_MODEL}
+      - --tensor-parallel-size=${VLLM_TP_SIZE:-1}
+      - --gpu-memory-utilization=${VLLM_GPU_MEMORY_UTILIZATION:-0.85}
+      - --enable-prefix-caching
+    environment:
+      HF_TOKEN: ${HF_TOKEN:-}
+      VLLM_SERVER_DEV_MODE: ${VLLM_SERVER_DEV_MODE:-0}
+      LLMCHAOS_LAB_MODE: ${LLMCHAOS_LAB_MODE:-0}
+      LLMCHAOS_FCP_TOKEN: ${LLMCHAOS_FCP_TOKEN:-}
+    ports:
+      - "8000:8000"
+      # - "9410-9411:9410-9411"   # engine plugin FCP (one per rank), from LC-030
+    volumes:
+      - hf-cache:/root/.cache/huggingface
+    ipc: host
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  prometheus:
+    image: prom/prometheus:${PROMETHEUS_TAG:-v2.53.0}
+    volumes:
+      - ../prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ../prometheus/rules:/etc/prometheus/rules:ro
+    ports:
+      - "9090:9090"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # scrape llm-chaos services running on the host
+
+  grafana:
+    image: grafana/grafana:${GRAFANA_TAG:-11.1.0}
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    volumes:
+      - ../grafana/provisioning:/etc/grafana/provisioning:ro
+      - ../grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "3000:3000"
+
+  # dcgm-exporter:            # GPU health/utilisation metrics, enabled in LC-004 (pin a tag that matches the driver)
+  #   image: nvcr.io/nvidia/k8s/dcgm-exporter:<pinned-tag>
+  #   cap_add: [SYS_ADMIN]
+  #   ports: ["9400:9400"]
+  #   deploy: {resources: {reservations: {devices: [{driver: nvidia, count: all, capabilities: [gpu]}]}}}
+
+volumes:
+  hf-cache:

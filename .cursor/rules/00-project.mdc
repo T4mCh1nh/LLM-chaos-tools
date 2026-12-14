@@ -1,0 +1,21 @@
+---
+description: LLM-Chaos project rules. Always loaded. The canonical source is AGENTS.md.
+globs:
+alwaysApply: true
+---
+
+# LLM-Chaos: project rules (summary of AGENTS.md)
+
+- Read `AGENTS.md` before coding. It wins over this file if they conflict.
+- Work only on a task card `LC-xxx` from `docs/09-backlog.md`. Restate its acceptance criteria and propose a plan first. Cards tagged `[design]` need human approval before you edit.
+- The module contract is `src/llm_chaos/<package>/README.md`, and the system contract is `docs/03-architecture.md` (FCP, layering, metrics, ports).
+- Hard rules:
+  - the control plane never imports torch or vllm;
+  - all injections go through FCP;
+  - TTL lease + idempotent `recover()` + exact undo;
+  - lab guard always on;
+  - canary verdicts are content-based;
+  - seeded randomness;
+  - contract change = doc change in the same PR.
+- Safety: never run fault injections or privileged commands (`nvidia-smi -pl/-lgc`, `tc`, `kill`, `kubectl delete`). Write them in a code block for the human. Never target non-lab hosts. Never commit secrets or weights. Never weaken tests. Never edit `docs/site/`.
+- Verify with `make lint test`. Docs: edit the Markdown, then run `make docs`.

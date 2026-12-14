@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LLM-Chaos documentation · LLM-Chaos docs</title>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/pygments.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html">LLM-Chaos<span>docs</span></a>
+  <span class="src">source: <code>docs/README.md</code> · generated, do not edit</span>
+</header>
+<div class="layout">
+  <nav class="sidebar"><div class="nav-section"><div class="nav-title">Project docs</div><ul>
+<li><a class="active" href="index.html">LLM-Chaos documentation</a></li>
+<li><a href="00-project-charter.html">00 · Project charter</a></li>
+<li><a href="01-background-related-work.html">01 · Background &amp; related work</a></li>
+<li><a href="02-requirements.html">02 · Requirements</a></li>
+<li><a href="03-architecture.html">03 · Architecture</a></li>
+<li><a href="04-fault-catalog.html">04 · Fault catalog</a></li>
+<li><a href="05-canary-detection.html">05 · Canary &amp; silent-failure detection</a></li>
+<li><a href="06-experiment-spec.html">06 · Experiment spec (llmchaos.dev/v1alpha1)</a></li>
+<li><a href="07-evaluation-plan.html">07 · Evaluation plan</a></li>
+<li><a href="08-roadmap.html">08 · Roadmap</a></li>
+<li><a href="09-backlog.html">09 · Backlog (task cards)</a></li>
+<li><a href="10-dev-environment.html">10 · Development environment</a></li>
+<li><a href="11-demo-script.html">11 · Demo script</a></li>
+<li><a href="12-risks.html">12 · Risks &amp; open decisions</a></li>
+<li><a href="13-glossary.html">13 · Glossary</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Architecture decisions</div><ul>
+<li><a href="adr/index.html">Architecture Decision Records</a></li>
+<li><a href="adr/0001-python-monorepo-uv.html">ADR-0001: Python monorepo managed with uv</a></li>
+<li><a href="adr/0002-vllm-first-pinned.html">ADR-0002: vLLM first, one pinned version</a></li>
+<li><a href="adr/0003-fault-control-protocol-http.html">ADR-0003: One HTTP/JSON Fault Control Protocol for all injectors</a></li>
+<li><a href="adr/0004-grafana-and-report-no-custom-ui.html">ADR-0004: Grafana + HTML report instead of a custom web UI</a></li>
+<li><a href="adr/0005-markdown-source-of-truth.html">ADR-0005: Markdown is the docs source of truth; HTML is generated</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Spikes</div><ul>
+<li><a href="spikes/index.html">Spikes</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Vibe coding</div><ul>
+<li><a href="vibe/index.html">Vibe coding playbook</a></li>
+<li><a href="vibe/prompt-library.html">Prompt library</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Capstone</div><ul>
+<li><a href="capstone/report-mapping.html">Capstone report mapping</a></li>
+</ul></div></nav>
+  <main class="content">
+    <article><h1 id="llm-chaos-documentation">LLM-Chaos documentation<a class="headerlink" href="#llm-chaos-documentation" title="Permanent link">#</a></h1>
+<blockquote>
+<p>Chaos engineering for LLM serving. LLM-Chaos injects realistic hardware and software faults into an inference stack (vLLM) and checks whether your monitoring would notice. Canary probes catch the <em>silent</em> failures that dashboards miss.</p>
+</blockquote>
+<p><strong>Status:</strong> pre-implementation (specs + structure) · <strong>Docs version:</strong> 0.1 · <strong>Last updated:</strong> 2026-12-11</p>
+<p>Markdown files in <code>docs/</code> are the <strong>source of truth</strong>. The HTML site in <code>docs/site/</code> is generated with <code>make docs</code> (or <code>uv run scripts/build_docs.py</code>). Never edit the HTML by hand.</p>
+<h2 id="reading-order">Reading order<a class="headerlink" href="#reading-order" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Document</th>
+<th>Answers</th>
+<th>Read it if you are</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>00</td>
+<td><a href="00-project-charter.html">Project charter</a></td>
+<td>Why, what, who, success criteria</td>
+<td>everyone, first</td>
+</tr>
+<tr>
+<td>01</td>
+<td><a href="01-background-related-work.html">Background &amp; related work</a></td>
+<td>What exists, what the gap is</td>
+<td>reviewers, report writers</td>
+</tr>
+<tr>
+<td>02</td>
+<td><a href="02-requirements.html">Requirements</a></td>
+<td>FR/NFR, use cases, MoSCoW</td>
+<td>everyone</td>
+</tr>
+<tr>
+<td>03</td>
+<td><a href="03-architecture.html">Architecture</a></td>
+<td>Components, FCP protocol, layering, metrics</td>
+<td>every developer</td>
+</tr>
+<tr>
+<td>04</td>
+<td><a href="04-fault-catalog.html">Fault catalog</a></td>
+<td>Every fault: mechanism, params, symptoms, safety</td>
+<td>R2, R4</td>
+</tr>
+<tr>
+<td>05</td>
+<td><a href="05-canary-detection.html">Canary &amp; detection</a></td>
+<td>How silent failures are detected</td>
+<td>R3</td>
+</tr>
+<tr>
+<td>06</td>
+<td><a href="06-experiment-spec.html">Experiment spec</a></td>
+<td>YAML schema reference</td>
+<td>R1, everyone writing experiments</td>
+</tr>
+<tr>
+<td>07</td>
+<td><a href="07-evaluation-plan.html">Evaluation plan</a></td>
+<td>Research questions, metrics, campaigns</td>
+<td>R5, report writers</td>
+</tr>
+<tr>
+<td>08</td>
+<td><a href="08-roadmap.html">Roadmap</a></td>
+<td>Milestones, sprints, checkpoints</td>
+<td>everyone</td>
+</tr>
+<tr>
+<td>09</td>
+<td><a href="09-backlog.html">Backlog</a></td>
+<td>Task cards <code>LC-xxx</code> (input for vibe coding)</td>
+<td>everyone, daily</td>
+</tr>
+<tr>
+<td>10</td>
+<td><a href="10-dev-environment.html">Dev environment</a></td>
+<td>Hardware, setup, ports, env vars</td>
+<td>everyone, week 1</td>
+</tr>
+<tr>
+<td>11</td>
+<td><a href="11-demo-script.html">Demo script</a></td>
+<td>The defence demo, minute by minute</td>
+<td>everyone, before reviews</td>
+</tr>
+<tr>
+<td>12</td>
+<td><a href="12-risks.html">Risks &amp; open decisions</a></td>
+<td>Risk register, decisions pending</td>
+<td>R1, supervisor</td>
+</tr>
+<tr>
+<td>13</td>
+<td><a href="13-glossary.html">Glossary</a></td>
+<td>Terms</td>
+<td>newcomers</td>
+</tr>
+</tbody>
+</table>
+<p>Other sections:</p>
+<ul>
+<li><a href="adr/index.html">Architecture Decision Records</a></li>
+<li><a href="spikes/index.html">Spikes</a>: time-boxed investigations</li>
+<li><a href="vibe/index.html">Vibe coding playbook</a> and <a href="vibe/prompt-library.html">prompt library</a></li>
+<li><a href="capstone/report-mapping.html">Capstone report mapping</a>: how these docs map to the FPT capstone reports</li>
+</ul>
+<h2 id="id-conventions">ID conventions<a class="headerlink" href="#id-conventions" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Prefix</th>
+<th>Meaning</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FR-xx</code> / <code>NFR-xx</code></td>
+<td>Functional / non-functional requirement</td>
+<td>FR-32</td>
+</tr>
+<tr>
+<td><code>F-&lt;LAYER&gt;-nn</code></td>
+<td>Fault in the catalog (layers API, INF, GPU, MDL, COM)</td>
+<td>F-MDL-03</td>
+</tr>
+<tr>
+<td><code>C-nn</code></td>
+<td>Canary probe kind</td>
+<td>C-03</td>
+</tr>
+<tr>
+<td><code>LC-xxx</code></td>
+<td>Task card in the backlog</td>
+<td>LC-033</td>
+</tr>
+<tr>
+<td><code>RQn</code></td>
+<td>Research question</td>
+<td>RQ2</td>
+</tr>
+<tr>
+<td><code>ADR-nnnn</code></td>
+<td>Architecture decision</td>
+<td>ADR-0002</td>
+</tr>
+</tbody>
+</table>
+<h2 id="tom-tat-tieng-viet">Tóm tắt tiếng Việt<a class="headerlink" href="#tom-tat-tieng-viet" title="Permanent link">#</a></h2>
+<p><strong>LLM-Chaos</strong> là bộ công cụ chaos engineering cho hệ thống phục vụ LLM (bắt đầu với vLLM). Công cụ cố ý gây lỗi ở năm tầng: API, hạ tầng, GPU, trạng thái model (trọng số, KV cache, prefix cache) và giao tiếp đa GPU. Song song, một hệ thống <strong>canary</strong> liên tục gửi các truy vấn kiểm tra có đáp án biết trước để phát hiện <strong>lỗi im lặng</strong>. Đây là loại lỗi mà server vẫn trả <code>200 OK</code>, độ trễ bình thường, dashboard vẫn xanh, nhưng câu trả lời đã sai.</p>
+<ul>
+<li><strong>Điểm mới:</strong> đưa lỗi vào bên trong engine suy luận (lật bit KV cache, đầu độc prefix cache dùng chung, làm chậm một rank tensor-parallel), kết hợp với lớp phát hiện ở mức vận hành (Prometheus, Grafana, cảnh báo) và một nghiên cứu đánh giá có số liệu (tỉ lệ phát hiện, thời gian phát hiện, tỉ lệ báo động giả, chi phí).</li>
+<li><strong>Demo chính:</strong> đầu độc prefix cache của system prompt. Dashboard "Classic health" vẫn xanh, dashboard "Canary truth" chuyển đỏ trong vài chục giây, rồi hệ thống tự phục hồi.</li>
+<li><strong>Cách làm việc:</strong> mọi việc đi theo thẻ <code>LC-xxx</code> trong <a href="09-backlog.html">Backlog</a>. Vibe coding theo <a href="vibe/index.html">playbook</a>, quy tắc cho AI nằm ở <code>AGENTS.md</code>.</li>
+</ul></article>
+    <footer class="pager"><span></span><a class="next" href="00-project-charter.html">00 · Project charter →</a></footer>
+  </main>
+  <aside class="toc"><div class="toc">
+<ul>
+<li><a href="#reading-order">Reading order</a></li>
+<li><a href="#id-conventions">ID conventions</a></li>
+<li><a href="#tom-tat-tieng-viet">Tóm tắt tiếng Việt</a></li>
+</ul>
+</div>
+</aside>
+</div>
+<script type="module">
+  if (document.querySelector("pre.mermaid")) {
+    try {
+      const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs");
+      const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "neutral", securityLevel: "strict" });
+      await mermaid.run({ querySelector: "pre.mermaid" });
+    } catch (e) {
+      document.body.classList.add("mermaid-offline");
+    }
+  }
+</script>
+</body>
+</html>

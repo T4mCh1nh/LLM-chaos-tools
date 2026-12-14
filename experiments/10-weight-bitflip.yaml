@@ -1,0 +1,45 @@
+# Persistent silent corruption: flip exponent MSBs in one MLP weight matrix, restore bit-exactly afterwards.
+apiVersion: llmchaos.dev/v1alpha1
+kind: Experiment
+metadata:
+  name: weight-bitflip
+  description: Flip 16 exponent-MSB bits in layer 10 down_proj and check that the logprob fingerprint notices.
+  labels: {milestone: m2, layer: model}
+spec:
+  seed: 1234
+  targets:
+    engine:
+      kind: vllm
+      baseUrl: "http://localhost:8000"
+      model: "Qwen/Qwen2.5-1.5B-Instruct"
+      control: ["http://localhost:9410"]          # one FCP endpoint per worker rank
+    proxy: {baseUrl: "http://localhost:8080", control: "http://localhost:9401"}
+    prometheus: {url: "http://localhost:9090"}
+  load: {pattern: poisson, rps: 4, dataset: "builtin:chat-mix-small", maxTokens: 128, captureReference: true}
+  canary:
+    mode: embedded
+    via: proxy
+    probeSets:
+      - {ref: canary-sets/golden-v0.example.jsonl, kind: golden_exact, interval: 5s}
+      - {ref: canary-sets/fingerprint-v0.example.jsonl, kind: logprob_fingerprint, interval: 10s}
+    detectors:
+      - {name: fp-drift, kind: cusum, signal: logprob_drift, params: {k: 0.5, h: 5.0}}
+      - {name: golden-pass, kind: threshold, signal: pass_ratio, params: {below: 0.9}, for: 20s}
+  steadyState:
+    duration: 60s
+    hypotheses:
+      - {name: canary-healthy, canary: pass_ratio, op: ">=", value: 0.95}
+  faults:
+    - name: flip-down-proj
+      type: model.weight_bitflip
+      injector: engine
+      start: 30s
+      duration: 120s
+      ttl: 300s
+      params:
+        parameter: "model.layers.10.mlp.down_proj.weight"   # exact names checked against named_parameters() in LC-005
+        elements: 16
+        bit: exponent_msb
+        ranks: all
+  recovery: {verify: 60s}
+  report: {formats: [html, json]}

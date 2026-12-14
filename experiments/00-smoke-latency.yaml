@@ -1,0 +1,38 @@
+# Loud fault baseline: classic monitoring should catch it, the canary must NOT raise a content alarm.
+apiVersion: llmchaos.dev/v1alpha1
+kind: Experiment
+metadata:
+  name: smoke-latency
+  description: Add 800 ms of latency to 50% of requests at the gateway.
+  labels: {milestone: m1, layer: api}
+spec:
+  seed: 42
+  targets:
+    engine: {kind: vllm, baseUrl: "http://localhost:8000", model: "Qwen/Qwen2.5-1.5B-Instruct"}
+    proxy: {baseUrl: "http://localhost:8080", control: "http://localhost:9401"}
+    prometheus: {url: "http://localhost:9090"}
+  load: {pattern: poisson, rps: 4, dataset: "builtin:chat-mix-small", maxTokens: 128, stream: true}
+  canary:
+    mode: embedded
+    via: proxy
+    probeSets:
+      - {ref: canary-sets/golden-v0.example.jsonl, kind: golden_exact, interval: 5s}
+    detectors:
+      - {name: golden-pass, kind: threshold, signal: pass_ratio, params: {below: 0.9}, for: 20s}
+  steadyState:
+    duration: 60s
+    evalInterval: 5s
+    hypotheses:
+      - {name: canary-healthy, canary: pass_ratio, op: ">=", value: 0.95}
+  faults:
+    - name: slow-gateway
+      type: api.latency
+      injector: proxy
+      start: 30s
+      duration: 90s
+      ttl: 180s
+      params: {delay: 800ms, jitter: 200ms, probability: 0.5, excludeCanary: false}
+  abort:
+    - {name: error-storm, promql: 'sum(rate(llmchaos_proxy_requests_total{code=~"5.."}[30s])) / sum(rate(llmchaos_proxy_requests_total[30s]))', op: ">", value: 0.5, for: 15s}
+  recovery: {verify: 30s}
+  report: {formats: [html, json]}

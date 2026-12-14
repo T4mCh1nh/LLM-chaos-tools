@@ -1,0 +1,33 @@
+# Loud infrastructure fault: kill the engine process (compose restarts it).
+apiVersion: llmchaos.dev/v1alpha1
+kind: Experiment
+metadata:
+  name: process-kill
+  description: SIGKILL the vLLM server and measure detection and recovery time.
+  labels: {milestone: m1, layer: infra}
+spec:
+  seed: 11
+  targets:
+    engine: {kind: vllm, baseUrl: "http://localhost:8000", model: "Qwen/Qwen2.5-1.5B-Instruct"}
+    proxy: {baseUrl: "http://localhost:8080", control: "http://localhost:9401"}
+    node: {control: "http://localhost:9402"}
+    prometheus: {url: "http://localhost:9090"}
+  load: {pattern: constant, rps: 2, dataset: "builtin:chat-mix-small", maxTokens: 64}
+  canary:
+    mode: embedded
+    via: proxy
+    probeSets:
+      - {ref: canary-sets/golden-v0.example.jsonl, kind: golden_exact, interval: 5s}
+  steadyState:
+    duration: 30s
+    hypotheses:
+      - {name: canary-healthy, canary: pass_ratio, op: ">=", value: 0.95}
+  faults:
+    - name: kill-engine
+      type: infra.process_kill
+      injector: node
+      start: 20s
+      ttl: 60s
+      params: {target: {container: "llmchaos-lab-vllm-1"}, signal: SIGKILL}
+  recovery: {verify: 180s}      # model reload takes time
+  report: {formats: [html, json]}

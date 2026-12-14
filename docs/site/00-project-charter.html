@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>00 · Project charter · LLM-Chaos docs</title>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/pygments.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html">LLM-Chaos<span>docs</span></a>
+  <span class="src">source: <code>docs/00-project-charter.md</code> · generated, do not edit</span>
+</header>
+<div class="layout">
+  <nav class="sidebar"><div class="nav-section"><div class="nav-title">Project docs</div><ul>
+<li><a href="index.html">LLM-Chaos documentation</a></li>
+<li><a class="active" href="00-project-charter.html">00 · Project charter</a></li>
+<li><a href="01-background-related-work.html">01 · Background &amp; related work</a></li>
+<li><a href="02-requirements.html">02 · Requirements</a></li>
+<li><a href="03-architecture.html">03 · Architecture</a></li>
+<li><a href="04-fault-catalog.html">04 · Fault catalog</a></li>
+<li><a href="05-canary-detection.html">05 · Canary &amp; silent-failure detection</a></li>
+<li><a href="06-experiment-spec.html">06 · Experiment spec (llmchaos.dev/v1alpha1)</a></li>
+<li><a href="07-evaluation-plan.html">07 · Evaluation plan</a></li>
+<li><a href="08-roadmap.html">08 · Roadmap</a></li>
+<li><a href="09-backlog.html">09 · Backlog (task cards)</a></li>
+<li><a href="10-dev-environment.html">10 · Development environment</a></li>
+<li><a href="11-demo-script.html">11 · Demo script</a></li>
+<li><a href="12-risks.html">12 · Risks &amp; open decisions</a></li>
+<li><a href="13-glossary.html">13 · Glossary</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Architecture decisions</div><ul>
+<li><a href="adr/index.html">Architecture Decision Records</a></li>
+<li><a href="adr/0001-python-monorepo-uv.html">ADR-0001: Python monorepo managed with uv</a></li>
+<li><a href="adr/0002-vllm-first-pinned.html">ADR-0002: vLLM first, one pinned version</a></li>
+<li><a href="adr/0003-fault-control-protocol-http.html">ADR-0003: One HTTP/JSON Fault Control Protocol for all injectors</a></li>
+<li><a href="adr/0004-grafana-and-report-no-custom-ui.html">ADR-0004: Grafana + HTML report instead of a custom web UI</a></li>
+<li><a href="adr/0005-markdown-source-of-truth.html">ADR-0005: Markdown is the docs source of truth; HTML is generated</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Spikes</div><ul>
+<li><a href="spikes/index.html">Spikes</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Vibe coding</div><ul>
+<li><a href="vibe/index.html">Vibe coding playbook</a></li>
+<li><a href="vibe/prompt-library.html">Prompt library</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Capstone</div><ul>
+<li><a href="capstone/report-mapping.html">Capstone report mapping</a></li>
+</ul></div></nav>
+  <main class="content">
+    <article><h1 id="00-project-charter">00 · Project charter<a class="headerlink" href="#00-project-charter" title="Permanent link">#</a></h1>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Project</td>
+<td><strong>LLM-Chaos</strong>: chaos engineering and silent-failure detection for LLM serving</td>
+</tr>
+<tr>
+<td>Type</td>
+<td>FPT University capstone · open-source library + research evaluation</td>
+</tr>
+<tr>
+<td>Direction</td>
+<td>DevOps / SRE × LLM inference</td>
+</tr>
+<tr>
+<td>Duration</td>
+<td>14 weeks (one semester) + defence</td>
+</tr>
+<tr>
+<td>Team</td>
+<td>5 members (roles R1–R5 below); adjust if the team has 4</td>
+</tr>
+<tr>
+<td>Hardware</td>
+<td>1–2 NVIDIA GPUs with 24 GB (lab or rented) + a k3s node</td>
+</tr>
+<tr>
+<td>Status</td>
+<td>Pre-implementation; this charter is v0.1</td>
+</tr>
+</tbody>
+</table>
+<h2 id="problem-statement">Problem statement<a class="headerlink" href="#problem-statement" title="Permanent link">#</a></h2>
+<p>LLM serving stacks fail in ways that classic monitoring does not see.</p>
+<ol>
+<li><strong>Hardware silently corrupts data.</strong> Fleet-scale studies from Google ("Cores that don't count") and Meta ("Silent Data Corruptions at Scale") show that CPUs and accelerators sometimes compute wrong results without raising any error. Large training runs report GPU-related interruptions and silent corruption as routine events.</li>
+<li><strong>LLM serving keeps a lot of mutable state on the GPU.</strong> Weights, the paged KV cache and the <strong>shared prefix cache</strong> live in GPU memory for hours. When a shared prefix block is corrupted, <em>every</em> request that reuses that prefix is affected. With vLLM-style automatic prefix caching, that can be every request that carries the product's system prompt.</li>
+<li><strong>Corruption usually looks healthy.</strong> The server returns <code>200 OK</code>, latency is normal and GPU utilisation is normal, while the text is fluent but wrong. Health checks, SLO alerts and GPU telemetry all stay green.</li>
+<li><strong>Today's chaos tools cannot express these faults.</strong> Chaos Mesh, LitmusChaos, Chaos Toolkit and Toxiproxy work at the pod, process and network level and treat the engine as a black box. DNN fault injectors (PyTorchFI, NVBitFI, TensorFI) work in offline research harnesses, not in a live serving stack with operations tooling.</li>
+</ol>
+<h2 id="vision">Vision<a class="headerlink" href="#vision" title="Permanent link">#</a></h2>
+<blockquote>
+<p>One YAML file breaks your inference stack in a controlled, reversible way, and one dashboard shows whether you would have noticed.</p>
+</blockquote>
+<h2 id="objectives">Objectives<a class="headerlink" href="#objectives" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Objective</th>
+<th>Measured by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>O1</td>
+<td>Build a <strong>fault library</strong> with ≥ 12 fault types across 5 layers, including ≥ 3 silent model-state faults inside vLLM</td>
+<td>fault catalog implemented and tested</td>
+</tr>
+<tr>
+<td>O2</td>
+<td>Build a <strong>canary detection subsystem</strong> with ≥ 4 probe kinds and ≥ 2 change detectors</td>
+<td>evaluation results (RQ2)</td>
+</tr>
+<tr>
+<td>O3</td>
+<td>Build an <strong>experiment runner</strong>: declarative YAML, steady-state hypothesis, auto-abort, guaranteed recovery, reproducible with a seed</td>
+<td>integration tests + demo</td>
+</tr>
+<tr>
+<td>O4</td>
+<td>Run an <strong>evaluation study</strong> that answers RQ1–RQ3 with repeated, seeded runs</td>
+<td>evaluation report + data</td>
+</tr>
+<tr>
+<td>O5</td>
+<td>Make an <strong>open-source release</strong>: pip-installable, docker images, quickstart ≤ 15 min on 1 GPU (model download excluded)</td>
+<td>release checklist</td>
+</tr>
+</tbody>
+</table>
+<p>Detection targets for O2. They are <strong>hypotheses</strong>, to be re-baselined after the spikes in M0:</p>
+<ul>
+<li>recall ≥ 90 % for <em>harmful</em> persistent silent faults (weight and prefix-cache corruption);</li>
+<li>median time-to-detect ≤ 60 s;</li>
+<li>≤ 1 false alert per 24 h under fault-free load;</li>
+<li>canary overhead ≤ 5 % of throughput at the default probe rate.</li>
+</ul>
+<h2 id="scope">Scope<a class="headerlink" href="#scope" title="Permanent link">#</a></h2>
+<p><strong>In scope (v1)</strong></p>
+<ul>
+<li>vLLM (one pinned version), OpenAI-compatible API, decoder-only models ≤ 8 B parameters, bf16/fp16.</li>
+<li>Single node with 1–2 GPUs; tensor parallelism TP=2 for communication faults.</li>
+<li>Docker Compose lab stack; k3s deployment for pod and network faults.</li>
+<li>Prometheus + Grafana observability; CLI; HTML/JSON reports.</li>
+</ul>
+<p><strong>Out of scope (non-goals)</strong></p>
+<ul>
+<li>Training-time faults and fault-tolerant training.</li>
+<li>Multi-node clusters and pipeline parallelism (designed for, not built).</li>
+<li>Other engines (SGLang, TensorRT-LLM, TGI). The architecture keeps an engine-adapter seam, but only vLLM is implemented.</li>
+<li>Real attacks: we simulate the <em>effects</em> of bit flips and do not implement Rowhammer or other exploits.</li>
+<li>Fixing vLLM itself or proposing new hardware ECC schemes.</li>
+<li>A custom web UI. Grafana and the HTML report are the interfaces (ADR-0004).</li>
+</ul>
+<h2 id="deliverables">Deliverables<a class="headerlink" href="#deliverables" title="Permanent link">#</a></h2>
+<ol>
+<li><code>llm-chaos</code> Python package + images (engine with plugin, control plane, node agent).</li>
+<li>Fault catalog, canary sets and example experiments.</li>
+<li>Grafana dashboards and alert rules.</li>
+<li>Evaluation dataset (run summaries) + analysis + figures.</li>
+<li>Documentation: this site (MD + HTML), user guide and the FPT capstone reports (see <a href="capstone/report-mapping.html">capstone mapping</a>).</li>
+<li>Demo: a live script and a recorded backup.</li>
+</ol>
+<h2 id="team-and-roles">Team and roles<a class="headerlink" href="#team-and-roles" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Owns</th>
+<th>Main packages</th>
+<th>Secondary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>R1</strong> Tech lead / Core</td>
+<td>architecture, spec, orchestrator, CLI, safety, code review gate</td>
+<td><code>spec</code>, <code>control</code>, <code>safety</code>, <code>orchestrator</code>, <code>cli</code></td>
+<td>release</td>
+</tr>
+<tr>
+<td><strong>R2</strong> Engine &amp; GPU</td>
+<td>vLLM internals, engine plugin, model and comm faults</td>
+<td><code>integrations/vllm</code>, <code>faults/model</code>, <code>faults/comm</code></td>
+<td>sensitivity study</td>
+</tr>
+<tr>
+<td><strong>R3</strong> Detection</td>
+<td>canary probes, golden sets, detectors, statistics</td>
+<td><code>canary</code></td>
+<td>evaluation analysis</td>
+</tr>
+<tr>
+<td><strong>R4</strong> Platform / SRE</td>
+<td>proxy, node agent, compose/k8s, Prometheus/Grafana</td>
+<td><code>proxy</code>, <code>node_agent</code>, <code>k8s</code>, <code>observability</code>, <code>deploy</code></td>
+<td>demo stack</td>
+</tr>
+<tr>
+<td><strong>R5</strong> QA, evaluation &amp; docs (Scrum master)</td>
+<td>load generator, evaluation campaigns, reports, docs, sprint process</td>
+<td><code>loadgen</code>, <code>report</code>, <code>benchmarks</code>, <code>docs</code></td>
+<td>capstone reports</td>
+</tr>
+</tbody>
+</table>
+<p>With a team of 4, merge R5 into R1 (process and docs) and R3 (evaluation).</p>
+<h2 id="stakeholders">Stakeholders<a class="headerlink" href="#stakeholders" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Stakeholder</th>
+<th>Interest</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Supervisor</td>
+<td>scientific quality, progress, feasibility</td>
+</tr>
+<tr>
+<td>Capstone committee</td>
+<td>problem significance, novelty, working product, documentation</td>
+</tr>
+<tr>
+<td>Target users</td>
+<td>ML platform engineers and SREs who run self-hosted LLMs</td>
+</tr>
+<tr>
+<td>Open-source community (later)</td>
+<td>a usable tool, clear extension points</td>
+</tr>
+</tbody>
+</table>
+<h2 id="assumptions">Assumptions<a class="headerlink" href="#assumptions" title="Permanent link">#</a></h2>
+<ul>
+<li>The team gets at least one 24 GB GPU host with root access by week 2 (needed for GPU throttling and the node agent). If only rented containers without root are available, <code>gpu.throttle</code> drops to "Could".</li>
+<li>The team is comfortable with Python. CUDA kernel programming is <strong>not</strong> required, because all injection is done from Python/PyTorch at safe points.</li>
+<li>AI coding assistants are allowed and used under the rules in <code>AGENTS.md</code>.</li>
+</ul>
+<h2 id="success-criteria-definition-of-project-success">Success criteria (definition of project success)<a class="headerlink" href="#success-criteria-definition-of-project-success" title="Permanent link">#</a></h2>
+<ol>
+<li>The demo scenario (<a href="11-demo-script.html">11-demo-script.md</a>) runs live: the silent fault is detected only by the canary, and the system recovers automatically.</li>
+<li>All Must requirements in <a href="02-requirements.html">02-requirements.md</a> are implemented and tested.</li>
+<li>The evaluation answers RQ1–RQ3 with ≥ 5 seeded repetitions per configuration.</li>
+<li>A new user can run the quickstart in ≤ 15 minutes on a fresh GPU host (model download excluded).</li>
+<li>The documentation is complete, and the MD and HTML stay in sync (CI check).</li>
+</ol></article>
+    <footer class="pager"><a class="prev" href="index.html">← LLM-Chaos documentation</a><a class="next" href="01-background-related-work.html">01 · Background &amp; related work →</a></footer>
+  </main>
+  <aside class="toc"><div class="toc">
+<ul>
+<li><a href="#problem-statement">Problem statement</a></li>
+<li><a href="#vision">Vision</a></li>
+<li><a href="#objectives">Objectives</a></li>
+<li><a href="#scope">Scope</a></li>
+<li><a href="#deliverables">Deliverables</a></li>
+<li><a href="#team-and-roles">Team and roles</a></li>
+<li><a href="#stakeholders">Stakeholders</a></li>
+<li><a href="#assumptions">Assumptions</a></li>
+<li><a href="#success-criteria-definition-of-project-success">Success criteria (definition of project success)</a></li>
+</ul>
+</div>
+</aside>
+</div>
+<script type="module">
+  if (document.querySelector("pre.mermaid")) {
+    try {
+      const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs");
+      const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "neutral", securityLevel: "strict" });
+      await mermaid.run({ querySelector: "pre.mermaid" });
+    } catch (e) {
+      document.body.classList.add("mermaid-offline");
+    }
+  }
+</script>
+</body>
+</html>

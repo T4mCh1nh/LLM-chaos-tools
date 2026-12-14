@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>12 · Risks &amp; open decisions · LLM-Chaos docs</title>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/pygments.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html">LLM-Chaos<span>docs</span></a>
+  <span class="src">source: <code>docs/12-risks.md</code> · generated, do not edit</span>
+</header>
+<div class="layout">
+  <nav class="sidebar"><div class="nav-section"><div class="nav-title">Project docs</div><ul>
+<li><a href="index.html">LLM-Chaos documentation</a></li>
+<li><a href="00-project-charter.html">00 · Project charter</a></li>
+<li><a href="01-background-related-work.html">01 · Background &amp; related work</a></li>
+<li><a href="02-requirements.html">02 · Requirements</a></li>
+<li><a href="03-architecture.html">03 · Architecture</a></li>
+<li><a href="04-fault-catalog.html">04 · Fault catalog</a></li>
+<li><a href="05-canary-detection.html">05 · Canary &amp; silent-failure detection</a></li>
+<li><a href="06-experiment-spec.html">06 · Experiment spec (llmchaos.dev/v1alpha1)</a></li>
+<li><a href="07-evaluation-plan.html">07 · Evaluation plan</a></li>
+<li><a href="08-roadmap.html">08 · Roadmap</a></li>
+<li><a href="09-backlog.html">09 · Backlog (task cards)</a></li>
+<li><a href="10-dev-environment.html">10 · Development environment</a></li>
+<li><a href="11-demo-script.html">11 · Demo script</a></li>
+<li><a class="active" href="12-risks.html">12 · Risks &amp; open decisions</a></li>
+<li><a href="13-glossary.html">13 · Glossary</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Architecture decisions</div><ul>
+<li><a href="adr/index.html">Architecture Decision Records</a></li>
+<li><a href="adr/0001-python-monorepo-uv.html">ADR-0001: Python monorepo managed with uv</a></li>
+<li><a href="adr/0002-vllm-first-pinned.html">ADR-0002: vLLM first, one pinned version</a></li>
+<li><a href="adr/0003-fault-control-protocol-http.html">ADR-0003: One HTTP/JSON Fault Control Protocol for all injectors</a></li>
+<li><a href="adr/0004-grafana-and-report-no-custom-ui.html">ADR-0004: Grafana + HTML report instead of a custom web UI</a></li>
+<li><a href="adr/0005-markdown-source-of-truth.html">ADR-0005: Markdown is the docs source of truth; HTML is generated</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Spikes</div><ul>
+<li><a href="spikes/index.html">Spikes</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Vibe coding</div><ul>
+<li><a href="vibe/index.html">Vibe coding playbook</a></li>
+<li><a href="vibe/prompt-library.html">Prompt library</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Capstone</div><ul>
+<li><a href="capstone/report-mapping.html">Capstone report mapping</a></li>
+</ul></div></nav>
+  <main class="content">
+    <article><h1 id="12-risks-open-decisions">12 · Risks &amp; open decisions<a class="headerlink" href="#12-risks-open-decisions" title="Permanent link">#</a></h1>
+<p>Reviewed at every sprint retro. P = probability, I = impact (1 low to 3 high). Score = P × I.</p>
+<h2 id="risk-register">Risk register<a class="headerlink" href="#risk-register" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Risk</th>
+<th>P</th>
+<th>I</th>
+<th>Score</th>
+<th>Mitigation</th>
+<th>Trigger / early signal</th>
+<th>Owner</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RK-01</td>
+<td>vLLM internals change or are harder to hook than expected</td>
+<td>3</td>
+<td>3</td>
+<td><strong>9</strong></td>
+<td>pin one version; spike LC-005 in W1–W2; isolate everything in <code>integrations/vllm</code>; the prefix fault takes priority over the KV fault</td>
+<td>LC-005 not answered by end of W3</td>
+<td>R2</td>
+</tr>
+<tr>
+<td>RK-02</td>
+<td>No GPU with root and on time</td>
+<td>2</td>
+<td>3</td>
+<td><strong>6</strong></td>
+<td>book the lab GPU in week 1; budget for rental as a fallback; root-only faults are "Should"</td>
+<td>no GPU access by W2</td>
+<td>R1</td>
+</tr>
+<tr>
+<td>RK-03</td>
+<td>Nondeterminism causes canary false alarms</td>
+<td>3</td>
+<td>2</td>
+<td><strong>6</strong></td>
+<td>high-margin selection, calibration under load, tolerance bands; spike LC-006</td>
+<td>false-fail &gt; 0 in the 1 h soak</td>
+<td>R3</td>
+</tr>
+<tr>
+<td>RK-04</td>
+<td>Injected corruption crashes vLLM (NaN → exceptions) instead of staying silent</td>
+<td>2</td>
+<td>2</td>
+<td>4</td>
+<td>tune the bit position and the amount; log the crashes as RQ1 findings; restart automatically</td>
+<td>engine restarts during model-fault runs</td>
+<td>R2</td>
+</tr>
+<tr>
+<td>RK-05</td>
+<td>Scope creep (too many faults or features)</td>
+<td>3</td>
+<td>2</td>
+<td><strong>6</strong></td>
+<td>MoSCoW; the scope-cut order in the roadmap; no card means no work</td>
+<td>sprint velocity &lt; plan for 2 sprints</td>
+<td>R1</td>
+</tr>
+<tr>
+<td>RK-06</td>
+<td>Novelty challenged (a similar tool appears)</td>
+<td>2</td>
+<td>2</td>
+<td>4</td>
+<td>monthly related-work check; emphasise the evaluation and the prefix-cache angle</td>
+<td>new tool found</td>
+<td>R5</td>
+</tr>
+<tr>
+<td>RK-07</td>
+<td>Team skill gap in GPU and vLLM internals</td>
+<td>2</td>
+<td>3</td>
+<td><strong>6</strong></td>
+<td>spikes, pair programming, vibe coding with strict guardrails, a weekly knowledge share</td>
+<td>cards stuck &gt; 1 week</td>
+<td>R1</td>
+</tr>
+<tr>
+<td>RK-08</td>
+<td>Live demo fails</td>
+<td>2</td>
+<td>3</td>
+<td><strong>6</strong></td>
+<td>recorded backup; pre-tested strong variant; failure plan in doc 11</td>
+<td>any failed rehearsal</td>
+<td>R5</td>
+</tr>
+<tr>
+<td>RK-09</td>
+<td>AI-generated code hides bugs or violates the architecture</td>
+<td>3</td>
+<td>2</td>
+<td><strong>6</strong></td>
+<td>AGENTS.md rules; tests required; import-layer CI check; human review of every PR</td>
+<td>review finds layer violations</td>
+<td>R1</td>
+</tr>
+<tr>
+<td>RK-10</td>
+<td>Faults left active on a shared GPU box</td>
+<td>2</td>
+<td>2</td>
+<td>4</td>
+<td>TTL leases, panic, state files, a "panic before handover" rule</td>
+<td>a leaked fault in the audit log</td>
+<td>R1</td>
+</tr>
+<tr>
+<td>RK-11</td>
+<td>k8s + GPU setup eats the schedule</td>
+<td>2</td>
+<td>2</td>
+<td>4</td>
+<td>compose first; k8s only in M3 and cuttable</td>
+<td>LC-040 &gt; 1 week late</td>
+<td>R4</td>
+</tr>
+<tr>
+<td>RK-12</td>
+<td>Licences of models or datasets</td>
+<td>1</td>
+<td>2</td>
+<td>2</td>
+<td>Apache/MIT-licensed models and data; record the licences</td>
+<td>n/a</td>
+<td>R5</td>
+</tr>
+<tr>
+<td>RK-13</td>
+<td>Team member unavailable (illness, internship)</td>
+<td>2</td>
+<td>2</td>
+<td>4</td>
+<td>the card system + docs let anyone pick up work; every package has a secondary owner</td>
+<td>n/a</td>
+<td>R5</td>
+</tr>
+</tbody>
+</table>
+<h2 id="open-decisions">Open decisions<a class="headerlink" href="#open-decisions" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Decision</th>
+<th>Options</th>
+<th>Proposed</th>
+<th>Decide by</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OD-01</td>
+<td>License</td>
+<td>Apache-2.0 / MIT</td>
+<td><strong>Apache-2.0</strong> (patent grant, CNCF-friendly)</td>
+<td>W1</td>
+<td>open</td>
+</tr>
+<tr>
+<td>OD-02</td>
+<td>Team size and role mapping</td>
+<td>4 or 5 people</td>
+<td>5 roles; merge R5 if there are 4</td>
+<td>W1</td>
+<td>open</td>
+</tr>
+<tr>
+<td>OD-03</td>
+<td>GPU source</td>
+<td>university lab / rented / own</td>
+<td>lab box with root + rental for TP=2</td>
+<td>W1</td>
+<td>open</td>
+</tr>
+<tr>
+<td>OD-04</td>
+<td>Pinned vLLM version</td>
+<td>latest stable at W1</td>
+<td>decided in LC-003 → ADR-0002</td>
+<td>W2</td>
+<td>open</td>
+</tr>
+<tr>
+<td>OD-05</td>
+<td>Dev model</td>
+<td>Qwen2.5-1.5B-Instruct / newer equivalent</td>
+<td>Qwen2.5-1.5B-Instruct</td>
+<td>W2</td>
+<td>open</td>
+</tr>
+<tr>
+<td>OD-06</td>
+<td>Repo hosting and tracker</td>
+<td>GitHub org + Projects / GitLab</td>
+<td>GitHub (Actions, Projects, Pages for docs/site)</td>
+<td>W1</td>
+<td>open</td>
+</tr>
+<tr>
+<td>OD-07</td>
+<td>Report language</td>
+<td>English / Vietnamese</td>
+<td>English for reports and code (FPT convention); Vietnamese summary in docs</td>
+<td>W1</td>
+<td>open</td>
+</tr>
+<tr>
+<td>OD-08</td>
+<td>Real semester dates and Tết break</td>
+<td>n/a</td>
+<td>update the roadmap</td>
+<td>W1</td>
+<td>open</td>
+</tr>
+</tbody>
+</table></article>
+    <footer class="pager"><a class="prev" href="11-demo-script.html">← 11 · Demo script</a><a class="next" href="13-glossary.html">13 · Glossary →</a></footer>
+  </main>
+  <aside class="toc"><div class="toc">
+<ul>
+<li><a href="#risk-register">Risk register</a></li>
+<li><a href="#open-decisions">Open decisions</a></li>
+</ul>
+</div>
+</aside>
+</div>
+<script type="module">
+  if (document.querySelector("pre.mermaid")) {
+    try {
+      const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs");
+      const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "neutral", securityLevel: "strict" });
+      await mermaid.run({ querySelector: "pre.mermaid" });
+    } catch (e) {
+      document.body.classList.add("mermaid-offline");
+    }
+  }
+</script>
+</body>
+</html>

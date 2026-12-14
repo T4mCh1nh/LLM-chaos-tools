@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Secrets and local config
+.env
+*.local.yaml
+.claude/settings.local.json
+
+# Experiment outputs and raw benchmark data
+runs/
+benchmarks/results/raw/
+*.parquet
+
+# Models and caches. Never commit weights.
+*.safetensors
+*.bin
+*.gguf
+*.pt
+hf-cache/
+models/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+*.swp

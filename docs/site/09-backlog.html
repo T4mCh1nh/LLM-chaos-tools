@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>09 · Backlog (task cards) · LLM-Chaos docs</title>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/pygments.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html">LLM-Chaos<span>docs</span></a>
+  <span class="src">source: <code>docs/09-backlog.md</code> · generated, do not edit</span>
+</header>
+<div class="layout">
+  <nav class="sidebar"><div class="nav-section"><div class="nav-title">Project docs</div><ul>
+<li><a href="index.html">LLM-Chaos documentation</a></li>
+<li><a href="00-project-charter.html">00 · Project charter</a></li>
+<li><a href="01-background-related-work.html">01 · Background &amp; related work</a></li>
+<li><a href="02-requirements.html">02 · Requirements</a></li>
+<li><a href="03-architecture.html">03 · Architecture</a></li>
+<li><a href="04-fault-catalog.html">04 · Fault catalog</a></li>
+<li><a href="05-canary-detection.html">05 · Canary &amp; silent-failure detection</a></li>
+<li><a href="06-experiment-spec.html">06 · Experiment spec (llmchaos.dev/v1alpha1)</a></li>
+<li><a href="07-evaluation-plan.html">07 · Evaluation plan</a></li>
+<li><a href="08-roadmap.html">08 · Roadmap</a></li>
+<li><a class="active" href="09-backlog.html">09 · Backlog (task cards)</a></li>
+<li><a href="10-dev-environment.html">10 · Development environment</a></li>
+<li><a href="11-demo-script.html">11 · Demo script</a></li>
+<li><a href="12-risks.html">12 · Risks &amp; open decisions</a></li>
+<li><a href="13-glossary.html">13 · Glossary</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Architecture decisions</div><ul>
+<li><a href="adr/index.html">Architecture Decision Records</a></li>
+<li><a href="adr/0001-python-monorepo-uv.html">ADR-0001: Python monorepo managed with uv</a></li>
+<li><a href="adr/0002-vllm-first-pinned.html">ADR-0002: vLLM first, one pinned version</a></li>
+<li><a href="adr/0003-fault-control-protocol-http.html">ADR-0003: One HTTP/JSON Fault Control Protocol for all injectors</a></li>
+<li><a href="adr/0004-grafana-and-report-no-custom-ui.html">ADR-0004: Grafana + HTML report instead of a custom web UI</a></li>
+<li><a href="adr/0005-markdown-source-of-truth.html">ADR-0005: Markdown is the docs source of truth; HTML is generated</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Spikes</div><ul>
+<li><a href="spikes/index.html">Spikes</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Vibe coding</div><ul>
+<li><a href="vibe/index.html">Vibe coding playbook</a></li>
+<li><a href="vibe/prompt-library.html">Prompt library</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Capstone</div><ul>
+<li><a href="capstone/report-mapping.html">Capstone report mapping</a></li>
+</ul></div></nav>
+  <main class="content">
+    <article><h1 id="09-backlog-task-cards">09 · Backlog (task cards)<a class="headerlink" href="#09-backlog-task-cards" title="Permanent link">#</a></h1>
+<p>Each card is written so that a human <strong>or an AI agent</strong> can execute it: goal, files, acceptance criteria, and notes. To start one in Claude Code, run <code>/implement-task LC-xxx</code>. With other tools, use prompt P-01 in the <a href="vibe/prompt-library.html">prompt library</a>.</p>
+<p><strong>Legend.</strong> Size: <strong>S</strong> ≤ 1 day · <strong>M</strong> 2–3 days · <strong>L</strong> about 1 week. Tags: <code>[design]</code> means the plan must be approved by R1 before coding. <code>[spike]</code> means a time-boxed investigation that ends in a note in <code>docs/spikes/</code>. <code>[human-run]</code> means it needs privileged or GPU commands that only a human executes.</p>
+<p><strong>Status board.</strong> Track status in GitHub Issues or Projects, one issue per card titled <code>LC-xxx: &lt;title&gt;</code>. This file is the specification, not the tracker.</p>
+<h2 id="index">Index<a class="headerlink" href="#index" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Card</th>
+<th>Title</th>
+<th>M</th>
+<th>Owner</th>
+<th>Size</th>
+<th>Depends on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LC-001</td>
+<td>Repo tooling &amp; CI</td>
+<td>M0</td>
+<td>R1</td>
+<td>S</td>
+<td>n/a</td>
+</tr>
+<tr>
+<td>LC-002</td>
+<td>Docs pipeline &amp; citation check</td>
+<td>M0</td>
+<td>R5</td>
+<td>S</td>
+<td>n/a</td>
+</tr>
+<tr>
+<td>LC-003</td>
+<td>GPU host &amp; pinned vLLM baseline</td>
+<td>M0</td>
+<td>R2</td>
+<td>M</td>
+<td>n/a</td>
+</tr>
+<tr>
+<td>LC-004</td>
+<td>Local observability stack</td>
+<td>M0</td>
+<td>R4</td>
+<td>M</td>
+<td>LC-003</td>
+</tr>
+<tr>
+<td>LC-005</td>
+<td>Spike: vLLM internals for injection</td>
+<td>M0</td>
+<td>R2</td>
+<td>L</td>
+<td>LC-003</td>
+</tr>
+<tr>
+<td>LC-006</td>
+<td>Spike: inference nondeterminism</td>
+<td>M0</td>
+<td>R3</td>
+<td>M</td>
+<td>LC-003</td>
+</tr>
+<tr>
+<td>LC-007</td>
+<td>Spike: GPU control &amp; node privileges</td>
+<td>M0</td>
+<td>R4</td>
+<td>S</td>
+<td>LC-003</td>
+</tr>
+<tr>
+<td>LC-010</td>
+<td>Experiment spec models + loader</td>
+<td>M1</td>
+<td>R1</td>
+<td>M</td>
+<td>LC-001, LC-011</td>
+</tr>
+<tr>
+<td>LC-011</td>
+<td>Fault base, registry, errors, bit helpers</td>
+<td>M1</td>
+<td>R1+R2</td>
+<td>M</td>
+<td>LC-001</td>
+</tr>
+<tr>
+<td>LC-012</td>
+<td>FCP server factory + client</td>
+<td>M1</td>
+<td>R1</td>
+<td>M</td>
+<td>LC-011, LC-013</td>
+</tr>
+<tr>
+<td>LC-013</td>
+<td>Safety: guard, leases, panic, audit, state file</td>
+<td>M1</td>
+<td>R1</td>
+<td>M</td>
+<td>LC-001</td>
+</tr>
+<tr>
+<td>LC-014</td>
+<td>Orchestrator v1</td>
+<td>M1</td>
+<td>R1</td>
+<td>L</td>
+<td>LC-010, LC-012, LC-019</td>
+</tr>
+<tr>
+<td>LC-015</td>
+<td>CLI v1</td>
+<td>M1</td>
+<td>R1</td>
+<td>S</td>
+<td>LC-014</td>
+</tr>
+<tr>
+<td>LC-016</td>
+<td>Gateway proxy + API faults + fake engine</td>
+<td>M1</td>
+<td>R4</td>
+<td>L</td>
+<td>LC-012</td>
+</tr>
+<tr>
+<td>LC-017</td>
+<td>Load generator v1</td>
+<td>M1</td>
+<td>R5</td>
+<td>M</td>
+<td>LC-010</td>
+</tr>
+<tr>
+<td>LC-018</td>
+<td>Golden set v1 + builder</td>
+<td>M1</td>
+<td>R3</td>
+<td>L</td>
+<td>LC-006</td>
+</tr>
+<tr>
+<td>LC-019</td>
+<td>Canary runner, golden + echo probes, service</td>
+<td>M1</td>
+<td>R3</td>
+<td>M</td>
+<td>LC-016 (fake engine)</td>
+</tr>
+<tr>
+<td>LC-020</td>
+<td>Logprob fingerprint probe + calibration</td>
+<td>M1</td>
+<td>R3</td>
+<td>M</td>
+<td>LC-019</td>
+</tr>
+<tr>
+<td>LC-021</td>
+<td>Metrics registry + Grafana dashboard v1</td>
+<td>M1</td>
+<td>R4</td>
+<td>M</td>
+<td>LC-004</td>
+</tr>
+<tr>
+<td>LC-022</td>
+<td>Node agent v1 (process + GPU hog/memory)</td>
+<td>M1</td>
+<td>R4</td>
+<td>M</td>
+<td>LC-012, LC-007</td>
+</tr>
+<tr>
+<td>LC-023</td>
+<td>M1 integration demo</td>
+<td>M1</td>
+<td>R5</td>
+<td>S</td>
+<td>LC-014..022</td>
+</tr>
+<tr>
+<td>LC-030</td>
+<td>Engine plugin skeleton + engine image</td>
+<td>M2</td>
+<td>R2</td>
+<td>L</td>
+<td>LC-005, LC-012</td>
+</tr>
+<tr>
+<td>LC-031</td>
+<td><code>model.weight_bitflip</code></td>
+<td>M2</td>
+<td>R2</td>
+<td>M</td>
+<td>LC-030</td>
+</tr>
+<tr>
+<td>LC-032</td>
+<td><code>model.kv_bitflip</code></td>
+<td>M2</td>
+<td>R2</td>
+<td>L</td>
+<td>LC-030</td>
+</tr>
+<tr>
+<td>LC-033</td>
+<td><code>model.prefix_cache_corrupt</code> + reset action</td>
+<td>M2</td>
+<td>R2</td>
+<td>L</td>
+<td>LC-030</td>
+</tr>
+<tr>
+<td>LC-034</td>
+<td><code>prefix_differential</code> probe</td>
+<td>M2</td>
+<td>R3</td>
+<td>M</td>
+<td>LC-019</td>
+</tr>
+<tr>
+<td>LC-035</td>
+<td>Detectors (EWMA, CUSUM) + alert rules</td>
+<td>M2</td>
+<td>R3</td>
+<td>M</td>
+<td>LC-019</td>
+</tr>
+<tr>
+<td>LC-036</td>
+<td><code>api.request_mutation</code></td>
+<td>M2</td>
+<td>R4</td>
+<td>S</td>
+<td>LC-016</td>
+</tr>
+<tr>
+<td>LC-037</td>
+<td>Event sinks + Grafana annotations</td>
+<td>M2</td>
+<td>R4</td>
+<td>S</td>
+<td>LC-021</td>
+</tr>
+<tr>
+<td>LC-038</td>
+<td>Mid-term demo: prefix-cache poisoning</td>
+<td>M2</td>
+<td>R5</td>
+<td>M</td>
+<td>LC-033, LC-034, LC-035</td>
+</tr>
+<tr>
+<td>LC-040</td>
+<td>k3s deployment + images</td>
+<td>M3</td>
+<td>R4</td>
+<td>L</td>
+<td>LC-030</td>
+</tr>
+<tr>
+<td>LC-041</td>
+<td><code>infra.network</code> + <code>infra.pod_kill</code></td>
+<td>M3</td>
+<td>R4</td>
+<td>M</td>
+<td>LC-040</td>
+</tr>
+<tr>
+<td>LC-042</td>
+<td>TP=2 + <code>comm.straggler</code> + <code>comm.allreduce_delay</code></td>
+<td>M3</td>
+<td>R2</td>
+<td>L</td>
+<td>LC-030</td>
+</tr>
+<tr>
+<td>LC-043</td>
+<td><code>gpu.throttle</code></td>
+<td>M3</td>
+<td>R4</td>
+<td>S</td>
+<td>LC-007, LC-022</td>
+</tr>
+<tr>
+<td>LC-044</td>
+<td>Orchestrator v2: timelines, repeats, campaigns</td>
+<td>M3</td>
+<td>R1</td>
+<td>M</td>
+<td>LC-014</td>
+</tr>
+<tr>
+<td>LC-045</td>
+<td>Report generator (HTML + JSON)</td>
+<td>M3</td>
+<td>R5</td>
+<td>M</td>
+<td>LC-014</td>
+</tr>
+<tr>
+<td>LC-046</td>
+<td><code>cross_replica</code> probe</td>
+<td>M3</td>
+<td>R3</td>
+<td>M</td>
+<td>LC-019</td>
+</tr>
+<tr>
+<td>LC-047</td>
+<td>Hardening: crash, panic, soak tests</td>
+<td>M3</td>
+<td>R1</td>
+<td>M</td>
+<td>LC-033</td>
+</tr>
+<tr>
+<td>LC-050</td>
+<td>Campaign runner + harm measurement</td>
+<td>M4</td>
+<td>R5</td>
+<td>M</td>
+<td>LC-044, LC-045</td>
+</tr>
+<tr>
+<td>LC-051</td>
+<td>Run evaluation campaigns (RQ1–RQ3)</td>
+<td>M4</td>
+<td>all</td>
+<td>L</td>
+<td>LC-050</td>
+</tr>
+<tr>
+<td>LC-052</td>
+<td>Sensitivity study (RQ4, Could)</td>
+<td>M4</td>
+<td>R2</td>
+<td>M</td>
+<td>LC-050</td>
+</tr>
+<tr>
+<td>LC-053</td>
+<td>Packaging &amp; release</td>
+<td>M4</td>
+<td>R1</td>
+<td>M</td>
+<td>LC-040</td>
+</tr>
+<tr>
+<td>LC-054</td>
+<td>User guide, final docs, capstone reports</td>
+<td>M4</td>
+<td>R5</td>
+<td>L</td>
+<td>n/a</td>
+</tr>
+<tr>
+<td>LC-055</td>
+<td>Final demo rehearsal + backup video</td>
+<td>M4</td>
+<td>all</td>
+<td>S</td>
+<td>LC-038</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="m0-foundations">M0 · Foundations<a class="headerlink" href="#m0-foundations" title="Permanent link">#</a></h2>
+<h3 id="lc-001-repo-tooling-ci">LC-001 · Repo tooling &amp; CI<a class="headerlink" href="#lc-001-repo-tooling-ci" title="Permanent link">#</a></h3>
+<p><code>M0</code> · R1 · S</p>
+<ul>
+<li><strong>Goal:</strong> a repository in which every later card can be linted, type-checked, tested and reviewed automatically.</li>
+<li><strong>Touches:</strong> <code>pyproject.toml</code>, <code>.pre-commit-config.yaml</code>, <code>.github/workflows/ci.yml</code>, <code>.importlinter</code> (or equivalent), <code>CONTRIBUTING.md</code>.</li>
+<li><strong>Acceptance:</strong></li>
+<li><code>uv sync</code> and <code>make lint test</code> work on a fresh clone. An empty test run is acceptable, using a placeholder <code>tests/unit/test_smoke.py</code> that imports <code>llm_chaos</code>.</li>
+<li>CI runs ruff, mypy, pytest (not gpu/k8s) and <code>make docs-check</code> on every PR.</li>
+<li>Import-layer contracts encode the <a href="03-architecture.html#layering-rules">layering table</a> and fail on a violation.</li>
+<li>Pre-commit hooks for ruff and end-of-file are pinned to current versions.</li>
+<li>Branch protection is documented: PR required, 1 review, CI green.</li>
+<li><strong>Agent notes:</strong> pin the GitHub Action versions. Do not add tools that are not in the tech stack without an ADR.</li>
+</ul>
+<h3 id="lc-002-docs-pipeline-citation-check">LC-002 · Docs pipeline &amp; citation check<a class="headerlink" href="#lc-002-docs-pipeline-citation-check" title="Permanent link">#</a></h3>
+<p><code>M0</code> · R5 · S</p>
+<ul>
+<li><strong>Goal:</strong> the MD → HTML docs build is part of CI, and every reference in doc 01 is verified.</li>
+<li><strong>Touches:</strong> <code>scripts/build_docs.py</code>, <code>docs/01-background-related-work.md</code>, CI.</li>
+<li><strong>Acceptance:</strong> <code>make docs</code> and <code>make docs-check</code> work. Every ⚠ entry is verified (with a link) or removed. A <code>docs/references.bib</code> (or MD list) exists for the reports.</li>
+<li><strong>Agent notes:</strong> the docs script must stay dependency-light (PEP 723 inline deps). Never hand-edit <code>docs/site/</code>.</li>
+</ul>
+<h3 id="lc-003-gpu-host-pinned-vllm-baseline">LC-003 · GPU host &amp; pinned vLLM baseline<a class="headerlink" href="#lc-003-gpu-host-pinned-vllm-baseline" title="Permanent link">#</a></h3>
+<p><code>M0</code> · R2 · M · <code>[human-run]</code></p>
+<ul>
+<li><strong>Goal:</strong> a reproducible GPU host running a pinned vLLM with the dev model.</li>
+<li><strong>Touches:</strong> <code>docs/10-dev-environment.md</code>, <code>docs/adr/0002-vllm-first-pinned.md</code>, <code>.env.example</code>, <code>scripts/gpu_check.sh</code>.</li>
+<li><strong>Acceptance:</strong></li>
+<li>Exact versions recorded (driver, CUDA, vLLM image tag or wheel, Python, torch).</li>
+<li><code>Qwen/Qwen2.5-1.5B-Instruct</code> is served. <code>curl /v1/chat/completions</code> works, <code>/metrics</code> is scraped, and <code>prompt_logprobs</code> plus <code>cache_salt</code> work in the completions API (save the sample requests in the spike folder).</li>
+<li>Baseline throughput is measured with vLLM's own benchmark tool and recorded.</li>
+<li><strong>Agent notes:</strong> the agent can write the check script and the docs. The human runs everything on the box.</li>
+</ul>
+<h3 id="lc-004-local-observability-stack">LC-004 · Local observability stack<a class="headerlink" href="#lc-004-local-observability-stack" title="Permanent link">#</a></h3>
+<p><code>M0</code> · R4 · M</p>
+<ul>
+<li><strong>Goal:</strong> <code>make stack-up</code> brings up vLLM, Prometheus, Grafana and the DCGM exporter.</li>
+<li><strong>Touches:</strong> <code>deploy/compose/</code>, <code>deploy/prometheus/</code>, <code>deploy/grafana/provisioning/</code>.</li>
+<li><strong>Acceptance:</strong> all targets are UP in Prometheus. Grafana has a Prometheus datasource provisioned. The DCGM exporter tag is pinned to match the driver. The draft markers are removed from the compose and Prometheus files. A screenshot of the stack is added to docs 10.</li>
+</ul>
+<h3 id="lc-005-spike-vllm-internals-for-injection">LC-005 · Spike: vLLM internals for injection<a class="headerlink" href="#lc-005-spike-vllm-internals-for-injection" title="Permanent link">#</a></h3>
+<p><code>M0</code> · R2 · L · <code>[spike]</code></p>
+<ul>
+<li><strong>Goal:</strong> answer the open questions in <a href="../../src/llm_chaos/integrations/vllm/README.md">integrations/vllm/README.md</a> for the pinned version, with a minimal proof.</li>
+<li><strong>Deliverables:</strong> <code>docs/spikes/LC-005-vllm-internals.md</code>, <code>docs/adr/0006-engine-plugin-hook.md</code>, and a throwaway proof plugin in a branch (not merged).</li>
+<li><strong>Acceptance:</strong></li>
+<li>Documents which process <code>register()</code> runs in, and how to detect a worker process.</li>
+<li>Documents the attribute path, shape, dtype and layout of the KV cache tensors per layer (for the default attention backend) and of the weights. The proof prints one KV element and one weight element at a safe point.</li>
+<li>Documents how to map request → block ids at a safe point, and the prefix-cache block identification approach.</li>
+<li>Documents the per-step hook point and its behaviour with CUDA graphs.</li>
+<li>Documents the availability of dev-mode endpoints (<code>/reset_prefix_cache</code>, others).</li>
+<li>Every claim cites <code>vllm/&lt;path&gt;.py</code> at the pinned version.</li>
+<li><strong>Agent notes:</strong> use an Explore subagent to read the vLLM source. Do not guess: write "unknown" if unsure.</li>
+</ul>
+<h3 id="lc-006-spike-inference-nondeterminism">LC-006 · Spike: inference nondeterminism<a class="headerlink" href="#lc-006-spike-inference-nondeterminism" title="Permanent link">#</a></h3>
+<p><code>M0</code> · R3 · M · <code>[spike]</code> · <code>[human-run]</code></p>
+<ul>
+<li><strong>Goal:</strong> measure how unstable temperature-0 outputs and logprobs are under load, to size the canary tolerances.</li>
+<li><strong>Deliverables:</strong> <code>docs/spikes/LC-006-nondeterminism.md</code> + a small script in <code>benchmarks/analysis/</code>.</li>
+<li><strong>Acceptance:</strong> for 100 prompts × 3 load levels × 10 repetitions, report the output-change rate and the distribution of per-token logprob deltas. Check whether the pinned vLLM offers a batch-invariant mode and what it costs. Recommend initial thresholds and <code>minMargin</code>.</li>
+</ul>
+<h3 id="lc-007-spike-gpu-control-node-privileges">LC-007 · Spike: GPU control &amp; node privileges<a class="headerlink" href="#lc-007-spike-gpu-control-node-privileges" title="Permanent link">#</a></h3>
+<p><code>M0</code> · R4 · S · <code>[spike]</code> · <code>[human-run]</code></p>
+<ul>
+<li><strong>Goal:</strong> decide whether <code>gpu.throttle</code> and <code>infra.network</code> are feasible on our hardware.</li>
+<li><strong>Acceptance:</strong> documents <code>nvidia-smi -lgc/-rgc/-pl</code> support and the permissions needed, the container capabilities needed (SYS_ADMIN, NET_ADMIN, host PID), and whether <code>tc netem</code> works in the engine's network namespace. Ends with a Go/No-go for LC-043 and LC-041.</li>
+</ul>
+<hr />
+<h2 id="m1-core-loud-faults-canary-v1">M1 · Core + loud faults + canary v1<a class="headerlink" href="#m1-core-loud-faults-canary-v1" title="Permanent link">#</a></h2>
+<h3 id="lc-010-experiment-spec-models-loader">LC-010 · Experiment spec models + loader<a class="headerlink" href="#lc-010-experiment-spec-models-loader" title="Permanent link">#</a></h3>
+<p><code>M1</code> · R1 · M · <code>[design]</code></p>
+<ul>
+<li><strong>Goal:</strong> implement <a href="06-experiment-spec.html">06-experiment-spec.md</a> as Pydantic models.</li>
+<li><strong>Touches:</strong> <code>src/llm_chaos/spec/</code>, <code>tests/unit/spec/</code>, <code>docs/schema/experiment.v1alpha1.json</code>.</li>
+<li><strong>Acceptance:</strong> all <code>experiments/*.yaml</code> load. Invalid fixtures (≥ 10: typo field, bad duration, missing control endpoint, ttl &lt; duration, …) fail with field paths. Fault params are validated through the registry. JSON Schema is exported. <code>dump_resolved</code> round-trips.</li>
+<li><strong>Agent notes:</strong> discriminated unions; <code>extra="forbid"</code>; camelCase aliases; a Duration annotated type.</li>
+</ul>
+<h3 id="lc-011-fault-base-registry-errors-bit-helpers">LC-011 · Fault base, registry, errors, bit helpers<a class="headerlink" href="#lc-011-fault-base-registry-errors-bit-helpers" title="Permanent link">#</a></h3>
+<p><code>M1</code> · R1 + R2 · M · <code>[design]</code></p>
+<ul>
+<li><strong>Goal:</strong> the shared fault model every injector builds on.</li>
+<li><strong>Touches:</strong> <code>faults/base.py</code>, <code>faults/registry.py</code>, <code>faults/bits.py</code>, <code>faults/*/params.py</code> (stubs for every catalog type), <code>errors.py</code>.</li>
+<li><strong>Acceptance:</strong></li>
+<li>The registry lists every catalog type with its params model and its injector kind.</li>
+<li>Entry-point discovery for <code>llm_chaos.faults</code> works (test with a dummy package).</li>
+<li><code>bits.py</code> flips bits for fp32, fp16 and bf16 (bf16 via a uint16 view) by named position or index, returns the undo info, and restores exactly. Property tests run over random arrays.</li>
+<li><strong>Agent notes:</strong> keep it pure numpy, no torch. Executors adapt torch tensors later.</li>
+</ul>
+<h3 id="lc-012-fcp-server-factory-client">LC-012 · FCP server factory + client<a class="headerlink" href="#lc-012-fcp-server-factory-client" title="Permanent link">#</a></h3>
+<p><code>M1</code> · R1 · M · <code>[design]</code></p>
+<ul>
+<li><strong>Goal:</strong> implement the <a href="03-architecture.html#fault-control-protocol-fcp-v0">FCP v0 contract</a>.</li>
+<li><strong>Touches:</strong> <code>src/llm_chaos/control/</code>, <code>tests/integration/control/</code>.</li>
+<li><strong>Acceptance:</strong> with a dummy executor: idempotent POST, lease heartbeat, auto-recover on lease expiry (fake clock), DELETE idempotent, panic, 401/403/404/409/422 problem responses, <code>/metrics</code> exposed. The client retries idempotent calls.</li>
+</ul>
+<h3 id="lc-013-safety-guard-leases-panic-audit-state-file">LC-013 · Safety: guard, leases, panic, audit, state file<a class="headerlink" href="#lc-013-safety-guard-leases-panic-audit-state-file" title="Permanent link">#</a></h3>
+<p><code>M1</code> · R1 · M</p>
+<ul>
+<li><strong>Touches:</strong> <code>src/llm_chaos/safety/</code>, <code>tests/unit/safety/</code>.</li>
+<li><strong>Acceptance:</strong> guard matrix tests (lab mode off or on × target allowed or not). The lease manager uses an injectable clock. The audit log is append-only JSONL with a schema. The state-file round-trip works. 100 % branch coverage on the guard.</li>
+</ul>
+<h3 id="lc-014-orchestrator-v1">LC-014 · Orchestrator v1<a class="headerlink" href="#lc-014-orchestrator-v1" title="Permanent link">#</a></h3>
+<p><code>M1</code> · R1 · L · <code>[design]</code></p>
+<ul>
+<li><strong>Goal:</strong> run one experiment with one fault end to end (<a href="../../src/llm_chaos/orchestrator/README.md">orchestrator README</a>).</li>
+<li><strong>Acceptance:</strong> integration test with the fake engine, in-process FCP and a dummy fault: phases happen in order, abort triggers RECOVER, the controller crash case is covered by leases, and the run directory is complete. <code>--dry-run</code> injects nothing.</li>
+</ul>
+<h3 id="lc-015-cli-v1">LC-015 · CLI v1<a class="headerlink" href="#lc-015-cli-v1" title="Permanent link">#</a></h3>
+<p><code>M1</code> · R1 · S</p>
+<ul>
+<li><strong>Acceptance:</strong> <code>validate</code>, <code>run</code>, <code>inject</code>, <code>recover</code>, <code>panic</code>, <code>faults list</code>, <code>spec schema</code>, with exit codes as in the <a href="../../src/llm_chaos/cli/README.md">CLI README</a>. Enable <code>[project.scripts]</code> in <code>pyproject.toml</code>.</li>
+</ul>
+<h3 id="lc-016-gateway-proxy-api-faults-fake-engine">LC-016 · Gateway proxy + API faults + fake engine<a class="headerlink" href="#lc-016-gateway-proxy-api-faults-fake-engine" title="Permanent link">#</a></h3>
+<p><code>M1</code> · R4 · L</p>
+<ul>
+<li><strong>Goal:</strong> transparent OpenAI-compatible proxy with <code>api.latency</code>, <code>api.error</code> and <code>api.stream_cut</code>, plus a reusable <strong>fake engine</strong> for tests.</li>
+<li><strong>Touches:</strong> <code>src/llm_chaos/proxy/</code>, <code>src/llm_chaos/faults/api/</code>, <code>tests/fakes/fake_engine.py</code>, <code>tests/integration/proxy/</code>.</li>
+<li><strong>Acceptance:</strong> SSE streaming passthrough is byte-exact. Each fault is tested. Overhead is measured (<code>slow</code> test) and meets NFR-03. <code>X-LLMChaos-Canary</code> handling works. Metrics are exposed.</li>
+</ul>
+<h3 id="lc-017-load-generator-v1">LC-017 · Load generator v1<a class="headerlink" href="#lc-017-load-generator-v1" title="Permanent link">#</a></h3>
+<p><code>M1</code> · R5 · M</p>
+<ul>
+<li><strong>Acceptance:</strong> constant, Poisson and burst patterns are seeded and reproducible (the same seed gives the same arrival times and prompt order). <code>builtin:chat-mix-small</code> is bundled with its licence noted. <code>load.jsonl</code> is written. Reference capture works.</li>
+</ul>
+<h3 id="lc-018-golden-set-v1-builder">LC-018 · Golden set v1 + builder<a class="headerlink" href="#lc-018-golden-set-v1-builder" title="Permanent link">#</a></h3>
+<p><code>M1</code> · R3 · L · <code>[human-run]</code> for calibration</p>
+<ul>
+<li><strong>Goal:</strong> <code>llmchaos canary build-golden</code> that implements high-margin selection and calibration (<a href="05-canary-detection.html#the-golden-set-builder-high-margin-selection">05</a>).</li>
+<li><strong>Acceptance:</strong> produces <code>golden-v1.jsonl</code> (≥ 100 probes after filtering), <code>fingerprint-v1.jsonl</code> (≥ 10 passages) and meta files. Under fault-free load at 3 levels, the false-fail rate is 0 over 1 h.</li>
+</ul>
+<h3 id="lc-019-canary-runner-golden-echo-probes-service">LC-019 · Canary runner, golden + echo probes, service<a class="headerlink" href="#lc-019-canary-runner-golden-echo-probes-service" title="Permanent link">#</a></h3>
+<p><code>M1</code> · R3 · M</p>
+<ul>
+<li><strong>Acceptance:</strong> <code>golden_exact</code> and <code>echo_checksum</code> probes, comparators (exact, regex, numeric, json), scheduler with jitter, embedded and service modes, metrics as in the <a href="03-architecture.html#metrics">architecture</a>. Integration test: the fake engine in <code>corrupt</code> mode drives <code>pass_ratio</code> down.</li>
+</ul>
+<h3 id="lc-020-logprob-fingerprint-probe-calibration">LC-020 · Logprob fingerprint probe + calibration<a class="headerlink" href="#lc-020-logprob-fingerprint-probe-calibration" title="Permanent link">#</a></h3>
+<p><code>M1</code> · R3 · M</p>
+<ul>
+<li><strong>Acceptance:</strong> uses <code>prompt_logprobs</code> with <code>max_tokens=1</code>, computes the normalised drift, and detects a synthetic drift injected by the fake engine. Calibration stats are stored in the meta file. Fresh compute is forced with a random <code>cache_salt</code>.</li>
+</ul>
+<h3 id="lc-021-metrics-registry-grafana-dashboard-v1">LC-021 · Metrics registry + Grafana dashboard v1<a class="headerlink" href="#lc-021-metrics-registry-grafana-dashboard-v1" title="Permanent link">#</a></h3>
+<p><code>M1</code> · R4 · M</p>
+<ul>
+<li><strong>Acceptance:</strong> all metric names are declared in one module and match doc 03. <code>llmchaos-overview.json</code> has the two rows "Classic health" and "Canary truth". It loads by provisioning. A screenshot is in the docs.</li>
+</ul>
+<h3 id="lc-022-node-agent-v1">LC-022 · Node agent v1<a class="headerlink" href="#lc-022-node-agent-v1" title="Permanent link">#</a></h3>
+<p><code>M1</code> · R4 · M</p>
+<ul>
+<li><strong>Acceptance:</strong> an FCP service with <code>infra.process_kill</code>, <code>infra.process_pause</code>, <code>gpu.compute_hog</code> and <code>gpu.memory_pressure</code>. Process faults are tested against a dummy child process (CPU only). The GPU faults have a <code>gpu</code> test.</li>
+</ul>
+<h3 id="lc-023-m1-integration-demo">LC-023 · M1 integration demo<a class="headerlink" href="#lc-023-m1-integration-demo" title="Permanent link">#</a></h3>
+<p><code>M1</code> · R5 · S · <code>[human-run]</code></p>
+<ul>
+<li><strong>Acceptance:</strong> <code>00-smoke-latency.yaml</code> gives <code>LOUD_DETECTED</code> with no canary alert, and <code>40-process-kill.yaml</code> gives <code>LOUD_DETECTED</code>. Both run directories are archived in <code>benchmarks/results/summary/m1/</code>. A 5-minute demo has been recorded.</li>
+</ul>
+<hr />
+<h2 id="m2-silent-faults">M2 · Silent faults<a class="headerlink" href="#m2-silent-faults" title="Permanent link">#</a></h2>
+<h3 id="lc-030-engine-plugin-skeleton-engine-image">LC-030 · Engine plugin skeleton + engine image<a class="headerlink" href="#lc-030-engine-plugin-skeleton-engine-image" title="Permanent link">#</a></h3>
+<p><code>M2</code> · R2 · L · <code>[design]</code></p>
+<ul>
+<li><strong>Goal:</strong> implement the <a href="03-architecture.html#engine-plugin-design">engine plugin design</a> as confirmed by ADR-0006.</li>
+<li><strong>Touches:</strong> <code>src/llm_chaos/integrations/vllm/</code>, <code>deploy/docker/engine.Dockerfile</code>, <code>pyproject.toml</code> entry point, <code>tests/gpu/vllm/</code>.</li>
+<li><strong>Acceptance:</strong> the plugin activates only in workers. There is one FCP server per rank. The safe-point hook drains the command queue. A dummy <code>model.noop</code> fault round-trips. Idle overhead is ≤ 1 % throughput (measured). The engine image is built and used by compose.</li>
+</ul>
+<h3 id="lc-031-modelweight_bitflip">LC-031 · <code>model.weight_bitflip</code><a class="headerlink" href="#lc-031-modelweight_bitflip" title="Permanent link">#</a></h3>
+<p><code>M2</code> · R2 · M</p>
+<ul>
+<li><strong>Acceptance:</strong> flips exactly <code>elements</code> bits at seeded positions. Recovery restores the bits exactly (parameter checksum before and after). Works with CUDA graphs. Rejects quantized parameters. <code>10-weight-bitflip.yaml</code> produces a fingerprint alert.</li>
+</ul>
+<h3 id="lc-032-modelkv_bitflip">LC-032 · <code>model.kv_bitflip</code><a class="headerlink" href="#lc-032-modelkv_bitflip" title="Permanent link">#</a></h3>
+<p><code>M2</code> · R2 · L</p>
+<ul>
+<li><strong>Acceptance:</strong> targets blocks of running requests with <code>targetRequests</code> filtering, in once and periodic modes. <code>status.details</code> lists the blocks and the requests hit. A GPU test shows output divergence for a targeted canary request.</li>
+</ul>
+<h3 id="lc-033-modelprefix_cache_corrupt-reset-action">LC-033 · <code>model.prefix_cache_corrupt</code> + reset action<a class="headerlink" href="#lc-033-modelprefix_cache_corrupt-reset-action" title="Permanent link">#</a></h3>
+<p><code>M2</code> · R2 · L · <code>[design]</code></p>
+<ul>
+<li><strong>Acceptance:</strong> with a hot system prompt, after planting, ≥ 90 % of requests sharing the prefix diverge from the reference, and requests without the prefix do not. The <code>reset_prefix_cache</code> recovery action restores correct output. <code>30-prefix-cache-poison.yaml</code> runs end to end.</li>
+</ul>
+<h3 id="lc-034-prefix_differential-probe">LC-034 · <code>prefix_differential</code> probe<a class="headerlink" href="#lc-034-prefix_differential-probe" title="Permanent link">#</a></h3>
+<p><code>M2</code> · R3 · M</p>
+<ul>
+<li><strong>Acceptance:</strong> A/B requests (no salt vs random <code>cache_salt</code>) are compared by text or logprobs within a calibrated tolerance. <code>prefix_divergence</code> is exported. No false alerts over 1 h fault-free. The probe detects LC-033 within 30 s at the default interval.</li>
+</ul>
+<h3 id="lc-035-detectors-ewma-cusum-alert-rules">LC-035 · Detectors (EWMA, CUSUM) + alert rules<a class="headerlink" href="#lc-035-detectors-ewma-cusum-alert-rules" title="Permanent link">#</a></h3>
+<p><code>M2</code> · R3 · M</p>
+<ul>
+<li><strong>Acceptance:</strong> unit tests on synthetic series with known change points, and a documented detection delay. <code>for:</code> debounce works. <code>deploy/prometheus/rules/llmchaos.rules.yml</code> is finalised with thresholds taken from calibration.</li>
+</ul>
+<h3 id="lc-036-apirequest_mutation">LC-036 · <code>api.request_mutation</code><a class="headerlink" href="#lc-036-apirequest_mutation" title="Permanent link">#</a></h3>
+<p><code>M2</code> · R4 · S</p>
+<ul>
+<li><strong>Acceptance:</strong> <code>set</code>, <code>dropSystemPrompt</code>, <code>truncateSystemPrompt</code> and model swap work. Golden probes via the proxy detect it, and probes <code>via: engine</code> do not (negative control documented).</li>
+</ul>
+<h3 id="lc-037-event-sinks-grafana-annotations">LC-037 · Event sinks + Grafana annotations<a class="headerlink" href="#lc-037-event-sinks-grafana-annotations" title="Permanent link">#</a></h3>
+<p><code>M2</code> · R4 · S</p>
+<ul>
+<li><strong>Acceptance:</strong> inject, recover and alert events show as annotations on the overview dashboard and are tagged with experiment and fault.</li>
+</ul>
+<h3 id="lc-038-mid-term-demo-prefix-cache-poisoning">LC-038 · Mid-term demo: prefix-cache poisoning<a class="headerlink" href="#lc-038-mid-term-demo-prefix-cache-poisoning" title="Permanent link">#</a></h3>
+<p><code>M2</code> · R5 (+ all) · M · <code>[human-run]</code></p>
+<ul>
+<li><strong>Acceptance:</strong> the <a href="11-demo-script.html">demo script</a> runs three times in a row without manual fixes, and a backup recording exists.</li>
+</ul>
+<hr />
+<h2 id="m3-platform-distributed">M3 · Platform &amp; distributed<a class="headerlink" href="#m3-platform-distributed" title="Permanent link">#</a></h2>
+<h3 id="lc-040-k3s-deployment-images">LC-040 · k3s deployment + images<a class="headerlink" href="#lc-040-k3s-deployment-images" title="Permanent link">#</a></h3>
+<p><code>M3</code> · R4 · L</p>
+<ul>
+<li><strong>Acceptance:</strong> kustomize base + <code>k3s-1gpu</code> overlay. The namespace carries the allowed label. The node agent runs as a DaemonSet with the documented capabilities. ServiceMonitors are in place. <code>00-smoke-latency</code> runs against k3s.</li>
+</ul>
+<h3 id="lc-041-infranetwork-infrapod_kill">LC-041 · <code>infra.network</code> + <code>infra.pod_kill</code><a class="headerlink" href="#lc-041-infranetwork-infrapod_kill" title="Permanent link">#</a></h3>
+<p><code>M3</code> · R4 · M</p>
+<ul>
+<li><strong>Acceptance:</strong> netem is applied and fully restored (verified by <code>tc qdisc show</code> before and after, including after an agent restart). Pod kill respects the namespace guard.</li>
+</ul>
+<h3 id="lc-042-tp2-commstraggler-commallreduce_delay">LC-042 · TP=2 + <code>comm.straggler</code> + <code>comm.allreduce_delay</code><a class="headerlink" href="#lc-042-tp2-commstraggler-commallreduce_delay" title="Permanent link">#</a></h3>
+<p><code>M3</code> · R2 · L · <code>[human-run]</code></p>
+<ul>
+<li><strong>Acceptance:</strong> TP=2 runs on 2 GPUs. The straggler works with CUDA graphs. <code>allreduce_delay</code> requires and checks eager mode. <code>50-tp2-straggler.yaml</code> gives <code>LOUD_DETECTED</code> and the canary stays green.</li>
+</ul>
+<h3 id="lc-043-gputhrottle">LC-043 · <code>gpu.throttle</code><a class="headerlink" href="#lc-043-gputhrottle" title="Permanent link">#</a></h3>
+<p><code>M3</code> · R4 · S · only if LC-007 is Go</p>
+<ul>
+<li><strong>Acceptance:</strong> clocks and power limit are restored after recovery and after an agent crash (state file). The latency effect is measured.</li>
+</ul>
+<h3 id="lc-044-orchestrator-v2">LC-044 · Orchestrator v2<a class="headerlink" href="#lc-044-orchestrator-v2" title="Permanent link">#</a></h3>
+<p><code>M3</code> · R1 · M · <code>[design]</code></p>
+<ul>
+<li><strong>Acceptance:</strong> multiple faults on one timeline, <code>repeat</code>, and a campaign file (matrix × seeds) producing N run directories plus an index.</li>
+</ul>
+<h3 id="lc-045-report-generator">LC-045 · Report generator<a class="headerlink" href="#lc-045-report-generator" title="Permanent link">#</a></h3>
+<p><code>M3</code> · R5 · M</p>
+<ul>
+<li><strong>Acceptance:</strong> a self-contained <code>report.html</code> (works offline) and <code>summary.json</code> as in the <a href="../../src/llm_chaos/report/README.md">report README</a>. Verdict logic is unit-tested against the table in doc 07.</li>
+</ul>
+<h3 id="lc-046-cross_replica-probe">LC-046 · <code>cross_replica</code> probe<a class="headerlink" href="#lc-046-cross_replica-probe" title="Permanent link">#</a></h3>
+<p><code>M3</code> · R3 · M</p>
+<ul>
+<li><strong>Acceptance:</strong> with 2 engines (one per GPU) or 3 (small model), the faulty replica is identified correctly in ≥ 95 % of the weight-flip runs.</li>
+</ul>
+<h3 id="lc-047-hardening">LC-047 · Hardening<a class="headerlink" href="#lc-047-hardening" title="Permanent link">#</a></h3>
+<p><code>M3</code> · R1 · M · <code>[human-run]</code></p>
+<ul>
+<li><strong>Acceptance:</strong> tests that kill the controller during each fault type and confirm auto-recovery within TTL + 10 s; a panic end-to-end test; a 2 h soak with periodic faults and no leaked state.</li>
+</ul>
+<hr />
+<h2 id="m4-evaluation-release">M4 · Evaluation &amp; release<a class="headerlink" href="#m4-evaluation-release" title="Permanent link">#</a></h2>
+<h3 id="lc-050-campaign-runner-harm-measurement">LC-050 · Campaign runner + harm measurement<a class="headerlink" href="#lc-050-campaign-runner-harm-measurement" title="Permanent link">#</a></h3>
+<p><code>M4</code> · R5 · M · <code>[design]</code></p>
+<ul>
+<li><strong>Acceptance:</strong> implements the harm measures and verdicts of <a href="07-evaluation-plan.html">doc 07</a>. The campaign YAML for the v1 matrix exists. The aggregation script produces the CSV in <code>benchmarks/results/summary/</code>.</li>
+</ul>
+<h3 id="lc-051-run-evaluation-campaigns-rq1rq3">LC-051 · Run evaluation campaigns (RQ1–RQ3)<a class="headerlink" href="#lc-051-run-evaluation-campaigns-rq1rq3" title="Permanent link">#</a></h3>
+<p><code>M4</code> · all · L · <code>[human-run]</code></p>
+<ul>
+<li><strong>Acceptance:</strong> every cell has ≥ 5 seeds. Figures 1–5 are generated by scripts. Results and limitations are written up in <code>docs/capstone/</code> for the final report.</li>
+</ul>
+<h3 id="lc-052-sensitivity-study-rq4-could">LC-052 · Sensitivity study (RQ4, Could)<a class="headerlink" href="#lc-052-sensitivity-study-rq4-could" title="Permanent link">#</a></h3>
+<p><code>M4</code> · R2 · M</p>
+<ul>
+<li><strong>Acceptance:</strong> figure 6 with a short analysis.</li>
+</ul>
+<h3 id="lc-053-packaging-release">LC-053 · Packaging &amp; release<a class="headerlink" href="#lc-053-packaging-release" title="Permanent link">#</a></h3>
+<p><code>M4</code> · R1 · M</p>
+<ul>
+<li><strong>Acceptance:</strong> builds a wheel. Images are tagged <code>v0.1.0</code>. The quickstart is timed ≤ 15 min on a fresh host by someone outside the core dev. CHANGELOG. The license is decided and added.</li>
+</ul>
+<h3 id="lc-054-user-guide-final-docs-capstone-reports">LC-054 · User guide, final docs, capstone reports<a class="headerlink" href="#lc-054-user-guide-final-docs-capstone-reports" title="Permanent link">#</a></h3>
+<p><code>M4</code> · R5 · L</p>
+<ul>
+<li><strong>Acceptance:</strong> <code>docs/user-guide.md</code> exists. All docs are current, and docs-check passes. The capstone reports are assembled following the <a href="capstone/report-mapping.html">capstone mapping</a>.</li>
+</ul>
+<h3 id="lc-055-final-demo-rehearsal-backup-video">LC-055 · Final demo rehearsal + backup video<a class="headerlink" href="#lc-055-final-demo-rehearsal-backup-video" title="Permanent link">#</a></h3>
+<p><code>M4</code> · all · S</p>
+<ul>
+<li><strong>Acceptance:</strong> two full rehearsals with timing. A backup video exists. A fallback plan exists for no network or no GPU.</li>
+</ul></article>
+    <footer class="pager"><a class="prev" href="08-roadmap.html">← 08 · Roadmap</a><a class="next" href="10-dev-environment.html">10 · Development environment →</a></footer>
+  </main>
+  <aside class="toc"><div class="toc">
+<ul>
+<li><a href="#index">Index</a></li>
+<li><a href="#m0-foundations">M0 · Foundations</a><ul>
+<li><a href="#lc-001-repo-tooling-ci">LC-001 · Repo tooling &amp; CI</a></li>
+<li><a href="#lc-002-docs-pipeline-citation-check">LC-002 · Docs pipeline &amp; citation check</a></li>
+<li><a href="#lc-003-gpu-host-pinned-vllm-baseline">LC-003 · GPU host &amp; pinned vLLM baseline</a></li>
+<li><a href="#lc-004-local-observability-stack">LC-004 · Local observability stack</a></li>
+<li><a href="#lc-005-spike-vllm-internals-for-injection">LC-005 · Spike: vLLM internals for injection</a></li>
+<li><a href="#lc-006-spike-inference-nondeterminism">LC-006 · Spike: inference nondeterminism</a></li>
+<li><a href="#lc-007-spike-gpu-control-node-privileges">LC-007 · Spike: GPU control &amp; node privileges</a></li>
+</ul>
+</li>
+<li><a href="#m1-core-loud-faults-canary-v1">M1 · Core + loud faults + canary v1</a><ul>
+<li><a href="#lc-010-experiment-spec-models-loader">LC-010 · Experiment spec models + loader</a></li>
+<li><a href="#lc-011-fault-base-registry-errors-bit-helpers">LC-011 · Fault base, registry, errors, bit helpers</a></li>
+<li><a href="#lc-012-fcp-server-factory-client">LC-012 · FCP server factory + client</a></li>
+<li><a href="#lc-013-safety-guard-leases-panic-audit-state-file">LC-013 · Safety: guard, leases, panic, audit, state file</a></li>
+<li><a href="#lc-014-orchestrator-v1">LC-014 · Orchestrator v1</a></li>
+<li><a href="#lc-015-cli-v1">LC-015 · CLI v1</a></li>
+<li><a href="#lc-016-gateway-proxy-api-faults-fake-engine">LC-016 · Gateway proxy + API faults + fake engine</a></li>
+<li><a href="#lc-017-load-generator-v1">LC-017 · Load generator v1</a></li>
+<li><a href="#lc-018-golden-set-v1-builder">LC-018 · Golden set v1 + builder</a></li>
+<li><a href="#lc-019-canary-runner-golden-echo-probes-service">LC-019 · Canary runner, golden + echo probes, service</a></li>
+<li><a href="#lc-020-logprob-fingerprint-probe-calibration">LC-020 · Logprob fingerprint probe + calibration</a></li>
+<li><a href="#lc-021-metrics-registry-grafana-dashboard-v1">LC-021 · Metrics registry + Grafana dashboard v1</a></li>
+<li><a href="#lc-022-node-agent-v1">LC-022 · Node agent v1</a></li>
+<li><a href="#lc-023-m1-integration-demo">LC-023 · M1 integration demo</a></li>
+</ul>
+</li>
+<li><a href="#m2-silent-faults">M2 · Silent faults</a><ul>
+<li><a href="#lc-030-engine-plugin-skeleton-engine-image">LC-030 · Engine plugin skeleton + engine image</a></li>
+<li><a href="#lc-031-modelweight_bitflip">LC-031 · model.weight_bitflip</a></li>
+<li><a href="#lc-032-modelkv_bitflip">LC-032 · model.kv_bitflip</a></li>
+<li><a href="#lc-033-modelprefix_cache_corrupt-reset-action">LC-033 · model.prefix_cache_corrupt + reset action</a></li>
+<li><a href="#lc-034-prefix_differential-probe">LC-034 · prefix_differential probe</a></li>
+<li><a href="#lc-035-detectors-ewma-cusum-alert-rules">LC-035 · Detectors (EWMA, CUSUM) + alert rules</a></li>
+<li><a href="#lc-036-apirequest_mutation">LC-036 · api.request_mutation</a></li>
+<li><a href="#lc-037-event-sinks-grafana-annotations">LC-037 · Event sinks + Grafana annotations</a></li>
+<li><a href="#lc-038-mid-term-demo-prefix-cache-poisoning">LC-038 · Mid-term demo: prefix-cache poisoning</a></li>
+</ul>
+</li>
+<li><a href="#m3-platform-distributed">M3 · Platform &amp; distributed</a><ul>
+<li><a href="#lc-040-k3s-deployment-images">LC-040 · k3s deployment + images</a></li>
+<li><a href="#lc-041-infranetwork-infrapod_kill">LC-041 · infra.network + infra.pod_kill</a></li>
+<li><a href="#lc-042-tp2-commstraggler-commallreduce_delay">LC-042 · TP=2 + comm.straggler + comm.allreduce_delay</a></li>
+<li><a href="#lc-043-gputhrottle">LC-043 · gpu.throttle</a></li>
+<li><a href="#lc-044-orchestrator-v2">LC-044 · Orchestrator v2</a></li>
+<li><a href="#lc-045-report-generator">LC-045 · Report generator</a></li>
+<li><a href="#lc-046-cross_replica-probe">LC-046 · cross_replica probe</a></li>
+<li><a href="#lc-047-hardening">LC-047 · Hardening</a></li>
+</ul>
+</li>
+<li><a href="#m4-evaluation-release">M4 · Evaluation &amp; release</a><ul>
+<li><a href="#lc-050-campaign-runner-harm-measurement">LC-050 · Campaign runner + harm measurement</a></li>
+<li><a href="#lc-051-run-evaluation-campaigns-rq1rq3">LC-051 · Run evaluation campaigns (RQ1–RQ3)</a></li>
+<li><a href="#lc-052-sensitivity-study-rq4-could">LC-052 · Sensitivity study (RQ4, Could)</a></li>
+<li><a href="#lc-053-packaging-release">LC-053 · Packaging &amp; release</a></li>
+<li><a href="#lc-054-user-guide-final-docs-capstone-reports">LC-054 · User guide, final docs, capstone reports</a></li>
+<li><a href="#lc-055-final-demo-rehearsal-backup-video">LC-055 · Final demo rehearsal + backup video</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</aside>
+</div>
+<script type="module">
+  if (document.querySelector("pre.mermaid")) {
+    try {
+      const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs");
+      const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "neutral", securityLevel: "strict" });
+      await mermaid.run({ querySelector: "pre.mermaid" });
+    } catch (e) {
+      document.body.classList.add("mermaid-offline");
+    }
+  }
+</script>
+</body>
+</html>

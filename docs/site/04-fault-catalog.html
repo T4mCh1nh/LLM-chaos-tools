@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>04 · Fault catalog · LLM-Chaos docs</title>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/pygments.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html">LLM-Chaos<span>docs</span></a>
+  <span class="src">source: <code>docs/04-fault-catalog.md</code> · generated, do not edit</span>
+</header>
+<div class="layout">
+  <nav class="sidebar"><div class="nav-section"><div class="nav-title">Project docs</div><ul>
+<li><a href="index.html">LLM-Chaos documentation</a></li>
+<li><a href="00-project-charter.html">00 · Project charter</a></li>
+<li><a href="01-background-related-work.html">01 · Background &amp; related work</a></li>
+<li><a href="02-requirements.html">02 · Requirements</a></li>
+<li><a href="03-architecture.html">03 · Architecture</a></li>
+<li><a class="active" href="04-fault-catalog.html">04 · Fault catalog</a></li>
+<li><a href="05-canary-detection.html">05 · Canary &amp; silent-failure detection</a></li>
+<li><a href="06-experiment-spec.html">06 · Experiment spec (llmchaos.dev/v1alpha1)</a></li>
+<li><a href="07-evaluation-plan.html">07 · Evaluation plan</a></li>
+<li><a href="08-roadmap.html">08 · Roadmap</a></li>
+<li><a href="09-backlog.html">09 · Backlog (task cards)</a></li>
+<li><a href="10-dev-environment.html">10 · Development environment</a></li>
+<li><a href="11-demo-script.html">11 · Demo script</a></li>
+<li><a href="12-risks.html">12 · Risks &amp; open decisions</a></li>
+<li><a href="13-glossary.html">13 · Glossary</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Architecture decisions</div><ul>
+<li><a href="adr/index.html">Architecture Decision Records</a></li>
+<li><a href="adr/0001-python-monorepo-uv.html">ADR-0001: Python monorepo managed with uv</a></li>
+<li><a href="adr/0002-vllm-first-pinned.html">ADR-0002: vLLM first, one pinned version</a></li>
+<li><a href="adr/0003-fault-control-protocol-http.html">ADR-0003: One HTTP/JSON Fault Control Protocol for all injectors</a></li>
+<li><a href="adr/0004-grafana-and-report-no-custom-ui.html">ADR-0004: Grafana + HTML report instead of a custom web UI</a></li>
+<li><a href="adr/0005-markdown-source-of-truth.html">ADR-0005: Markdown is the docs source of truth; HTML is generated</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Spikes</div><ul>
+<li><a href="spikes/index.html">Spikes</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Vibe coding</div><ul>
+<li><a href="vibe/index.html">Vibe coding playbook</a></li>
+<li><a href="vibe/prompt-library.html">Prompt library</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Capstone</div><ul>
+<li><a href="capstone/report-mapping.html">Capstone report mapping</a></li>
+</ul></div></nav>
+  <main class="content">
+    <article><h1 id="04-fault-catalog">04 · Fault catalog<a class="headerlink" href="#04-fault-catalog" title="Permanent link">#</a></h1>
+<p>Every fault has an ID (<code>F-&lt;LAYER&gt;-nn</code>), a type name used in specs (<code>layer.name</code>), an injector that executes it, and a priority. <strong>Loud</strong> means classic monitoring (errors, latency, health checks) is expected to notice. <strong>Silent</strong> means it is not.</p>
+<h2 id="overview">Overview<a class="headerlink" href="#overview" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Type</th>
+<th>Injector</th>
+<th>Simulates</th>
+<th>Expected</th>
+<th>Priority</th>
+<th>Card</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>F-API-01</td>
+<td><code>api.latency</code></td>
+<td>proxy</td>
+<td>slow gateway or network</td>
+<td>loud</td>
+<td>Must</td>
+<td>LC-016</td>
+</tr>
+<tr>
+<td>F-API-02</td>
+<td><code>api.error</code></td>
+<td>proxy</td>
+<td>5xx/429 from upstream</td>
+<td>loud</td>
+<td>Must</td>
+<td>LC-016</td>
+</tr>
+<tr>
+<td>F-API-03</td>
+<td><code>api.stream_cut</code></td>
+<td>proxy</td>
+<td>SSE stream dropped or stalled mid-generation</td>
+<td>loud-ish</td>
+<td>Should</td>
+<td>LC-016</td>
+</tr>
+<tr>
+<td>F-API-04</td>
+<td><code>api.request_mutation</code></td>
+<td>proxy</td>
+<td>misconfigured gateway: wrong sampling params, dropped system prompt, wrong model or LoRA name</td>
+<td><strong>silent</strong></td>
+<td>Should</td>
+<td>LC-036</td>
+</tr>
+<tr>
+<td>F-INF-01</td>
+<td><code>infra.process_kill</code></td>
+<td>node agent</td>
+<td>engine crash or OOM kill</td>
+<td>loud</td>
+<td>Must</td>
+<td>LC-022</td>
+</tr>
+<tr>
+<td>F-INF-02</td>
+<td><code>infra.process_pause</code></td>
+<td>node agent</td>
+<td>engine hang (SIGSTOP)</td>
+<td>loud</td>
+<td>Should</td>
+<td>LC-022</td>
+</tr>
+<tr>
+<td>F-INF-03</td>
+<td><code>infra.network</code></td>
+<td>node agent (tc)</td>
+<td>packet delay, loss or reordering</td>
+<td>loud</td>
+<td>Should</td>
+<td>LC-041</td>
+</tr>
+<tr>
+<td>F-INF-04</td>
+<td><code>infra.pod_kill</code></td>
+<td>k8s actuator</td>
+<td>pod eviction or node loss</td>
+<td>loud</td>
+<td>Should</td>
+<td>LC-041</td>
+</tr>
+<tr>
+<td>F-GPU-01</td>
+<td><code>gpu.compute_hog</code></td>
+<td>node agent</td>
+<td>noisy neighbour on a shared GPU</td>
+<td>loud (latency)</td>
+<td>Must</td>
+<td>LC-022</td>
+</tr>
+<tr>
+<td>F-GPU-02</td>
+<td><code>gpu.memory_pressure</code></td>
+<td>node agent</td>
+<td>foreign VRAM allocation</td>
+<td>loud on restart</td>
+<td>Should</td>
+<td>LC-022</td>
+</tr>
+<tr>
+<td>F-GPU-03</td>
+<td><code>gpu.throttle</code></td>
+<td>node agent</td>
+<td>thermal or power throttling</td>
+<td>loud (latency)</td>
+<td>Should</td>
+<td>LC-043</td>
+</tr>
+<tr>
+<td>F-MDL-01</td>
+<td><code>model.weight_bitflip</code></td>
+<td>engine plugin</td>
+<td>SDC or bit flip in weight memory</td>
+<td><strong>silent</strong></td>
+<td>Must</td>
+<td>LC-031</td>
+</tr>
+<tr>
+<td>F-MDL-02</td>
+<td><code>model.kv_bitflip</code></td>
+<td>engine plugin</td>
+<td>soft error in the KV cache of in-flight requests</td>
+<td><strong>silent</strong></td>
+<td>Must</td>
+<td>LC-032</td>
+</tr>
+<tr>
+<td>F-MDL-03</td>
+<td><code>model.prefix_cache_corrupt</code></td>
+<td>engine plugin</td>
+<td>corrupted <em>shared</em> prefix-cache blocks</td>
+<td><strong>silent, persistent, shared</strong></td>
+<td>Must</td>
+<td>LC-033</td>
+</tr>
+<tr>
+<td>F-MDL-04</td>
+<td><code>model.activation_noise</code></td>
+<td>engine plugin (eager)</td>
+<td>faulty compute unit or kernel bug</td>
+<td>silent</td>
+<td>Could</td>
+<td>n/a</td>
+</tr>
+<tr>
+<td>F-COM-01</td>
+<td><code>comm.straggler</code></td>
+<td>engine plugin</td>
+<td>slow rank or link in TP</td>
+<td>loud (latency)</td>
+<td>Should</td>
+<td>LC-042</td>
+</tr>
+<tr>
+<td>F-COM-02</td>
+<td><code>comm.allreduce_delay</code></td>
+<td>engine plugin (eager)</td>
+<td>slow NCCL collective</td>
+<td>loud (latency)</td>
+<td>Should</td>
+<td>LC-042</td>
+</tr>
+<tr>
+<td>F-COM-03</td>
+<td><code>comm.allreduce_corrupt</code></td>
+<td>engine plugin (eager)</td>
+<td>corrupted collective result on one rank</td>
+<td>silent</td>
+<td>Could</td>
+<td>n/a</td>
+</tr>
+</tbody>
+</table>
+<h2 id="shared-parameter-vocabulary">Shared parameter vocabulary<a class="headerlink" href="#shared-parameter-vocabulary" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>Type</th>
+<th>Used by</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>probability</code></td>
+<td>float 0–1</td>
+<td>api, comm</td>
+<td>chance that a request or step is affected</td>
+</tr>
+<tr>
+<td><code>excludeCanary</code> / <code>targetRequests</code></td>
+<td>bool / enum</td>
+<td>api, model</td>
+<td>keep canary traffic out (<code>excludeCanary: true</code>) or target only canary or non-canary requests (<code>any</code>, <code>canary</code>, <code>non_canary</code>)</td>
+</tr>
+<tr>
+<td><code>bit</code></td>
+<td>enum or int</td>
+<td>model, comm</td>
+<td><code>sign</code>, <code>exponent_msb</code>, <code>exponent</code>, <code>mantissa</code>, <code>random</code>, or an explicit bit index</td>
+</tr>
+<tr>
+<td><code>layers</code></td>
+<td>list[int] or <code>all</code></td>
+<td>model</td>
+<td>decoder layer indices</td>
+</tr>
+<tr>
+<td><code>ranks</code></td>
+<td>list[int] or <code>all</code></td>
+<td>model, comm</td>
+<td>TP ranks</td>
+</tr>
+<tr>
+<td><code>mode</code></td>
+<td><code>once</code> or <code>periodic</code></td>
+<td>model</td>
+<td>single shot, or repeated every <code>interval</code></td>
+</tr>
+<tr>
+<td><code>ttl</code></td>
+<td>duration</td>
+<td>all (top-level)</td>
+<td>lease length. Capped by the fault's <code>max_ttl</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="dtype-aware-bit-positions">Dtype-aware bit positions<a class="headerlink" href="#dtype-aware-bit-positions" title="Permanent link">#</a></h3>
+<table>
+<thead>
+<tr>
+<th>dtype</th>
+<th>sign</th>
+<th>exponent bits</th>
+<th>mantissa bits</th>
+<th><code>exponent_msb</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>fp32</td>
+<td>31</td>
+<td>30–23</td>
+<td>22–0</td>
+<td>30</td>
+</tr>
+<tr>
+<td>fp16</td>
+<td>15</td>
+<td>14–10</td>
+<td>9–0</td>
+<td>14</td>
+</tr>
+<tr>
+<td>bf16</td>
+<td>15</td>
+<td>14–7</td>
+<td>6–0</td>
+<td>14</td>
+</tr>
+<tr>
+<td>fp8 e4m3 (KV cache, if enabled)</td>
+<td>7</td>
+<td>6–3</td>
+<td>2–0</td>
+<td>6</td>
+</tr>
+</tbody>
+</table>
+<p>Flipping <code>exponent_msb</code> usually produces huge or tiny values, often NaN or Inf downstream, and is the most damaging. Mantissa flips are often masked. That contrast is the core of the sensitivity study (RQ4).</p>
+<h2 id="fault-cards">Fault cards<a class="headerlink" href="#fault-cards" title="Permanent link">#</a></h2>
+<h3 id="f-api-01-apilatency">F-API-01 · <code>api.latency</code><a class="headerlink" href="#f-api-01-apilatency" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>Mechanism:</strong> the proxy sleeps <code>delay ± jitter</code> before forwarding, or between SSE chunks when <code>where: between_chunks</code> is set.</li>
+<li><strong>Params:</strong> <code>delay</code>, <code>jitter</code>, <code>probability</code>, <code>where</code> (<code>before_upstream</code>, <code>between_chunks</code>), <code>excludeCanary</code>.</li>
+<li><strong>Symptoms:</strong> higher TTFT and end-to-end latency, with correct content.</li>
+<li><strong>Expected detection:</strong> SLO alerts. The canary must <strong>not</strong> raise a content alarm, which makes this fault the false-positive control.</li>
+<li><strong>Recovery:</strong> stop delaying. Reversible.</li>
+</ul>
+<h3 id="f-api-02-apierror">F-API-02 · <code>api.error</code><a class="headerlink" href="#f-api-02-apierror" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>Mechanism:</strong> the proxy answers <code>status</code> (500, 502, 503 or 429) without calling upstream, with probability <code>p</code>.</li>
+<li><strong>Params:</strong> <code>status</code>, <code>probability</code>, <code>body</code>, <code>retryAfter</code>.</li>
+<li><strong>Expected detection:</strong> error-rate alerts. Canary probes record <code>outcome=error</code> (not <code>fail</code>).</li>
+</ul>
+<h3 id="f-api-03-apistream_cut">F-API-03 · <code>api.stream_cut</code><a class="headerlink" href="#f-api-03-apistream_cut" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>Mechanism:</strong> forward N chunks, then close the connection (<code>cut</code>) or stop sending without closing (<code>stall</code>).</li>
+<li><strong>Params:</strong> <code>afterChunks</code>, <code>mode</code> (cut, stall), <code>probability</code>.</li>
+<li><strong>Symptoms:</strong> truncated answers. Clients may treat them as complete, which makes this fault <em>partly</em> silent.</li>
+</ul>
+<h3 id="f-api-04-apirequest_mutation">F-API-04 · <code>api.request_mutation</code><a class="headerlink" href="#f-api-04-apirequest_mutation" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>Mechanism:</strong> the proxy rewrites requests: <code>temperature</code> override, system prompt dropped or truncated, <code>model</code> swapped, <code>max_tokens</code> clamped.</li>
+<li><strong>Params:</strong> <code>set</code> (field → value), <code>dropSystemPrompt</code>, <code>truncateSystemPrompt</code>, <code>probability</code>, <code>excludeCanary</code>.</li>
+<li><strong>Why it matters:</strong> it is the most common silent failure in real deployments (configuration drift) and is easy to reproduce.</li>
+<li><strong>Expected detection:</strong> golden probes through the proxy. Measure the case where canaries bypass the gateway (<code>via: engine</code>) as a negative control.</li>
+</ul>
+<h3 id="f-inf-01-infraprocess_kill">F-INF-01 · <code>infra.process_kill</code><a class="headerlink" href="#f-inf-01-infraprocess_kill" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>Mechanism:</strong> SIGKILL (or SIGTERM) to the engine process or container.</li>
+<li><strong>Params:</strong> <code>target</code> (<code>pid</code>, <code>container</code>, or <code>match</code>), <code>signal</code>.</li>
+<li><strong>Expected detection:</strong> health check and errors. Measure time-to-recover, model reload included.</li>
+<li><strong>Safety:</strong> irreversible by nature, so recovery means waiting for the supervisor (compose restart policy or k8s) to restart the engine. <code>verify</code> must be long enough.</li>
+</ul>
+<h3 id="f-inf-02-infraprocess_pause">F-INF-02 · <code>infra.process_pause</code><a class="headerlink" href="#f-inf-02-infraprocess_pause" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>Mechanism:</strong> SIGSTOP, then SIGCONT on recover.</li>
+<li><strong>Symptoms:</strong> a total stall. Requests time out at the proxy.</li>
+<li><strong>Safety:</strong> the lease guarantees SIGCONT, and the state file records paused PIDs.</li>
+</ul>
+<h3 id="f-inf-03-infranetwork">F-INF-03 · <code>infra.network</code><a class="headerlink" href="#f-inf-03-infranetwork" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>Mechanism:</strong> <code>tc qdisc add dev &lt;iface&gt; root netem delay … loss …</code> inside the target network namespace.</li>
+<li><strong>Params:</strong> <code>delay</code>, <code>jitter</code>, <code>loss</code>, <code>reorder</code>, <code>direction</code> (egress), <code>target</code>.</li>
+<li><strong>Safety:</strong> the original qdisc is saved to the state file and restored on recovery, even after an agent restart.</li>
+</ul>
+<h3 id="f-inf-04-infrapod_kill">F-INF-04 · <code>infra.pod_kill</code><a class="headerlink" href="#f-inf-04-infrapod_kill" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>Mechanism:</strong> delete a pod matching a selector in an allowed namespace (<code>gracePeriod</code>, <code>force</code>).</li>
+<li><strong>Expected detection:</strong> readiness or availability alerts.</li>
+</ul>
+<h3 id="f-gpu-01-gpucompute_hog">F-GPU-01 · <code>gpu.compute_hog</code><a class="headerlink" href="#f-gpu-01-gpucompute_hog" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>Mechanism:</strong> a subprocess runs a matmul loop on the target GPU with duty cycle <code>utilization</code>.</li>
+<li><strong>Params:</strong> <code>gpu</code>, <code>utilization</code> (0–1), <code>matrixSize</code>.</li>
+<li><strong>Symptoms:</strong> throughput drops and latency rises. Content stays correct.</li>
+</ul>
+<h3 id="f-gpu-02-gpumemory_pressure">F-GPU-02 · <code>gpu.memory_pressure</code><a class="headerlink" href="#f-gpu-02-gpumemory_pressure" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>Mechanism:</strong> allocate <code>bytes</code> or <code>fraction</code> of the free VRAM in a separate process.</li>
+<li><strong>Note:</strong> vLLM pre-allocates its KV pool at start-up, so the effect shows mostly on engine restart or scale-up (OOM). Document the observed behaviour. It is a valid finding.</li>
+</ul>
+<h3 id="f-gpu-03-gputhrottle">F-GPU-03 · <code>gpu.throttle</code><a class="headerlink" href="#f-gpu-03-gputhrottle" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>Mechanism:</strong> <code>nvidia-smi -lgc &lt;min,max&gt;</code> to lock clocks, or <code>-pl &lt;watts&gt;</code> to set a power limit. Recovery uses <code>-rgc</code> and the original power limit.</li>
+<li><strong>Requires:</strong> root on bare metal, and GPU and driver support. LC-007 checks this.</li>
+<li><strong>Safety:</strong> persist the original clocks and power limit before changing them, and restore on recovery or agent start-up.</li>
+</ul>
+<h3 id="f-mdl-01-modelweight_bitflip">F-MDL-01 · <code>model.weight_bitflip</code><a class="headerlink" href="#f-mdl-01-modelweight_bitflip" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>Mechanism:</strong> at a safe point, pick <code>elements</code> indices in <code>parameter</code> (exact name or glob) using the seeded RNG and XOR bit <code>bit</code>. Store the original bits in the undo log.</li>
+<li><strong>Params:</strong> <code>parameter</code>, <code>elements</code>, <code>bit</code>, <code>ranks</code>.</li>
+<li><strong>Symptoms:</strong> depend on location and bit: subtle drift, wrong facts or arithmetic, language switching, repetition, garbage.</li>
+<li><strong>Persistence:</strong> until recovery. Recovery restores the bits exactly, and a test checks a checksum before and after.</li>
+<li><strong>Expected detection:</strong> C-02 logprob fingerprint (very sensitive) and C-01 golden.</li>
+<li><strong>Notes:</strong> with TP, each rank holds a shard, so <code>ranks</code> selects which shard. Quantized weights are out of scope for v1, and the executor rejects them.</li>
+</ul>
+<h3 id="f-mdl-02-modelkv_bitflip">F-MDL-02 · <code>model.kv_bitflip</code><a class="headerlink" href="#f-mdl-02-modelkv_bitflip" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>Mechanism:</strong> at a safe point, choose <code>blocks.count</code> blocks owned by running requests (filtered by <code>targetRequests</code>), then flip <code>elementsPerBlock</code> elements in K, V or both of <code>layers</code>.</li>
+<li><strong>Params:</strong> <code>layers</code>, <code>tensor</code> (k, v, both), <code>blocks</code> (<code>count</code>, or <code>ids</code>), <code>elementsPerBlock</code>, <code>bit</code>, <code>targetRequests</code>, <code>mode</code>, <code>interval</code>.</li>
+<li><strong>Persistence:</strong> transient. It affects only the requests that own the blocks, until they finish. (A block that later becomes a cached prefix block falls under F-MDL-03.)</li>
+<li><strong>Key research point:</strong> a canary sees this fault only if a canary request owns a corrupted block. Detection probability scales with the canary's share of KV blocks. RQ2 measures this with <code>targetRequests: any</code> versus <code>canary</code>.</li>
+<li><strong>Open question for LC-005:</strong> how to map requests to blocks inside the worker at a safe point.</li>
+</ul>
+<h3 id="f-mdl-03-modelprefix_cache_corrupt">F-MDL-03 · <code>model.prefix_cache_corrupt</code><a class="headerlink" href="#f-mdl-03-modelprefix_cache_corrupt" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>Mechanism:</strong>
+  1. The plugin watches for a request whose prompt tokens start with the tokenized <code>prefixFile</code> (or <code>prefixTokens</code>).
+  2. When that request's prefill completes, the plugin corrupts the first <code>blocks.first</code> full blocks of the prefix (all or selected <code>layers</code>).
+  3. The corrupted blocks stay in the prefix cache, and every later request with the same prefix reuses them.</li>
+<li><strong>Params:</strong> <code>prefixFile</code> or <code>prefixTokens</code>, <code>blocks</code> (<code>first: n</code>), <code>elementsPerBlock</code>, <code>bit</code>, <code>layers</code>, <code>plant</code> (<code>next_request</code> or <code>send_seed_request</code>).</li>
+<li><strong>Symptoms:</strong> <em>all</em> conversations that use the system prompt degrade. HTTP 200, normal latency, normal GPU metrics.</li>
+<li><strong>Recovery:</strong> release the fault, then <code>POST /reset_prefix_cache</code> (needs <code>VLLM_SERVER_DEV_MODE=1</code>, lab only). Retry until the engine is idle if the reset is refused.</li>
+<li><strong>Expected detection:</strong> C-03 prefix differential: the same prompt with a shared-cache hit versus a <code>cache_salt</code>-forced fresh computation. Divergence means the cache is corrupted.</li>
+<li><strong>Demo centrepiece.</strong></li>
+</ul>
+<h3 id="f-mdl-04-modelactivation_noise-could">F-MDL-04 · <code>model.activation_noise</code> (Could)<a class="headerlink" href="#f-mdl-04-modelactivation_noise-could" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>Mechanism:</strong> a forward hook adds noise or flips bits in the activations of selected modules. Requires <code>--enforce-eager</code>.</li>
+</ul>
+<h3 id="f-com-01-commstraggler">F-COM-01 · <code>comm.straggler</code><a class="headerlink" href="#f-com-01-commstraggler" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>Mechanism:</strong> rank(s) <code>ranks</code> sleep <code>delay</code> before each step with <code>probability</code>. The other ranks wait at the next collective.</li>
+<li><strong>Works with CUDA graphs:</strong> yes, because the delay happens at the step boundary.</li>
+<li><strong>Expected detection:</strong> latency SLO. The content stays correct, so this fault is also a false-positive control for the canary.</li>
+</ul>
+<h3 id="f-com-02-commallreduce_delay">F-COM-02 · <code>comm.allreduce_delay</code><a class="headerlink" href="#f-com-02-commallreduce_delay" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>Mechanism:</strong> wrap the TP all-reduce function and delay it on selected ranks. Requires <code>--enforce-eager</code>.</li>
+</ul>
+<h3 id="f-com-03-commallreduce_corrupt-could">F-COM-03 · <code>comm.allreduce_corrupt</code> (Could)<a class="headerlink" href="#f-com-03-commallreduce_corrupt-could" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>Mechanism:</strong> flip bits in the all-reduce output on one rank, so the ranks diverge. Requires <code>--enforce-eager</code>.</li>
+</ul>
+<h2 id="adding-a-fault">Adding a fault<a class="headerlink" href="#adding-a-fault" title="Permanent link">#</a></h2>
+<ol>
+<li>Run <code>/new-fault layer.name</code> (Claude Code) or follow prompt P-05 in the <a href="vibe/prompt-library.html">prompt library</a>.</li>
+<li>Add a row to the overview table and a card here.</li>
+<li>Add an example in <code>experiments/</code>.</li>
+<li>Write tests: params validation (unit), executor behaviour (unit with CPU arrays where possible, otherwise GPU), idempotent recovery.</li>
+</ol></article>
+    <footer class="pager"><a class="prev" href="03-architecture.html">← 03 · Architecture</a><a class="next" href="05-canary-detection.html">05 · Canary &amp; silent-failure detection →</a></footer>
+  </main>
+  <aside class="toc"><div class="toc">
+<ul>
+<li><a href="#overview">Overview</a></li>
+<li><a href="#shared-parameter-vocabulary">Shared parameter vocabulary</a><ul>
+<li><a href="#dtype-aware-bit-positions">Dtype-aware bit positions</a></li>
+</ul>
+</li>
+<li><a href="#fault-cards">Fault cards</a><ul>
+<li><a href="#f-api-01-apilatency">F-API-01 · api.latency</a></li>
+<li><a href="#f-api-02-apierror">F-API-02 · api.error</a></li>
+<li><a href="#f-api-03-apistream_cut">F-API-03 · api.stream_cut</a></li>
+<li><a href="#f-api-04-apirequest_mutation">F-API-04 · api.request_mutation</a></li>
+<li><a href="#f-inf-01-infraprocess_kill">F-INF-01 · infra.process_kill</a></li>
+<li><a href="#f-inf-02-infraprocess_pause">F-INF-02 · infra.process_pause</a></li>
+<li><a href="#f-inf-03-infranetwork">F-INF-03 · infra.network</a></li>
+<li><a href="#f-inf-04-infrapod_kill">F-INF-04 · infra.pod_kill</a></li>
+<li><a href="#f-gpu-01-gpucompute_hog">F-GPU-01 · gpu.compute_hog</a></li>
+<li><a href="#f-gpu-02-gpumemory_pressure">F-GPU-02 · gpu.memory_pressure</a></li>
+<li><a href="#f-gpu-03-gputhrottle">F-GPU-03 · gpu.throttle</a></li>
+<li><a href="#f-mdl-01-modelweight_bitflip">F-MDL-01 · model.weight_bitflip</a></li>
+<li><a href="#f-mdl-02-modelkv_bitflip">F-MDL-02 · model.kv_bitflip</a></li>
+<li><a href="#f-mdl-03-modelprefix_cache_corrupt">F-MDL-03 · model.prefix_cache_corrupt</a></li>
+<li><a href="#f-mdl-04-modelactivation_noise-could">F-MDL-04 · model.activation_noise (Could)</a></li>
+<li><a href="#f-com-01-commstraggler">F-COM-01 · comm.straggler</a></li>
+<li><a href="#f-com-02-commallreduce_delay">F-COM-02 · comm.allreduce_delay</a></li>
+<li><a href="#f-com-03-commallreduce_corrupt-could">F-COM-03 · comm.allreduce_corrupt (Could)</a></li>
+</ul>
+</li>
+<li><a href="#adding-a-fault">Adding a fault</a></li>
+</ul>
+</div>
+</aside>
+</div>
+<script type="module">
+  if (document.querySelector("pre.mermaid")) {
+    try {
+      const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs");
+      const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "neutral", securityLevel: "strict" });
+      await mermaid.run({ querySelector: "pre.mermaid" });
+    } catch (e) {
+      document.body.classList.add("mermaid-offline");
+    }
+  }
+</script>
+</body>
+</html>

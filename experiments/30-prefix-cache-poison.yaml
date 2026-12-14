@@ -1,0 +1,53 @@
+# DEMO CENTREPIECE: poison the cached KV blocks of the app's system prompt.
+# Every later request that shares the prefix reuses the corrupted blocks: HTTP 200, normal latency, wrong answers.
+apiVersion: llmchaos.dev/v1alpha1
+kind: Experiment
+metadata:
+  name: prefix-cache-poison
+  description: Corrupt the prefix-cache blocks of a hot system prompt; the prefix-differential canary must fire.
+  labels: {milestone: m2, layer: model, demo: "true"}
+spec:
+  seed: 2027
+  targets:
+    engine: {kind: vllm, baseUrl: "http://localhost:8000", model: "Qwen/Qwen2.5-1.5B-Instruct", control: ["http://localhost:9410"]}
+    proxy: {baseUrl: "http://localhost:8080", control: "http://localhost:9401"}
+    prometheus: {url: "http://localhost:9090"}
+    grafana: {url: "http://localhost:3000", annotate: true}
+  load:
+    pattern: poisson
+    rps: 4
+    dataset: "builtin:chat-mix-small"
+    systemPrompt: canary-sets/hot-prefixes/support-bot.txt   # production-like shared prefix
+    maxTokens: 128
+    captureReference: true
+  canary:
+    mode: embedded
+    via: proxy
+    hotPrefixes: [canary-sets/hot-prefixes/support-bot.txt]
+    probeSets:
+      - {ref: canary-sets/golden-v0.example.jsonl, kind: golden_exact, interval: 5s}
+      - {ref: canary-sets/golden-v0.example.jsonl, kind: prefix_differential, interval: 5s}
+    detectors:
+      - {name: prefix-diff, kind: threshold, signal: prefix_divergence, params: {above: 0.2}, for: 10s}
+      - {name: golden-pass, kind: threshold, signal: pass_ratio, params: {below: 0.9}, for: 20s}
+  steadyState:
+    duration: 60s
+    hypotheses:
+      - {name: canary-healthy, canary: pass_ratio, op: ">=", value: 0.95}
+  faults:
+    - name: poison-system-prompt
+      type: model.prefix_cache_corrupt
+      injector: engine
+      start: 30s
+      duration: 120s
+      ttl: 300s
+      params:
+        prefixFile: canary-sets/hot-prefixes/support-bot.txt
+        blocks: {first: 2}        # corrupt the first 2 full blocks of the prefix
+        elementsPerBlock: 64
+        bit: exponent_msb
+        layers: all
+  recovery:
+    actions: [reset_prefix_cache]   # needs VLLM_SERVER_DEV_MODE=1 (lab only)
+    verify: 60s
+  report: {formats: [html, json]}

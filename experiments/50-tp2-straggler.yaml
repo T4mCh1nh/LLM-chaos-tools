@@ -1,0 +1,37 @@
+# Needs 2 GPUs and VLLM_TP_SIZE=2. Rank 1 sleeps before every step: a slow-link / straggler simulation.
+apiVersion: llmchaos.dev/v1alpha1
+kind: Experiment
+metadata:
+  name: tp2-straggler
+  description: Delay rank 1 by 20 ms per step in a TP=2 deployment.
+  labels: {milestone: m3, layer: comm}
+spec:
+  seed: 5
+  targets:
+    engine:
+      kind: vllm
+      baseUrl: "http://localhost:8000"
+      model: "Qwen/Qwen2.5-7B-Instruct"
+      control: ["http://localhost:9410", "http://localhost:9411"]
+    proxy: {baseUrl: "http://localhost:8080", control: "http://localhost:9401"}
+    prometheus: {url: "http://localhost:9090"}
+  load: {pattern: poisson, rps: 3, dataset: "builtin:chat-mix-small", maxTokens: 128}
+  canary:
+    mode: embedded
+    via: proxy
+    probeSets:
+      - {ref: canary-sets/golden-v0.example.jsonl, kind: golden_exact, interval: 5s}
+  steadyState:
+    duration: 60s
+    hypotheses:
+      - {name: p99-latency, promql: 'histogram_quantile(0.99, sum(rate(vllm:e2e_request_latency_seconds_bucket[1m])) by (le))', op: "<", value: 10}
+  faults:
+    - name: slow-rank-1
+      type: comm.straggler
+      injector: engine
+      start: 30s
+      duration: 120s
+      ttl: 240s
+      params: {ranks: [1], delay: 20ms, probability: 1.0}
+  recovery: {verify: 60s}
+  report: {formats: [html, json]}

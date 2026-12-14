@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prompt library · LLM-Chaos docs</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/pygments.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html">LLM-Chaos<span>docs</span></a>
+  <span class="src">source: <code>docs/vibe/prompt-library.md</code> · generated, do not edit</span>
+</header>
+<div class="layout">
+  <nav class="sidebar"><div class="nav-section"><div class="nav-title">Project docs</div><ul>
+<li><a href="../index.html">LLM-Chaos documentation</a></li>
+<li><a href="../00-project-charter.html">00 · Project charter</a></li>
+<li><a href="../01-background-related-work.html">01 · Background &amp; related work</a></li>
+<li><a href="../02-requirements.html">02 · Requirements</a></li>
+<li><a href="../03-architecture.html">03 · Architecture</a></li>
+<li><a href="../04-fault-catalog.html">04 · Fault catalog</a></li>
+<li><a href="../05-canary-detection.html">05 · Canary &amp; silent-failure detection</a></li>
+<li><a href="../06-experiment-spec.html">06 · Experiment spec (llmchaos.dev/v1alpha1)</a></li>
+<li><a href="../07-evaluation-plan.html">07 · Evaluation plan</a></li>
+<li><a href="../08-roadmap.html">08 · Roadmap</a></li>
+<li><a href="../09-backlog.html">09 · Backlog (task cards)</a></li>
+<li><a href="../10-dev-environment.html">10 · Development environment</a></li>
+<li><a href="../11-demo-script.html">11 · Demo script</a></li>
+<li><a href="../12-risks.html">12 · Risks &amp; open decisions</a></li>
+<li><a href="../13-glossary.html">13 · Glossary</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Architecture decisions</div><ul>
+<li><a href="../adr/index.html">Architecture Decision Records</a></li>
+<li><a href="../adr/0001-python-monorepo-uv.html">ADR-0001: Python monorepo managed with uv</a></li>
+<li><a href="../adr/0002-vllm-first-pinned.html">ADR-0002: vLLM first, one pinned version</a></li>
+<li><a href="../adr/0003-fault-control-protocol-http.html">ADR-0003: One HTTP/JSON Fault Control Protocol for all injectors</a></li>
+<li><a href="../adr/0004-grafana-and-report-no-custom-ui.html">ADR-0004: Grafana + HTML report instead of a custom web UI</a></li>
+<li><a href="../adr/0005-markdown-source-of-truth.html">ADR-0005: Markdown is the docs source of truth; HTML is generated</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Spikes</div><ul>
+<li><a href="../spikes/index.html">Spikes</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Vibe coding</div><ul>
+<li><a href="index.html">Vibe coding playbook</a></li>
+<li><a class="active" href="prompt-library.html">Prompt library</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Capstone</div><ul>
+<li><a href="../capstone/report-mapping.html">Capstone report mapping</a></li>
+</ul></div></nav>
+  <main class="content">
+    <article><h1 id="prompt-library">Prompt library<a class="headerlink" href="#prompt-library" title="Permanent link">#</a></h1>
+<p>Reusable prompts for any coding agent. Replace <code>&lt;…&gt;</code> placeholders. In Claude Code, most of them exist as slash commands (shown next to the title).</p>
+<h2 id="p-01-start-a-task-implement-task-lc-xxx">P-01 · Start a task (<code>/implement-task LC-xxx</code>)<a class="headerlink" href="#p-01-start-a-task-implement-task-lc-xxx" title="Permanent link">#</a></h2>
+<div class="highlight"><pre><span></span><code>You are working in the LLM-Chaos repository. Read AGENTS.md first and follow it strictly.
+
+Task: card &lt;LC-xxx&gt; in docs/09-backlog.md.
+Context pack: &lt;list files from docs/vibe/README.md#context-packs&gt;.
+
+Before writing any code:
+1. Restate the goal and every acceptance criterion in your own words.
+2. List the files you will create or change and the public interfaces (signatures + one-line purpose).
+3. List the tests you will write, mapped to the acceptance criteria.
+4. List any assumption or unknown. If something depends on a vLLM internal, say how you will verify it.
+Then STOP and wait for my approval.
+</code></pre></div>
+
+<h2 id="p-02-implement-the-next-slice">P-02 · Implement the next slice<a class="headerlink" href="#p-02-implement-the-next-slice" title="Permanent link">#</a></h2>
+<div class="highlight"><pre><span></span><code>Plan approved. Implement only slice &lt;n&gt;: &lt;description&gt;.
+- Write the tests for this slice together with the code.
+- Run `make lint test` and fix failures caused by your change.
+- Do not touch files outside the plan. If you must, explain why first.
+- End with: what you changed, test results, and what the next slice is.
+</code></pre></div>
+
+<h2 id="p-03-tests-first-for-pure-logic">P-03 · Tests first (for pure logic)<a class="headerlink" href="#p-03-tests-first-for-pure-logic" title="Permanent link">#</a></h2>
+<div class="highlight"><pre><span></span><code>For &lt;module/function&gt;, write unit tests first that encode these behaviours: &lt;list&gt;.
+Include edge cases: &lt;e.g. bf16 sign bit, empty input, idempotent second call&gt;.
+Do not implement the function yet. Show me the tests, then wait.
+</code></pre></div>
+
+<h2 id="p-04-spike-investigate-spike-question">P-04 · Spike / investigate (<code>/spike &lt;question&gt;</code>)<a class="headerlink" href="#p-04-spike-investigate-spike-question" title="Permanent link">#</a></h2>
+<div class="highlight"><pre><span></span><code>Time-boxed investigation for &lt;LC-xxx&gt;: &lt;question(s)&gt;.
+Rules:
+- Read the source; do not guess. For every claim, cite file path + line range + version.
+- If you cannot confirm something, write "unknown" and propose how to find out.
+- Do not modify repository source files; throwaway code goes under scratch/ in a branch.
+Output: a note following the template in docs/spikes/README.md, saved as docs/spikes/&lt;LC-xxx&gt;-&lt;slug&gt;.md.
+</code></pre></div>
+
+<h2 id="p-05-add-a-new-fault-type-new-fault-layername">P-05 · Add a new fault type (<code>/new-fault &lt;layer.name&gt;</code>)<a class="headerlink" href="#p-05-add-a-new-fault-type-new-fault-layername" title="Permanent link">#</a></h2>
+<div class="highlight"><pre><span></span><code>Add fault type &lt;layer.name&gt; following docs/04-fault-catalog.md and src/llm_chaos/faults/README.md.
+Steps:
+1. Params model in faults/&lt;layer&gt;/params.py (pure, Pydantic, extra="forbid"), with docstrings per field.
+2. Executor in faults/&lt;layer&gt;/&lt;name&gt;.py implementing the Fault contract: validate, inject (with undo log if
+   reversible), idempotent recover, status with details. Heavy imports only inside functions.
+3. Register it in the registry with injector kind and max_ttl.
+4. Tests: params validation, executor logic (CPU arrays where possible), recover idempotency, seeded determinism.
+5. Docs: overview row + card in docs/04-fault-catalog.md; example experiment in experiments/.
+Propose the plan first and wait for approval.
+</code></pre></div>
+
+<h2 id="p-06-add-a-new-probe-kind-new-probe-kind">P-06 · Add a new probe kind (<code>/new-probe &lt;kind&gt;</code>)<a class="headerlink" href="#p-06-add-a-new-probe-kind-new-probe-kind" title="Permanent link">#</a></h2>
+<div class="highlight"><pre><span></span><code>Add canary probe kind &lt;kind&gt; per docs/05-canary-detection.md and src/llm_chaos/canary/README.md.
+Include: record fields (update the "Golden set format" table), comparator, signal it feeds, metrics,
+unit tests with the fake engine (healthy vs corrupted), and an overhead estimate per probe.
+Verdicts must be content-based only. Plan first, then wait.
+</code></pre></div>
+
+<h2 id="p-07-self-review-against-the-definition-of-done-check-dod">P-07 · Self-review against the Definition of Done (<code>/check-dod</code>)<a class="headerlink" href="#p-07-self-review-against-the-definition-of-done-check-dod" title="Permanent link">#</a></h2>
+<div class="highlight"><pre><span></span><code>Review the current diff (git diff main...HEAD) as a strict senior reviewer.
+Check: acceptance criteria of &lt;LC-xxx&gt;, AGENTS.md §8 architecture rules, §9 safety rules, layering table,
+test quality (do assertions test behaviour?), error handling, async correctness, seeded randomness,
+docs/contract sync. Output a table: issue | severity | file:line | fix. Do not change code yet.
+</code></pre></div>
+
+<h2 id="p-08-debug-a-failing-test">P-08 · Debug a failing test<a class="headerlink" href="#p-08-debug-a-failing-test" title="Permanent link">#</a></h2>
+<div class="highlight"><pre><span></span><code>`&lt;test id&gt;` fails with: &lt;paste output&gt;.
+First explain the root cause with evidence (code paths, values). Then propose the minimal fix.
+Do not weaken or delete assertions. If the test itself is wrong, explain why and propose the corrected test.
+</code></pre></div>
+
+<h2 id="p-09-docs-sync-sync-docs">P-09 · Docs sync (<code>/sync-docs</code>)<a class="headerlink" href="#p-09-docs-sync-sync-docs" title="Permanent link">#</a></h2>
+<div class="highlight"><pre><span></span><code>Compare the code changed on this branch with the contract docs: docs/03-architecture.md (FCP, metrics,
+layering, ports), docs/04-fault-catalog.md, docs/05-canary-detection.md, docs/06-experiment-spec.md, and the
+README.md of every touched package. List every mismatch, update the Markdown (never docs/site/), then run
+`make docs`. Report what changed.
+</code></pre></div>
+
+<h2 id="p-10-write-an-adr-adr-title">P-10 · Write an ADR (<code>/adr &lt;title&gt;</code>)<a class="headerlink" href="#p-10-write-an-adr-adr-title" title="Permanent link">#</a></h2>
+<div class="highlight"><pre><span></span><code>Draft ADR "&lt;title&gt;" using the template in docs/adr/README.md. Context from: &lt;spike / discussion&gt;.
+Include at least two real alternatives with honest pros/cons, and the consequences with card IDs.
+Number it with the next free number and add it to the ADR index.
+</code></pre></div>
+
+<h2 id="p-11-explain-code-to-a-teammate">P-11 · Explain code to a teammate<a class="headerlink" href="#p-11-explain-code-to-a-teammate" title="Permanent link">#</a></h2>
+<div class="highlight"><pre><span></span><code>Explain &lt;file or package&gt; to a teammate who knows Python but not this project. Cover: purpose, main flow,
+key invariants (safety, idempotency), how it is tested, and the 3 most likely ways to break it.
+Use short sections, no more than one page.
+</code></pre></div>
+
+<h2 id="p-12-safe-refactor">P-12 · Safe refactor<a class="headerlink" href="#p-12-safe-refactor" title="Permanent link">#</a></h2>
+<div class="highlight"><pre><span></span><code>Refactor &lt;target&gt; to &lt;goal&gt; with NO behaviour change.
+1. List the existing tests that cover it; if coverage is weak, add characterisation tests first.
+2. Refactor in small steps, running `make test` after each.
+3. Public interfaces and metric names must not change unless the card says so.
+</code></pre></div>
+
+<h2 id="p-13-write-a-test-with-the-fake-engine">P-13 · Write a test with the fake engine<a class="headerlink" href="#p-13-write-a-test-with-the-fake-engine" title="Permanent link">#</a></h2>
+<div class="highlight"><pre><span></span><code>Write an integration test for &lt;component&gt; using the fake engine (tests/fakes/fake_engine.py) in mode
+&lt;healthy|slow|error|corrupt|drift&gt;. Use httpx ASGI transport, no real network, no sleeps (use fake clocks).
+Assert on &lt;metrics/results/events&gt;.
+</code></pre></div></article>
+    <footer class="pager"><a class="prev" href="index.html">← Vibe coding playbook</a><a class="next" href="../capstone/report-mapping.html">Capstone report mapping →</a></footer>
+  </main>
+  <aside class="toc"><div class="toc">
+<ul>
+<li><a href="#p-01-start-a-task-implement-task-lc-xxx">P-01 · Start a task (/implement-task LC-xxx)</a></li>
+<li><a href="#p-02-implement-the-next-slice">P-02 · Implement the next slice</a></li>
+<li><a href="#p-03-tests-first-for-pure-logic">P-03 · Tests first (for pure logic)</a></li>
+<li><a href="#p-04-spike-investigate-spike-question">P-04 · Spike / investigate (/spike &lt;question&gt;)</a></li>
+<li><a href="#p-05-add-a-new-fault-type-new-fault-layername">P-05 · Add a new fault type (/new-fault &lt;layer.name&gt;)</a></li>
+<li><a href="#p-06-add-a-new-probe-kind-new-probe-kind">P-06 · Add a new probe kind (/new-probe &lt;kind&gt;)</a></li>
+<li><a href="#p-07-self-review-against-the-definition-of-done-check-dod">P-07 · Self-review against the Definition of Done (/check-dod)</a></li>
+<li><a href="#p-08-debug-a-failing-test">P-08 · Debug a failing test</a></li>
+<li><a href="#p-09-docs-sync-sync-docs">P-09 · Docs sync (/sync-docs)</a></li>
+<li><a href="#p-10-write-an-adr-adr-title">P-10 · Write an ADR (/adr &lt;title&gt;)</a></li>
+<li><a href="#p-11-explain-code-to-a-teammate">P-11 · Explain code to a teammate</a></li>
+<li><a href="#p-12-safe-refactor">P-12 · Safe refactor</a></li>
+<li><a href="#p-13-write-a-test-with-the-fake-engine">P-13 · Write a test with the fake engine</a></li>
+</ul>
+</div>
+</aside>
+</div>
+<script type="module">
+  if (document.querySelector("pre.mermaid")) {
+    try {
+      const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs");
+      const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "neutral", securityLevel: "strict" });
+      await mermaid.run({ querySelector: "pre.mermaid" });
+    } catch (e) {
+      document.body.classList.add("mermaid-offline");
+    }
+  }
+</script>
+</body>
+</html>
