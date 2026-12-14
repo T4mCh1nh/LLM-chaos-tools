@@ -36,6 +36,7 @@ dev = [
   "mypy>=1.10",
   "types-PyYAML",
   "pre-commit>=3.7",
+  "pytest-cov>=7.1",  # coverage gates, ADR-0007
 ]
 
 # Enabled by LC-015 once the CLI exists:
@@ -93,3 +94,11 @@ markers = [
   "k8s: needs a reachable Kubernetes cluster",
   "slow: long-running test",
 ]
+
+# Coverage gates (ADR-0007). `make coverage` runs them; branch coverage is always measured.
+[tool.coverage.run]
+branch = true
+source_pkgs = ["llm_chaos"]
+
+[tool.coverage.report]
+show_missing = true

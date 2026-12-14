@@ -1,7 +1,7 @@
 # Run from WSL2 / Linux. On plain Windows, run the commands after each target by hand.
 COMPOSE := docker compose -f deploy/compose/docker-compose.yml --env-file .env
 
-.PHONY: help setup lint fmt test test-gpu test-k8s docs docs-check stack-up stack-down stack-logs clean
+.PHONY: help setup lint fmt test coverage test-gpu test-k8s docs docs-check stack-up stack-down stack-logs clean
 
 help:  ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -22,6 +22,10 @@ fmt:  ## Auto-format and auto-fix
 
 test:  ## CPU tests (unit + integration)
 	uv run pytest -m "not gpu and not k8s"
+
+coverage:  ## Coverage gates (ADR-0007): 100 % branch coverage of the lab guard
+	uv run pytest tests/unit/safety --cov --cov-report=
+	uv run coverage report --include="*/llm_chaos/safety/guard.py" --fail-under=100
 
 test-gpu:  ## GPU tests: needs a GPU, vLLM and LLMCHAOS_LAB_MODE=1
 	uv run pytest -m gpu
@@ -45,4 +49,4 @@ stack-logs:  ## Follow the stack logs
 	$(COMPOSE) logs -f --tail=100
 
 clean:  ## Remove caches (keeps runs/)
-	rm -rf .pytest_cache .mypy_cache .ruff_cache dist build
+	rm -rf .pytest_cache .mypy_cache .ruff_cache .coverage htmlcov dist build

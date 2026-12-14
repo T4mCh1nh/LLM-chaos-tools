@@ -37,6 +37,7 @@
 <li><a href="adr/0003-fault-control-protocol-http.html">ADR-0003: One HTTP/JSON Fault Control Protocol for all injectors</a></li>
 <li><a href="adr/0004-grafana-and-report-no-custom-ui.html">ADR-0004: Grafana + HTML report instead of a custom web UI</a></li>
 <li><a href="adr/0005-markdown-source-of-truth.html">ADR-0005: Markdown is the docs source of truth; HTML is generated</a></li>
+<li><a href="adr/0007-coverage-with-pytest-cov.html">ADR-0007: Measure test coverage with pytest-cov and gate it in CI</a></li>
 </ul></div>
 <div class="nav-section"><div class="nav-title">Spikes</div><ul>
 <li><a href="spikes/index.html">Spikes</a></li>
@@ -487,7 +488,7 @@
 </table>
 <p>How the check reads the table:</p>
 <ul>
-<li><strong>Shared modules.</strong> Every package may import <code>llm_chaos</code> itself and <code>llm_chaos.errors</code> (LC-011). These two import nothing from the other packages.</li>
+<li><strong>Shared modules.</strong> Every package may import <code>llm_chaos</code> itself and <code>llm_chaos.errors</code> (base class from LC-013, extended by LC-011). These two import nothing from the other packages.</li>
 <li><strong>Heavy deps.</strong> The restricted set is numpy, fastapi, httpx, prometheus_client, torch, vllm and kubernetes. "fastapi" covers its stack, so it also means starlette and uvicorn. "n/a" means none of the set. Other libraries (pydantic, PyYAML, Typer, Rich, the standard library) are allowed everywhere.</li>
 <li><strong>Lazy.</strong> torch, vllm and kubernetes may only be imported inside a function body or under <code>if TYPE_CHECKING:</code>. An import at module level, in a class body, or in a module-level <code>if</code> or <code>try</code> counts as eager and fails.</li>
 <li><strong>Sub-packages.</strong> The <code>faults/*/params.py</code> modules keep the <code>faults</code> row (numpy only), even inside <code>faults/model</code> and <code>faults/comm</code>. In <code>node_agent</code>, torch is allowed only in <code>node_agent.hog</code> (the module name is to be confirmed by LC-022).</li>
@@ -586,7 +587,8 @@
 </tbody>
 </table>
 <h2 id="run-directory">Run directory<a class="headerlink" href="#run-directory" title="Permanent link">#</a></h2>
-<div class="highlight"><pre><span></span><code>runs/&lt;UTC timestamp&gt;_&lt;experiment&gt;/
+<div class="highlight"><pre><span></span><code>runs/audit.jsonl       # append-only audit of every inject, recover and panic (all runs)
+runs/&lt;UTC timestamp&gt;_&lt;experiment&gt;/
   spec.resolved.yaml   # defaults + seed filled in
   targets.json         # resolved injector endpoints (used by panic)
   events.jsonl         # phases, inject/recover, alerts (typed events)
@@ -602,7 +604,7 @@
 <li><strong>Defence in depth:</strong> lab mode env + target allow-list + (k8s) namespace label + FCP token + localhost bind.</li>
 <li><strong>Dead-man switch:</strong> leases make every fault temporary by construction.</li>
 <li><strong>Least privilege:</strong> only the node agent is privileged; the engine plugin runs with vLLM's privileges; the control plane needs none.</li>
-<li><strong>Audit:</strong> every action goes to append-only JSONL.</li>
+<li><strong>Audit:</strong> every inject, recover and panic goes to append-only JSONL (<code>runs/audit.jsonl</code>). The record format is in the <a href="../../src/llm_chaos/safety/README.md#audit-record-schema-version-1">safety README</a>.</li>
 </ul>
 <h2 id="extension-points">Extension points<a class="headerlink" href="#extension-points" title="Permanent link">#</a></h2>
 <table>
