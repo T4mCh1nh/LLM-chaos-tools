@@ -43,7 +43,9 @@ dev = [
 # [project.scripts]
 # llmchaos = "llm_chaos.cli.main:app"
 
-# Enabled by LC-030 once the engine plugin exists. vLLM loads this in EVERY process it starts.
+# Enabled by LC-030 once the engine plugin exists. vLLM loads this in every process it starts, but
+# under fork the children inherit it instead of re-running it, so it only checks the vLLM pin
+# (ADR-0006); the plugin itself hooks in through --worker-extension-cls.
 # [project.entry-points."vllm.general_plugins"]
 # llm_chaos = "llm_chaos.integrations.vllm.plugin:register"
 

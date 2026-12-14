@@ -30,7 +30,7 @@ src/llm_chaos/
   orchestrator/    experiment runner: steady state → inject → observe → recover → verify
   proxy/           OpenAI-compatible gateway proxy; executes api.* faults
   node_agent/      privileged host agent; executes infra.* and gpu.* faults
-  integrations/vllm/  vLLM general plugin running inside the workers; executes model.* and comm.* faults
+  integrations/vllm/  vLLM worker extension running inside the GPU workers (ADR-0006); executes model.* and comm.* faults
   canary/          probes, golden sets, comparators, detectors, scheduler, service
   loadgen/         traffic generator for experiments
   observability/   metrics registry, logging, event bus, Grafana annotations

@@ -194,14 +194,12 @@ sequenceDiagram
 
 ## Engine plugin design
 
-The plugin is loaded through vLLM's `vllm.general_plugins` entry point, which vLLM calls **in every process it starts**. The details below are the target design. Spike **LC-005** confirms or corrects them against the pinned vLLM version and records the result in ADR-0006.
+The plugin hooks into vLLM through the **worker extension class** (`--worker-extension-cls`), whose `init_worker_extension(worker)` runs once in every GPU worker. Spike [LC-005](spikes/LC-005-vllm-internals.md) showed that the `vllm.general_plugins` entry point is not reliable for this at v0.35.0: under the default `fork` start method its `register()` is not re-run in the workers. That entry point now only checks the vLLM pin. Decision: [ADR-0006](adr/0006-engine-plugin-hook.md).
 
 ```mermaid
 flowchart TB
-  REG["register() in every vLLM process"] --> Q{"worker process<br/>with a model runner?"}
-  Q -- no --> NOOP["do nothing"]
-  Q -- yes --> START["start FCP server thread<br/>port = base + rank"]
-  START --> WRAP["wrap per-step execution<br/>(safe-point hook)"]
+  EXT["init_worker_extension(worker)<br/>once per GPU worker"] --> START["start FCP server thread<br/>port = base + rank"]
+  START --> WRAP["wrap worker.execute_model<br/>(safe-point hook + block bookkeeping)"]
   FCP["FCP request"] --> QUEUE["command queue"]
   WRAP --> CHECK{"queue empty?"}
   CHECK -- yes --> STEP["run forward step"]
@@ -212,7 +210,8 @@ Rules:
 
 - **Safe point.** Faults are applied between steps on the worker's thread and are never concurrent with a running step or graph replay.
 - **CUDA graphs.** Graph replay skips Python code inside the forward pass. Faults that live *inside* the forward pass (`comm.allreduce_*`, `model.activation_noise`) require `--enforce-eager`, and the executor rejects them otherwise. Faults applied at the step boundary (weights, KV, prefix, straggler) work with graphs.
-- **Zero idle cost.** With no queued command, the hook costs one cheap check.
+- **Zero idle cost.** With no queued command, the hook costs one cheap check plus the request → block-id bookkeeping.
+- **In place only.** Writes go to the existing storage on the current CUDA stream; tensors are never reallocated, and KV views are looked up at use time because the extensible KV cache rebuilds them.
 - **Undo log.** Weight flips store `(param, flat_index, original_bits)` and restore bit-exactly.
 - **Prefix targeting.** The plugin identifies the blocks of a request whose prompt starts with the target prefix (token match) at the step that completes its prefill, then corrupts those blocks. Later requests with the same prefix get cache hits on the poisoned blocks. Recovery is `POST /reset_prefix_cache` (vLLM dev mode, lab only) after the fault is released.
 
@@ -308,4 +307,4 @@ runs/<UTC timestamp>_<experiment>/
 |---|---|---|
 | `llm_chaos.faults` | fault type → (params model, executor, metadata) | third-party `model.attention_mask_corrupt` |
 | `llm_chaos.probes` | probe kind → probe class | domain-specific golden checks |
-| `vllm.general_plugins` | our engine plugin (`llm_chaos.integrations.vllm.plugin:register`) | n/a |
+| `vllm.general_plugins` | pin check only (`llm_chaos.integrations.vllm.plugin:register`); the plugin itself is passed as `--worker-extension-cls` (ADR-0006) | n/a |

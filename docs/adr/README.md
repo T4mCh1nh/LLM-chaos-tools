@@ -9,7 +9,7 @@ An ADR records a decision that is costly to reverse: what was decided, why, and 
 | [0003](0003-fault-control-protocol-http.md) | One HTTP/JSON Fault Control Protocol for all injectors | Accepted |
 | [0004](0004-grafana-and-report-no-custom-ui.md) | Grafana + HTML report instead of a custom web UI | Accepted |
 | [0005](0005-markdown-source-of-truth.md) | Markdown is the docs source of truth; HTML is generated | Accepted |
-| 0006 | Engine plugin hook point and tensor access | Planned (from spike LC-005) |
+| [0006](0006-engine-plugin-hook.md) | Engine plugin hook point and tensor access | Proposed (spike LC-005; accepted after the proof run) |
 | [0007](0007-coverage-with-pytest-cov.md) | Measure test coverage with pytest-cov and gate it in CI | Accepted |
 
 ## Template

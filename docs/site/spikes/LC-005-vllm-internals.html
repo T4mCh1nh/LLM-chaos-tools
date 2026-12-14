@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spike LC-005: vLLM internals for injection · LLM-Chaos docs</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/pygments.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html">LLM-Chaos<span>docs</span></a>
+  <span class="src">source: <code>docs/spikes/LC-005-vllm-internals.md</code> · generated, do not edit</span>
+</header>
+<div class="layout">
+  <nav class="sidebar"><div class="nav-section"><div class="nav-title">Project docs</div><ul>
+<li><a href="../index.html">LLM-Chaos documentation</a></li>
+<li><a href="../00-project-charter.html">00 · Project charter</a></li>
+<li><a href="../01-background-related-work.html">01 · Background &amp; related work</a></li>
+<li><a href="../02-requirements.html">02 · Requirements</a></li>
+<li><a href="../03-architecture.html">03 · Architecture</a></li>
+<li><a href="../04-fault-catalog.html">04 · Fault catalog</a></li>
+<li><a href="../05-canary-detection.html">05 · Canary &amp; silent-failure detection</a></li>
+<li><a href="../06-experiment-spec.html">06 · Experiment spec (llmchaos.dev/v1alpha1)</a></li>
+<li><a href="../07-evaluation-plan.html">07 · Evaluation plan</a></li>
+<li><a href="../08-roadmap.html">08 · Roadmap</a></li>
+<li><a href="../09-backlog.html">09 · Backlog (task cards)</a></li>
+<li><a href="../10-dev-environment.html">10 · Development environment</a></li>
+<li><a href="../11-demo-script.html">11 · Demo script</a></li>
+<li><a href="../12-risks.html">12 · Risks &amp; open decisions</a></li>
+<li><a href="../13-glossary.html">13 · Glossary</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Architecture decisions</div><ul>
+<li><a href="../adr/index.html">Architecture Decision Records</a></li>
+<li><a href="../adr/0001-python-monorepo-uv.html">ADR-0001: Python monorepo managed with uv</a></li>
+<li><a href="../adr/0002-vllm-first-pinned.html">ADR-0002: vLLM first, one pinned version</a></li>
+<li><a href="../adr/0003-fault-control-protocol-http.html">ADR-0003: One HTTP/JSON Fault Control Protocol for all injectors</a></li>
+<li><a href="../adr/0004-grafana-and-report-no-custom-ui.html">ADR-0004: Grafana + HTML report instead of a custom web UI</a></li>
+<li><a href="../adr/0005-markdown-source-of-truth.html">ADR-0005: Markdown is the docs source of truth; HTML is generated</a></li>
+<li><a href="../adr/0006-engine-plugin-hook.html">ADR-0006: Engine plugin hook point and tensor access</a></li>
+<li><a href="../adr/0007-coverage-with-pytest-cov.html">ADR-0007: Measure test coverage with pytest-cov and gate it in CI</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Spikes</div><ul>
+<li><a href="index.html">Spikes</a></li>
+<li><a href="LC-003-vllm-baseline.html">LC-003: GPU host and pinned vLLM baseline</a></li>
+<li><a class="active" href="LC-005-vllm-internals.html">Spike LC-005: vLLM internals for injection</a></li>
+<li><a href="LC-006-nondeterminism.html">Spike LC-006: inference nondeterminism</a></li>
+<li><a href="LC-007-gpu-node-privileges.html">Spike LC-007: GPU control and node privileges</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Vibe coding</div><ul>
+<li><a href="../vibe/index.html">Vibe coding playbook</a></li>
+<li><a href="../vibe/prompt-library.html">Prompt library</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Capstone</div><ul>
+<li><a href="../capstone/report-mapping.html">Capstone report mapping</a></li>
+</ul></div></nav>
+  <main class="content">
+    <article><h1 id="spike-lc-005-vllm-internals-for-injection">Spike LC-005: vLLM internals for injection<a class="headerlink" href="#spike-lc-005-vllm-internals-for-injection" title="Permanent link">#</a></h1>
+<ul>
+<li>Card: <a href="../09-backlog.html#lc-005-spike-vllm-internals-for-injection">LC-005</a> · Owner: R2 · Started: 2026-12-14 · Time box: 4 days</li>
+<li>Environment: <code>vllm/vllm-openai:v0.35.0</code> (commit <code>4cc0dd4</code>), <code>Qwen/Qwen2.5-1.5B-Instruct</code> bf16, TP=1, default flags (<code>vllm serve</code>, CUDA graphs on, prefix caching on)</li>
+<li>Status: <strong>source reading done, proof run pending.</strong> Every claim below was read in the tagged source on 2026-12-14. The proof plugin (branch <code>spike/LC-005-proof-plugin</code>, never merged) still has to run on GPU box A; its outputs go in <a href="#proof-results">Proof results</a>.</li>
+<li>Decision record: <a href="../adr/0006-engine-plugin-hook.html">ADR-0006</a></li>
+</ul>
+<p>All paths are relative to <code>https://github.com/vllm-project/vllm/tree/v0.35.0</code>. Two surprises compared with older vLLM releases shape everything below:</p>
+<ol>
+<li>The GPU model runner moved to <code>vllm/v1/worker/gpu/model_runner.py</code>. The old <code>gpu_model_runner.py</code>, <code>gpu_input_batch.py</code> and <code>block_table.py</code> under <code>vllm/v1/worker/</code> no longer exist.</li>
+<li><strong>Qwen2 runs on the Transformers modeling backend</strong>: the registry maps <code>Qwen2ForCausalLM</code> to <code>("transformers", "TransformersForCausalLM")</code> (<code>vllm/model_executor/models/registry.py:820</code>). There is no <code>qwen2.py</code> model file.</li>
+</ol>
+<h2 id="questions">Questions<a class="headerlink" href="#questions" title="Permanent link">#</a></h2>
+<ol>
+<li>Which process does <code>register()</code> run in, and how does a plugin detect a worker process and its rank?</li>
+<li>Where are the weights and the KV cache tensors (attribute path, shape, dtype, layout)?</li>
+<li>How do we map a request to its KV block ids at a safe point, and identify prefix-cache blocks?</li>
+<li>Where is the per-step hook point, and how does it behave with CUDA graphs?</li>
+<li>Which dev-mode endpoints exist?</li>
+</ol>
+<h2 id="q1-processes-register-and-the-worker">Q1: processes, <code>register()</code> and the worker<a class="headerlink" href="#q1-processes-register-and-the-worker" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Finding</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>vllm.general_plugins</code> entry points are loaded by <code>load_general_plugins()</code>, which calls each <code>register()</code> <strong>at most once per process</strong> (global <code>plugins_loaded</code> guard)</td>
+<td><code>vllm/plugins/__init__.py:18</code>, <code>:33</code>, <code>:36-74</code>, <code>:77-91</code></td>
+</tr>
+<tr>
+<td>It is called in the API server (<code>EngineArgs.__post_init__</code>, CLI parsing), in <code>EngineCore.__init__</code>, in each worker before the Worker class is built (<code>WorkerWrapperBase.init_worker</code>), and in the model-inspection subprocess</td>
+<td><code>vllm/engine/arg_utils.py:931</code>, <code>:3322</code>; <code>vllm/v1/engine/core.py:152</code>; <code>vllm/v1/worker/worker_base.py:340</code>; <code>vllm/model_executor/models/registry.py:1742</code></td>
+</tr>
+<tr>
+<td>Child processes are started with <code>fork</code> by default (switched to <code>spawn</code> when CUDA is already initialised, under WSL, and in a few other cases). Under <code>fork</code> a child inherits <code>plugins_loaded=True</code>, so <strong><code>register()</code> does not run again</strong> in the engine core or the workers: only its side effects (module patches) are inherited</td>
+<td><code>vllm/envs.py:68</code>, <code>:955-956</code>; <code>vllm/utils/system_utils.py:127-167</code>, <code>:196-211</code>; <code>vllm/v1/engine/utils.py:278</code></td>
+</tr>
+<tr>
+<td><code>vllm serve</code> with DP=1: one API server process, which starts one <code>EngineCore</code> process</td>
+<td><code>vllm/entrypoints/cli/serve.py:125-126</code>, <code>:154-157</code>; <code>vllm/v1/engine/utils.py:304-310</code>, <code>:352</code></td>
+</tr>
+<tr>
+<td>Executor: <code>distributed_executor_backend</code> defaults to <code>uni</code> for world size 1 and <code>mp</code> for world size &gt; 1 on one node</td>
+<td><code>vllm/config/parallel.py:438-440</code>, <code>:1285-1330</code>; <code>vllm/v1/executor/abstract.py:83-90</code></td>
+</tr>
+<tr>
+<td><strong>TP=1: the worker lives inside the EngineCore process</strong> (<code>UniProcExecutor</code> builds <code>WorkerWrapperBase(rpc_rank=0)</code> and calls <code>init_worker</code>, <code>init_device</code>, <code>load_model</code> in-process)</td>
+<td><code>vllm/v1/executor/uniproc_executor.py:54-74</code></td>
+</tr>
+<tr>
+<td>TP=2: <code>MultiprocExecutor</code> starts one process per rank, named <code>VllmWorker-{rank}</code> (process title <code>Worker_TP{n}</code>)</td>
+<td><code>vllm/v1/executor/multiproc_executor.py:229-244</code>, <code>:848-891</code>, <code>:1240-1274</code></td>
+</tr>
+<tr>
+<td>Rank inside a worker: <code>self.rank</code>, <code>self.local_rank</code>, <code>self.parallel_config.rank</code>; after <code>init_device</code>, <code>get_tensor_model_parallel_rank()</code></td>
+<td><code>vllm/v1/worker/worker_base.py:93-96</code>; <code>vllm/distributed/parallel_state.py:2543-2555</code></td>
+</tr>
+<tr>
+<td><strong>Supported extension point</strong>: <code>--worker-extension-cls</code> (<code>ParallelConfig.worker_extension_cls</code>) is mixed into the Worker class; its optional <code>init_worker_extension(worker)</code> runs right after <code>init_device</code>, and <code>destroy_worker_extension</code> on shutdown</td>
+<td><code>vllm/engine/arg_utils.py:777</code>, <code>:1385</code>; <code>vllm/config/parallel.py:457</code>; <code>vllm/v1/worker/worker_base.py:305-313</code>, <code>:360-388</code>, <code>:418-425</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Answer.</strong> A <code>register()</code> cannot tell reliably whether it runs in a worker: at TP=1 the worker is the engine core process, and under <code>fork</code> the function does not run in the children at all. The worker extension class is the reliable hook: its <code>init_worker_extension(worker)</code> runs exactly once in every process that owns a GPU worker, with the rank and the device already set up. See ADR-0006.</p>
+<h2 id="q2-weights">Q2: weights<a class="headerlink" href="#q2-weights" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Finding</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Path: <code>worker.model_runner.model</code> (the runner is <code>GPUModelRunner</code> in <code>vllm/v1/worker/gpu/model_runner.py</code>); also <code>worker.get_model()</code></td>
+<td><code>vllm/v1/worker/gpu_worker.py:636</code>, <code>:641-649</code>, <code>:1351-1352</code>; <code>vllm/v1/worker/gpu/model_runner.py:209</code>, <code>:425</code>, <code>:622-623</code></td>
+</tr>
+<tr>
+<td>From the executor: <code>executor.driver_worker.worker</code> (TP=1); <code>WorkerProc.worker</code> (TP=2)</td>
+<td><code>vllm/v1/worker/worker_base.py:403</code>, <code>:427-428</code>; <code>vllm/v1/executor/multiproc_executor.py:807</code></td>
+</tr>
+<tr>
+<td>Qwen2 is built by the Transformers backend: <code>AutoModel.from_config(...)</code> in the model dtype, then fusers <strong>replace</strong> <code>q_proj</code>/<code>k_proj</code>/<code>v_proj</code> by one <code>qkv_proj</code> (<code>QKVParallelLinear</code>) and <code>gate_proj</code>/<code>up_proj</code> by <code>gate_up_proj</code></td>
+<td><code>vllm/model_executor/models/transformers/base.py:252</code>, <code>:334-344</code>, <code>:640-650</code>; <code>.../transformers/fusers/qkv.py:44</code>, <code>:176-208</code>; <code>.../fusers/glu.py:70</code></td>
+</tr>
+<tr>
+<td>Expected parameter names (the proof prints the real list): <code>model.layers.{i}.self_attn.qkv_proj.weight</code> and <code>.bias</code>, <code>...o_proj.weight</code>, <code>model.layers.{i}.mlp.gate_up_proj.weight</code>, <code>...down_proj.weight</code>; <code>lm_head</code> is tied to the embedding when the config says so</td>
+<td><code>.../transformers/causal.py:338-348</code></td>
+</tr>
+<tr>
+<td>dtype <code>auto</code> is bf16 for a bf16 checkpoint; modules that Transformers keeps in fp32 stay fp32</td>
+<td><code>vllm/config/model.py:218-227</code>; <code>.../transformers/base.py:282</code></td>
+</tr>
+</tbody>
+</table>
+<p>Under TP each rank holds its own shard (<code>QKVParallelLinear</code>, row-parallel <code>o_proj</code>), so a weight fault on rank r changes only that shard.</p>
+<h2 id="q3-kv-cache-tensors">Q3: KV cache tensors<a class="headerlink" href="#q3-kv-cache-tensors" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Finding</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Allocation: <code>Worker.initialize_from_config</code> → <code>GPUModelRunner.initialize_kv_cache</code> → <code>init_kv_cache</code> → <code>allocate_kv_cache</code>, which allocates <strong>one int8 backing buffer</strong> and creates a strided per-layer view on it</td>
+<td><code>vllm/v1/worker/gpu_worker.py:958-1035</code>; <code>vllm/v1/worker/gpu/model_runner.py:691-900</code>; <code>vllm/v1/worker/gpu/attn_utils.py:397-432</code>; <code>vllm/v1/worker/utils.py:596-678</code>; <code>vllm/v1/kv_cache_interface.py:359-418</code></td>
+</tr>
+<tr>
+<td>Binding: each attention layer gets its view as <code>layer.kv_cache</code> through <code>bind_kv_cache</code>; the layers are in <code>compilation_config.static_forward_context</code></td>
+<td><code>vllm/v1/worker/gpu/attn_utils.py:435-450</code>; <code>vllm/v1/worker/utils.py:949-959</code>; <code>vllm/model_executor/layers/attention_layer_base.py:29-35</code>; <code>vllm/v1/worker/gpu/model_runner.py:868-869</code></td>
+</tr>
+<tr>
+<td>Runner attributes: <code>model_runner.kv_caches</code> (list) and <strong><code>model_runner.kv_caches_by_layer</code></strong> (dict: layer name → view)</td>
+<td><code>vllm/v1/worker/gpu/model_runner.py:880-891</code></td>
+</tr>
+<tr>
+<td><strong>Extensible KV cache is on by default on CUDA</strong>: it reserves address space and commits blocks later; <code>extend_kv_cache</code> rebuilds the views at the same addresses and reassigns both attributes. Read the view at use time, never cache it at start-up; touch only block ids the scheduler has assigned</td>
+<td><code>vllm/config/cache.py:391-397</code>; <code>vllm/v1/worker/extensible_kv_cache.py:77-87</code>, <code>:190-194</code>, <code>:499-592</code></td>
+</tr>
+<tr>
+<td>Default attention backend on Ampere, Ada and Hopper: FLASH_ATTN (FlashInfer first on SM10x)</td>
+<td><code>vllm/platforms/cuda.py:152-178</code></td>
+</tr>
+<tr>
+<td>Logical view per layer: <code>(num_blocks, num_kv_heads, block_size, 2 * head_size)</code> in the KV dtype. FlashAttention splits the last dimension: <strong>K is <code>[..., :head_size]</code> and V is <code>[..., head_size:]</code></strong></td>
+<td><code>vllm/v1/kv_cache_interface.py:300-316</code>, <code>:494-505</code>; <code>vllm/v1/attention/backends/flash_attn.py:1358-1359</code></td>
+</tr>
+<tr>
+<td>Physical layout: default preference <code>LBNHC</code>, i.e. each layer contiguous, memory order <code>[block, token, head, K|V]</code> (override: <code>VLLM_KV_CACHE_LAYOUT</code>)</td>
+<td><code>vllm/v1/attention/backends/utils.py:230-237</code>, <code>:409-427</code>; <code>vllm/v1/kv_cache_layout.py:23-35</code>; <code>vllm/v1/attention/backend.py:392-395</code></td>
+</tr>
+<tr>
+<td>Block size <strong>64</strong> (<code>DEFAULT_BLOCK_SIZE</code>; FlashAttention accepts multiples of 16 and keeps the default)</td>
+<td><code>vllm/config/cache.py:185</code>, <code>:486-487</code>; <code>vllm/v1/attention/backends/flash_attn.py:455-463</code></td>
+</tr>
+<tr>
+<td>KV dtype <code>auto</code> = model dtype (bf16 here)</td>
+<td><code>vllm/config/cache.py:249-250</code></td>
+</tr>
+<tr>
+<td>Uniform models have one KV cache group; layers of one <code>KVCacheTensor</code> share the allocation at <code>offset + layer * layer_stride + block * block_stride</code></td>
+<td><code>vllm/v1/kv_cache_interface.py:629-648</code>, <code>:843-850</code></td>
+</tr>
+<tr>
+<td>Block 0 is the <strong>null block</strong>: never write to it</td>
+<td><code>vllm/v1/core/block_pool.py:164-165</code></td>
+</tr>
+</tbody>
+</table>
+<p>So one KV element is <code>kv_caches_by_layer[name][block, head, slot, d]</code>, with <code>d &lt; head_size</code> for K and <code>d ≥ head_size</code> for V. The proof prints one element and the view's shape, stride and dtype.</p>
+<h2 id="q4-request-block-ids-and-the-prefix-cache">Q4: request → block ids, and the prefix cache<a class="headerlink" href="#q4-request-block-ids-and-the-prefix-cache" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Finding</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Each step the worker receives a <code>SchedulerOutput</code> with <code>scheduled_new_reqs</code> (<code>NewRequestData</code>: <code>req_id</code>, <strong><code>prompt_token_ids</code></strong>, <code>block_ids</code> as one list per KV group, <code>num_computed_tokens</code>, <code>prefill_token_ids</code>), <code>scheduled_cached_reqs</code> (<code>req_ids</code>, <code>new_block_ids</code> to append, <code>num_computed_tokens</code>), <code>num_scheduled_tokens</code> and <code>finished_req_ids</code></td>
+<td><code>vllm/v1/core/sched/output.py:43-80</code>, <code>:141-149</code>, <code>:245-329</code></td>
+</tr>
+<tr>
+<td>The runner copies block ids into GPU-side block tables (<code>StagedWriteTensor</code>); there is no convenient CPU list to read later</td>
+<td><code>vllm/v1/worker/gpu/model_runner.py:1315-1410</code>; <code>vllm/v1/worker/gpu/states.py:28</code>, <code>:101</code>; <code>vllm/v1/worker/gpu/block_table.py:80-86</code>, <code>:138-157</code></td>
+</tr>
+<tr>
+<td>Prefix caching lives in the scheduler: <code>KVCacheManager</code> (<code>get_computed_blocks</code>, <code>allocate_slots</code>, <code>cache_blocks</code>, <code>reset_prefix_cache</code>) and <code>BlockPool</code> (<code>cached_block_hash_to_block</code>, <code>cache_full_blocks</code>); the default hash is sha256</td>
+<td><code>vllm/v1/core/kv_cache_manager.py:132</code>, <code>:315</code>, <code>:428</code>, <code>:747</code>, <code>:847</code>; <code>vllm/v1/core/block_pool.py:107</code>, <code>:156</code>, <code>:203</code>; <code>vllm/config/cache.py:271-273</code></td>
+</tr>
+<tr>
+<td>Block hashes chain through the parent block; <strong><code>cache_salt</code> is an extra key of the first block only</strong>, so it salts the whole chain</td>
+<td><code>vllm/v1/core/kv_cache_utils.py:699-703</code>, <code>:747-777</code></td>
+</tr>
+<tr>
+<td>Workers are not told which blocks are cached, nor when a cached block is evicted</td>
+<td>(no such field in <code>SchedulerOutput</code>, <code>output.py:245-329</code>)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Approach (inferred from the code above, to be confirmed by the proof).</strong> The plugin tracks block ids itself from each <code>SchedulerOutput</code> (new requests: <code>block_ids[0]</code>; running requests: append <code>new_block_ids[0]</code>; drop <code>finished_req_ids</code>). For <code>model.prefix_cache_corrupt</code>, a target request is one whose <code>prompt_token_ids</code> start with the target prefix tokens. Once its <code>num_computed_tokens</code> reaches the prefix length in a later step, the first <code>len(prefix) // 64</code> entries of its <code>block_ids[0]</code> are full blocks that the scheduler has cached, and later requests with the same prefix and no salt reuse them. A probe with a fresh <code>cache_salt</code> hashes differently, so it never reuses a poisoned block: that is exactly the A/B difference C-03 measures. If a target block has been evicted and reused in between, the fault hits another request instead; the executor should therefore corrupt right after the prefill completes and record the block ids in the undo log.</p>
+<h2 id="q5-per-step-hook-point-and-cuda-graphs">Q5: per-step hook point and CUDA graphs<a class="headerlink" href="#q5-per-step-hook-point-and-cuda-graphs" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Finding</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Per step, the executor calls <code>Worker.execute_model(scheduler_output)</code>, which calls <code>model_runner.execute_model</code>; sampling is a separate <code>Worker.sample_tokens</code> call</td>
+<td><code>vllm/v1/worker/gpu_worker.py:1515-1594</code>; <code>vllm/v1/worker/worker_base.py:440-445</code>; <code>vllm/v1/engine/core.py:710-728</code></td>
+</tr>
+<tr>
+<td>The runner applies the request updates and block-table writes at the start of <code>execute_model</code></td>
+<td><code>vllm/v1/worker/gpu/model_runner.py:1865-1888</code></td>
+</tr>
+<tr>
+<td><strong>Async scheduling is on by default</strong> (depth 2): the next step can be scheduled before the previous one is sampled</td>
+<td><code>vllm/config/scheduler.py:275</code>, <code>:280</code>; <code>vllm/config/vllm.py:1813-1840</code>; <code>vllm/v1/executor/uniproc_executor.py:157-158</code></td>
+</tr>
+<tr>
+<td>The runner works on the current CUDA stream</td>
+<td><code>vllm/v1/worker/gpu/model_runner.py:668-670</code></td>
+</tr>
+<tr>
+<td>CUDA graph mode defaults to <code>FULL_AND_PIECEWISE</code> (optimisation level O2)</td>
+<td><code>vllm/config/vllm.py:347-361</code>, <code>:536</code>; <code>vllm/config/compilation.py:750-775</code></td>
+</tr>
+<tr>
+<td>Graphs record tensor addresses: full graphs are replayed as captured, and the piecewise wrapper asserts that input <code>data_ptr()</code>s match on replay</td>
+<td><code>vllm/v1/worker/gpu/cudagraph_utils.py:519-541</code>, <code>:599-612</code>; <code>vllm/compilation/cuda_graph.py:144</code>, <code>:277-280</code>, <code>:310</code>, <code>:345-351</code></td>
+</tr>
+<tr>
+<td>Engine-side utility calls (<code>collective_rpc</code>) are handled in the engine core loop, between <code>_process_input_queue</code> and <code>_process_engine_step</code></td>
+<td><code>vllm/v1/engine/core.py:1860-1871</code>, <code>:2036-2060</code>, <code>:1279-1286</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Answer.</strong> The safe point is a wrapper around the worker's <code>execute_model</code>: drain the fault queue, then call the original. Writes go in place (<code>tensor[idx] = value</code> on the existing storage, on the current stream), so they are ordered before the forward pass that follows and stay visible to replayed CUDA graphs, which hold the same addresses. Never reallocate a tensor. With async scheduling the previous step may still be running on the GPU when the wrapper runs; because the write is queued on the same stream it executes after that step's kernels (inference from stream ordering, confirmed by the proof if the printed element changes only for later requests).</p>
+<p><strong>Unknown:</strong> whether <code>torch.compile</code> captures weights as constants instead of inputs. If it did, an in-place weight flip would not change the output. The proof checks it directly (flip, observe C-02 drift, restore).</p>
+<h2 id="q6-dev-mode-endpoints-vllm_server_dev_mode1">Q6: dev-mode endpoints (<code>VLLM_SERVER_DEV_MODE=1</code>)<a class="headerlink" href="#q6-dev-mode-endpoints-vllm_server_dev_mode1" title="Permanent link">#</a></h2>
+<p>Registered by <code>vllm/entrypoints/launchers/api_server/routers.py:46-53</code> (<code>vllm/entrypoints/serve/__init__.py:43-65</code>); the variable is defined at <code>vllm/envs.py:1578</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Use for us</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST /reset_prefix_cache?reset_running_requests=&amp;reset_external=</code></td>
+<td>recovery of <code>model.prefix_cache_corrupt</code> (LC-033)</td>
+<td><code>vllm/entrypoints/serve/dev/cache/api_router.py:20-44</code></td>
+</tr>
+<tr>
+<td><code>POST /reset_mm_cache</code>, <code>POST /reset_encoder_cache</code></td>
+<td>none</td>
+<td>same file, <code>:47</code>, <code>:57</code></td>
+</tr>
+<tr>
+<td><code>POST /collective_rpc</code> with <code>{method, args: [str], kwargs: {str: str}, timeout}</code></td>
+<td>runs a worker method by name; used by the proof, <strong>not</strong> by the product (dev only, string arguments)</td>
+<td><code>vllm/entrypoints/serve/dev/rpc/api_router.py:23-59</code></td>
+</tr>
+<tr>
+<td><code>GET /server_info?config_format=text\|json</code></td>
+<td>record the resolved config (backend, block size, cudagraph mode) in run directories</td>
+<td><code>vllm/entrypoints/serve/dev/server_info/api_router.py:43-46</code></td>
+</tr>
+<tr>
+<td><code>POST /sleep</code>, <code>POST /release_kv_cache_memory</code>, <code>POST /wake_up</code>, <code>GET /is_sleeping</code></td>
+<td>none</td>
+<td><code>vllm/entrypoints/serve/dev/sleep/api_router.py:26-62</code></td>
+</tr>
+<tr>
+<td>RL routes, among them <code>POST /weight_checker</code> with <code>{action: checksum\|reset\|compare, baseline}</code> calling the worker's weight checksums</td>
+<td><strong>bit-exact restore check</strong> for <code>model.weight_bitflip</code> (LC-031)</td>
+<td><code>vllm/entrypoints/rl/online/api_router.py:240-250</code>; <code>vllm/v1/worker/gpu_worker.py:446-452</code></td>
+</tr>
+</tbody>
+</table>
+<p>Dev mode exposes all of these to anyone who reaches port 8000, which is one more reason the lab stack binds to <code>127.0.0.1</code> (LC-004).</p>
+<h2 id="proof-plugin">Proof plugin<a class="headerlink" href="#proof-plugin" title="Permanent link">#</a></h2>
+<p>Branch <code>spike/LC-005-proof-plugin</code> (local, <strong>never merged</strong>) adds <code>spikes/lc005_proof/</code>, a throwaway package with:</p>
+<ul>
+<li>a <code>vllm.general_plugins</code> entry point whose <code>register()</code> logs the process id, process name and whether CUDA is initialised, to show where it runs (expected: API server only, under <code>fork</code>);</li>
+<li><code>ProofExtension</code>, loaded with <code>--worker-extension-cls lc005_proof.ProofExtension</code>, whose <code>init_worker_extension</code> logs the rank and wraps <code>worker.execute_model</code> to track request → block ids;</li>
+<li><code>lc005_probe()</code>, called through <code>POST /collective_rpc</code>, which returns one weight element and one KV element (with names, shapes, strides, dtypes, <code>data_ptr</code>s), the first parameter names, the tracked block ids, and whether the KV view object changed since start-up.</li>
+</ul>
+<p>Run it on GPU box A (the image is not modified; the package is installed at container start):</p>
+<div class="highlight"><pre><span></span><code>git<span class="w"> </span>switch<span class="w"> </span>spike/LC-005-proof-plugin
+docker<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>--name<span class="w"> </span>lc005<span class="w"> </span>--gpus<span class="w"> </span>all<span class="w"> </span>--ipc<span class="o">=</span>host<span class="w"> </span>-p<span class="w"> </span><span class="m">127</span>.0.0.1:8001:8000<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-e<span class="w"> </span><span class="nv">VLLM_SERVER_DEV_MODE</span><span class="o">=</span><span class="m">1</span><span class="w"> </span>-v<span class="w"> </span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">/spikes/lc005_proof:/lc005:ro"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-v<span class="w"> </span>hf-cache:/root/.cache/huggingface<span class="w"> </span>--entrypoint<span class="w"> </span>bash<span class="w"> </span>vllm/vllm-openai:v0.35.0<span class="w"> </span>-c<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="s1">'pip install --no-deps /lc005 &amp;&amp; vllm serve Qwen/Qwen2.5-1.5B-Instruct \</span>
+<span class="s1">     --worker-extension-cls lc005_proof.ProofExtension --seed 0'</span><span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>tee<span class="w"> </span>runs/lc005.log
+<span class="c1"># in a second shell, once the server listens:</span>
+python3<span class="w"> </span>-c<span class="w"> </span><span class="s1">'import json; print(json.dumps({"model": "Qwen/Qwen2.5-1.5B-Instruct", "max_tokens": 4,</span>
+<span class="s1">  "prompt": open("canary-sets/hot-prefixes/support-bot.txt").read()}))'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="p">|</span><span class="w"> </span>curl<span class="w"> </span>-s<span class="w"> </span>localhost:8001/v1/completions<span class="w"> </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span>-d<span class="w"> </span>@-<span class="w"> </span>&gt;/dev/null
+curl<span class="w"> </span>-s<span class="w"> </span>localhost:8001/collective_rpc<span class="w"> </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-d<span class="w"> </span><span class="s1">'{"method":"lc005_probe"}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>python3<span class="w"> </span>-m<span class="w"> </span>json.tool<span class="w"> </span><span class="p">|</span><span class="w"> </span>tee<span class="w"> </span>runs/lc005-probe.json
+curl<span class="w"> </span>-s<span class="w"> </span><span class="s1">'localhost:8001/server_info?config_format=json'</span><span class="w"> </span>&gt;<span class="w"> </span>runs/lc005-server-info.json
+grep<span class="w"> </span>-E<span class="w"> </span><span class="s1">'lc005|attention backend|block_size|cudagraph'</span><span class="w"> </span>runs/lc005.log<span class="w"> </span><span class="p">|</span><span class="w"> </span>head<span class="w"> </span>-40
+</code></pre></div>
+
+<h2 id="proof-results">Proof results<a class="headerlink" href="#proof-results" title="Permanent link">#</a></h2>
+<p>To be filled in from the run on GPU box A.</p>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Processes where <code>register()</code> logged (name, pid)</td>
+<td>TBD</td>
+</tr>
+<tr>
+<td>Process and rank where <code>init_worker_extension</code> ran</td>
+<td>TBD</td>
+</tr>
+<tr>
+<td>First 5 parameter names, and the dtype and shape of <code>qkv_proj.weight</code> of layer 0</td>
+<td>TBD</td>
+</tr>
+<tr>
+<td>Weight element printed (name, index, value)</td>
+<td>TBD</td>
+</tr>
+<tr>
+<td>KV view: layer name, shape, stride, dtype, number of blocks</td>
+<td>TBD</td>
+</tr>
+<tr>
+<td>KV element printed (layer, block, head, slot, d, value)</td>
+<td>TBD</td>
+</tr>
+<tr>
+<td>Block ids tracked for the hot-prefix request, <code>num_computed_tokens</code></td>
+<td>TBD</td>
+</tr>
+<tr>
+<td>Attention backend, block size and cudagraph mode from <code>/server_info</code></td>
+<td>TBD</td>
+</tr>
+<tr>
+<td>KV view object replaced after start-up (extensible cache)?</td>
+<td>TBD</td>
+</tr>
+</tbody>
+</table>
+<h2 id="recommendation">Recommendation<a class="headerlink" href="#recommendation" title="Permanent link">#</a></h2>
+<ul>
+<li>Write ADR-0006 (done, status <em>Proposed</em> until the proof results are in): worker extension class + instance-level <code>execute_model</code> wrapper + one FCP server per worker.</li>
+<li>LC-030 builds the real plugin on that design. LC-031 uses <code>/weight_checker</code> checksums for the bit-exact restore test. LC-032 and LC-033 read <code>kv_caches_by_layer</code> at use time and track block ids from <code>SchedulerOutput</code>. LC-033 recovers with <code>/reset_prefix_cache</code>.</li>
+<li>Re-run this checklist whenever the vLLM pin changes (ADR-0002 upgrade procedure): several of these internals moved between recent releases.</li>
+</ul>
+<h2 id="open-issues">Open issues<a class="headerlink" href="#open-issues" title="Permanent link">#</a></h2>
+<ul>
+<li>Real parameter names of Qwen2 under the Transformers backend (the GLU fuser depends on detecting the data flow); the proof prints them.</li>
+<li>Whether any Qwen2 module stays fp32 (<code>keep_in_fp32</code>).</li>
+<li>Whether <code>torch.compile</code> turns weights into constants (see Q5).</li>
+<li>Behaviour of <code>/collective_rpc</code> with async scheduling under load: the proof runs at idle only.</li>
+</ul></article>
+    <footer class="pager"><a class="prev" href="LC-003-vllm-baseline.html">← LC-003: GPU host and pinned vLLM baseline</a><a class="next" href="LC-006-nondeterminism.html">Spike LC-006: inference nondeterminism →</a></footer>
+  </main>
+  <aside class="toc"><div class="toc">
+<ul>
+<li><a href="#questions">Questions</a></li>
+<li><a href="#q1-processes-register-and-the-worker">Q1: processes, register() and the worker</a></li>
+<li><a href="#q2-weights">Q2: weights</a></li>
+<li><a href="#q3-kv-cache-tensors">Q3: KV cache tensors</a></li>
+<li><a href="#q4-request-block-ids-and-the-prefix-cache">Q4: request → block ids, and the prefix cache</a></li>
+<li><a href="#q5-per-step-hook-point-and-cuda-graphs">Q5: per-step hook point and CUDA graphs</a></li>
+<li><a href="#q6-dev-mode-endpoints-vllm_server_dev_mode1">Q6: dev-mode endpoints (VLLM_SERVER_DEV_MODE=1)</a></li>
+<li><a href="#proof-plugin">Proof plugin</a></li>
+<li><a href="#proof-results">Proof results</a></li>
+<li><a href="#recommendation">Recommendation</a></li>
+<li><a href="#open-issues">Open issues</a></li>
+</ul>
+</div>
+</aside>
+</div>
+<script type="module">
+  if (document.querySelector("pre.mermaid")) {
+    try {
+      const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs");
+      const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "neutral", securityLevel: "strict" });
+      await mermaid.run({ querySelector: "pre.mermaid" });
+    } catch (e) {
+      document.body.classList.add("mermaid-offline");
+    }
+  }
+</script>
+</body>
+</html>

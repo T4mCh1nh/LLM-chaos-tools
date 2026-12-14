@@ -1,29 +1,29 @@
 # `llm_chaos.integrations.vllm`: engine plugin
 
-> Status: not implemented · Cards: LC-005 (spike), LC-030, LC-031..033, LC-042 · Owner: R2 · ADRs: 0002, 0006 (after the spike)
+> Status: not implemented (design in ADR-0006) · Cards: LC-005 (spike), LC-030, LC-031..033, LC-042 · Owner: R2 · ADRs: 0002, 0006
 
 ## Purpose
 
-This is the in-process injector for model-state and communication faults. It is installed into the vLLM image and loaded through the `vllm.general_plugins` entry point, which vLLM calls in **every process it starts**.
+This is the in-process injector for model-state and communication faults. It is installed into the vLLM image and runs inside **every GPU worker**.
 
-## Design (to be confirmed by spike LC-005, and recorded in ADR-0006)
+## Design ([ADR-0006](../../../../docs/adr/0006-engine-plugin-hook.md), from spike [LC-005](../../../../docs/spikes/LC-005-vllm-internals.md), vLLM v0.35.0)
 
-1. `register()` runs in every vLLM process. It must be cheap and must **only activate in worker processes**, those that own a GPU and a model runner. In the API server and engine-core processes it does nothing.
+1. vLLM is started with `--worker-extension-cls llm_chaos.integrations.vllm.extension.ChaosWorkerExtension`. Its `init_worker_extension(worker)` runs once in each GPU worker after `init_device` (`vllm/v1/worker/worker_base.py:418-425`). At TP=1 that is the EngineCore process; at TP=2 it is each `VllmWorker-{rank}` process.
 2. In each worker, the plugin starts an FCP server on `LLMCHAOS_ENGINE_FCP_PORT_BASE + rank`, in a background thread.
-3. Fault commands go into a thread-safe queue. They are **applied at a safe point**: a thin wrapper around the worker's per-step execution drains the queue before the next forward step. Tensors are never touched concurrently with a running step.
+3. Fault commands go into a thread-safe queue. `init_worker_extension` wraps the worker instance's `execute_model`; the wrapper records request → block ids from the `SchedulerOutput`, drains the queue, applies the commands **in place on the current CUDA stream**, then calls the original. Tensors are never touched concurrently with a running step, and never reallocated, so CUDA graphs keep working.
 4. Tensor access:
-   - weights: `model.named_parameters()` on the worker's model (this rank's shard under TP);
-   - KV cache: the per-layer KV tensors held by the worker's model runner, with the block layout from the per-step input batch or block table;
-   - prefix-cache blocks: identify the blocks of a *target prefix* (a request whose prompt tokens start with a marker or prefix) at the step that completes its prefill, then corrupt them so that later requests reuse the poisoned blocks.
-5. When no fault is queued, the per-step overhead is a single cheap check: an `if queue.empty()` test, or an atomic flag.
+   - weights: `worker.model_runner.model.named_parameters()` (this rank's shard under TP). Qwen2 runs on the Transformers backend, with fused `qkv_proj` and `gate_up_proj`;
+   - KV cache: `worker.model_runner.kv_caches_by_layer[layer]`, looked up at use time. Logical shape `(num_blocks, num_kv_heads, block_size, 2 * head_size)` with K in `[..., :head_size]` and V in `[..., head_size:]`, block size 64, block 0 is the null block;
+   - prefix-cache blocks: the first `len(prefix) // block_size` block ids of a request whose `prompt_token_ids` start with the target prefix, corrupted right after its prefill completes. Later unsalted requests with that prefix reuse the poisoned blocks; salted canary requests do not.
+5. When no fault is queued, the per-step overhead is the block bookkeeping plus one empty-queue check.
+6. The `vllm.general_plugins` entry point only checks that the running vLLM is the pinned version: with the default `fork` start method its `register()` does not run again in the workers.
 
-## Questions the spike must answer (LC-005)
+Dev-mode endpoints used for recovery and checks: `POST /reset_prefix_cache` (prefix-cache faults) and the `POST /weight_checker` checksums (bit-exact weight restore). See the spike note for the full list.
 
-- Exact pinned vLLM version, and the V1 engine process layout. Which process does `register()` run in?
-- Where the worker keeps the KV cache tensors (attribute path), and their shape and dtype per attention backend.
-- How to map `request_id` to block ids inside the worker at a safe point.
-- The hook point for "before each step" that also works with CUDA graphs.
-- Whether dev-mode endpoints (`/reset_prefix_cache`, and any RPC endpoint) exist in the pinned version.
+## Still open (see the spike note)
+
+- Exact Qwen2 parameter names under the Transformers backend, and whether any module stays fp32.
+- Whether `torch.compile` captures weights as constants (would break in-place weight flips).
 
 ## Rules
 

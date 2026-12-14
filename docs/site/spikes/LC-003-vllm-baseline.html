@@ -37,11 +37,13 @@
 <li><a href="../adr/0003-fault-control-protocol-http.html">ADR-0003: One HTTP/JSON Fault Control Protocol for all injectors</a></li>
 <li><a href="../adr/0004-grafana-and-report-no-custom-ui.html">ADR-0004: Grafana + HTML report instead of a custom web UI</a></li>
 <li><a href="../adr/0005-markdown-source-of-truth.html">ADR-0005: Markdown is the docs source of truth; HTML is generated</a></li>
+<li><a href="../adr/0006-engine-plugin-hook.html">ADR-0006: Engine plugin hook point and tensor access</a></li>
 <li><a href="../adr/0007-coverage-with-pytest-cov.html">ADR-0007: Measure test coverage with pytest-cov and gate it in CI</a></li>
 </ul></div>
 <div class="nav-section"><div class="nav-title">Spikes</div><ul>
 <li><a href="index.html">Spikes</a></li>
 <li><a class="active" href="LC-003-vllm-baseline.html">LC-003: GPU host and pinned vLLM baseline</a></li>
+<li><a href="LC-005-vllm-internals.html">Spike LC-005: vLLM internals for injection</a></li>
 <li><a href="LC-006-nondeterminism.html">Spike LC-006: inference nondeterminism</a></li>
 <li><a href="LC-007-gpu-node-privileges.html">Spike LC-007: GPU control and node privileges</a></li>
 </ul></div>
@@ -340,7 +342,7 @@ docker<span class="w"> </span>stop<span class="w"> </span>vllm-baseline<span cla
 <li>The attention backend and the KV block size are chosen at start-up from the GPU; record them from the log. LC-005 depends on them.</li>
 <li>The procedure assumes a Linux host with root for Docker. If the GPU comes from a rental without Docker, see LC-007 and RK-02.</li>
 </ul></article>
-    <footer class="pager"><a class="prev" href="index.html">← Spikes</a><a class="next" href="LC-006-nondeterminism.html">Spike LC-006: inference nondeterminism →</a></footer>
+    <footer class="pager"><a class="prev" href="index.html">← Spikes</a><a class="next" href="LC-005-vllm-internals.html">Spike LC-005: vLLM internals for injection →</a></footer>
   </main>
   <aside class="toc"><div class="toc">
 <ul>

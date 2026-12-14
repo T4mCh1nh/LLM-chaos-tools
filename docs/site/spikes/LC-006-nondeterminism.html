@@ -37,11 +37,13 @@
 <li><a href="../adr/0003-fault-control-protocol-http.html">ADR-0003: One HTTP/JSON Fault Control Protocol for all injectors</a></li>
 <li><a href="../adr/0004-grafana-and-report-no-custom-ui.html">ADR-0004: Grafana + HTML report instead of a custom web UI</a></li>
 <li><a href="../adr/0005-markdown-source-of-truth.html">ADR-0005: Markdown is the docs source of truth; HTML is generated</a></li>
+<li><a href="../adr/0006-engine-plugin-hook.html">ADR-0006: Engine plugin hook point and tensor access</a></li>
 <li><a href="../adr/0007-coverage-with-pytest-cov.html">ADR-0007: Measure test coverage with pytest-cov and gate it in CI</a></li>
 </ul></div>
 <div class="nav-section"><div class="nav-title">Spikes</div><ul>
 <li><a href="index.html">Spikes</a></li>
 <li><a href="LC-003-vllm-baseline.html">LC-003: GPU host and pinned vLLM baseline</a></li>
+<li><a href="LC-005-vllm-internals.html">Spike LC-005: vLLM internals for injection</a></li>
 <li><a class="active" href="LC-006-nondeterminism.html">Spike LC-006: inference nondeterminism</a></li>
 <li><a href="LC-007-gpu-node-privileges.html">Spike LC-007: GPU control and node privileges</a></li>
 </ul></div>
@@ -222,7 +224,7 @@ make<span class="w"> </span>stack-down<span class="w"> </span><span class="o">&a
 <li>Async scheduling is on by default in v0.35.0 (LC-005). It changes batch composition from step to step; the measurement includes it, but does not isolate it.</li>
 <li>TP=2 adds all-reduce nondeterminism. Re-run on box B before LC-046.</li>
 </ul></article>
-    <footer class="pager"><a class="prev" href="LC-003-vllm-baseline.html">← LC-003: GPU host and pinned vLLM baseline</a><a class="next" href="LC-007-gpu-node-privileges.html">Spike LC-007: GPU control and node privileges →</a></footer>
+    <footer class="pager"><a class="prev" href="LC-005-vllm-internals.html">← Spike LC-005: vLLM internals for injection</a><a class="next" href="LC-007-gpu-node-privileges.html">Spike LC-007: GPU control and node privileges →</a></footer>
   </main>
   <aside class="toc"><div class="toc">
 <ul>

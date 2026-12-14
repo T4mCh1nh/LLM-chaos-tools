@@ -12,7 +12,7 @@ Start the local stack with `make stack-up` and check it with `scripts/stack_chec
 
 ## Planned images
 
-- **engine**: `FROM vllm/vllm-openai:<pinned>`, then install `llm-chaos` so that the `vllm.general_plugins` entry point is present. Exposes 8000 plus 9410+rank.
+- **engine**: `FROM vllm/vllm-openai:<pinned>`, then install `llm-chaos` and start `vllm serve` with `--worker-extension-cls llm_chaos.integrations.vllm.extension.ChaosWorkerExtension` (ADR-0006). Exposes 8000 plus 9410+rank.
 - **llmchaos**: slim Python image (no torch) running the proxy, the canary service and the controller.
 - **node-agent**: llmchaos + `iproute2` + NVIDIA utilities. Optional torch for the compute hog. Runs privileged in the lab only.
 

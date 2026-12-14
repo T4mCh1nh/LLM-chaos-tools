@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ADR-0006: Engine plugin hook point and tensor access · LLM-Chaos docs</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/pygments.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html">LLM-Chaos<span>docs</span></a>
+  <span class="src">source: <code>docs/adr/0006-engine-plugin-hook.md</code> · generated, do not edit</span>
+</header>
+<div class="layout">
+  <nav class="sidebar"><div class="nav-section"><div class="nav-title">Project docs</div><ul>
+<li><a href="../index.html">LLM-Chaos documentation</a></li>
+<li><a href="../00-project-charter.html">00 · Project charter</a></li>
+<li><a href="../01-background-related-work.html">01 · Background &amp; related work</a></li>
+<li><a href="../02-requirements.html">02 · Requirements</a></li>
+<li><a href="../03-architecture.html">03 · Architecture</a></li>
+<li><a href="../04-fault-catalog.html">04 · Fault catalog</a></li>
+<li><a href="../05-canary-detection.html">05 · Canary &amp; silent-failure detection</a></li>
+<li><a href="../06-experiment-spec.html">06 · Experiment spec (llmchaos.dev/v1alpha1)</a></li>
+<li><a href="../07-evaluation-plan.html">07 · Evaluation plan</a></li>
+<li><a href="../08-roadmap.html">08 · Roadmap</a></li>
+<li><a href="../09-backlog.html">09 · Backlog (task cards)</a></li>
+<li><a href="../10-dev-environment.html">10 · Development environment</a></li>
+<li><a href="../11-demo-script.html">11 · Demo script</a></li>
+<li><a href="../12-risks.html">12 · Risks &amp; open decisions</a></li>
+<li><a href="../13-glossary.html">13 · Glossary</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Architecture decisions</div><ul>
+<li><a href="index.html">Architecture Decision Records</a></li>
+<li><a href="0001-python-monorepo-uv.html">ADR-0001: Python monorepo managed with uv</a></li>
+<li><a href="0002-vllm-first-pinned.html">ADR-0002: vLLM first, one pinned version</a></li>
+<li><a href="0003-fault-control-protocol-http.html">ADR-0003: One HTTP/JSON Fault Control Protocol for all injectors</a></li>
+<li><a href="0004-grafana-and-report-no-custom-ui.html">ADR-0004: Grafana + HTML report instead of a custom web UI</a></li>
+<li><a href="0005-markdown-source-of-truth.html">ADR-0005: Markdown is the docs source of truth; HTML is generated</a></li>
+<li><a class="active" href="0006-engine-plugin-hook.html">ADR-0006: Engine plugin hook point and tensor access</a></li>
+<li><a href="0007-coverage-with-pytest-cov.html">ADR-0007: Measure test coverage with pytest-cov and gate it in CI</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Spikes</div><ul>
+<li><a href="../spikes/index.html">Spikes</a></li>
+<li><a href="../spikes/LC-003-vllm-baseline.html">LC-003: GPU host and pinned vLLM baseline</a></li>
+<li><a href="../spikes/LC-005-vllm-internals.html">Spike LC-005: vLLM internals for injection</a></li>
+<li><a href="../spikes/LC-006-nondeterminism.html">Spike LC-006: inference nondeterminism</a></li>
+<li><a href="../spikes/LC-007-gpu-node-privileges.html">Spike LC-007: GPU control and node privileges</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Vibe coding</div><ul>
+<li><a href="../vibe/index.html">Vibe coding playbook</a></li>
+<li><a href="../vibe/prompt-library.html">Prompt library</a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Capstone</div><ul>
+<li><a href="../capstone/report-mapping.html">Capstone report mapping</a></li>
+</ul></div></nav>
+  <main class="content">
+    <article><h1 id="adr-0006-engine-plugin-hook-point-and-tensor-access">ADR-0006: Engine plugin hook point and tensor access<a class="headerlink" href="#adr-0006-engine-plugin-hook-point-and-tensor-access" title="Permanent link">#</a></h1>
+<ul>
+<li>Status: Proposed (from spike LC-005 on 2026-12-14); accepted when the proof plugin run on GPU box A confirms the findings</li>
+<li>Date: 2026-12-14</li>
+<li>Deciders: R1, R2</li>
+<li>Related: LC-005, LC-030..033, LC-042, <a href="0002-vllm-first-pinned.html">ADR-0002</a>, <a href="../spikes/LC-005-vllm-internals.html">spike note</a></li>
+</ul>
+<h2 id="context">Context<a class="headerlink" href="#context" title="Permanent link">#</a></h2>
+<p>The engine plugin must run inside the processes that own the GPU model, apply model-state faults between forward steps, and survive the vLLM v0.35.0 process layout. Spike LC-005 found that:</p>
+<ul>
+<li><code>vllm.general_plugins</code> <code>register()</code> runs at most once per process and, with the default <code>fork</code> start method, is <strong>not</strong> re-run in the engine core or worker children (<code>vllm/plugins/__init__.py:77-91</code>, <code>vllm/utils/system_utils.py:196-211</code>).</li>
+<li>At TP=1 the worker lives inside the EngineCore process; at TP=2 each rank has its own <code>VllmWorker-{rank}</code> process (<code>vllm/v1/executor/uniproc_executor.py:54-74</code>, <code>vllm/v1/executor/multiproc_executor.py:848-891</code>).</li>
+<li>vLLM offers a supported worker extension point, <code>--worker-extension-cls</code>, whose <code>init_worker_extension(worker)</code> runs after <code>init_device</code> in every worker (<code>vllm/v1/worker/worker_base.py:360-388</code>, <code>:418-425</code>).</li>
+<li>KV views are rebuilt when the extensible KV cache grows, at the same addresses (<code>vllm/v1/worker/extensible_kv_cache.py:499-592</code>); CUDA graphs replay on fixed addresses (<code>vllm/compilation/cuda_graph.py:277-280</code>).</li>
+</ul>
+<h2 id="decision">Decision<a class="headerlink" href="#decision" title="Permanent link">#</a></h2>
+<ol>
+<li><strong>Hook:</strong> the engine image starts vLLM with <code>--worker-extension-cls llm_chaos.integrations.vllm.extension.ChaosWorkerExtension</code>. All plugin state is created in <code>init_worker_extension(worker)</code>, so it exists exactly once per GPU worker, with the rank known, whatever the start method and executor.</li>
+<li><strong>Safe point:</strong> <code>init_worker_extension</code> wraps the <strong>instance's</strong> <code>execute_model</code> (not the class). The wrapper (a) records request → block ids from the <code>SchedulerOutput</code>, (b) drains the fault command queue and applies the commands in place on the current CUDA stream, then (c) calls the original method. With no command queued, the cost is one empty-queue check plus the block bookkeeping.</li>
+<li><strong>Control:</strong> each worker starts its own FCP server thread on <code>LLMCHAOS_ENGINE_FCP_PORT_BASE + rank</code>, as in the architecture. The dev-mode <code>/collective_rpc</code> route is not used by the product: it exists only in dev mode and passes only strings.</li>
+<li><strong>Tensor access:</strong> weights through <code>worker.model_runner.model.named_parameters()</code>; KV through <code>worker.model_runner.kv_caches_by_layer[name]</code>, <strong>looked up at the moment of use</strong>. Writes are in place on the existing storage; tensors are never reallocated. The null block 0 and unassigned block ids are never touched.</li>
+<li><strong>Prefix-cache targeting:</strong> a target is found by matching <code>NewRequestData.prompt_token_ids</code> against the target prefix tokens; its first <code>len(prefix) // block_size</code> block ids are corrupted right after its prefill completes. Recovery is <code>POST /reset_prefix_cache</code> (dev mode, lab only) plus the undo log for in-flight state.</li>
+<li><strong>The <code>vllm.general_plugins</code> entry point stays, but only to check the pin</strong>: its <code>register()</code> logs a warning if <code>vllm.__version__</code> is not the version in ADR-0002. It does nothing else, because it cannot be relied on to run in workers.</li>
+</ol>
+<h2 id="alternatives-considered">Alternatives considered<a class="headerlink" href="#alternatives-considered" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Pros</th>
+<th>Cons</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Class-level monkeypatch of <code>Worker.execute_model</code> from <code>register()</code></td>
+<td>no extra CLI flag</td>
+<td>relies on <code>fork</code> inheritance; under <code>spawn</code> it depends on a second call; patches every process that imports the class</td>
+</tr>
+<tr>
+<td><code>/collective_rpc</code> from the controller</td>
+<td>no plugin server needed</td>
+<td>dev mode only; string arguments; goes through the engine core loop; no per-rank control at TP=2 without extra work</td>
+</tr>
+<tr>
+<td>Forward hooks on attention modules</td>
+<td>per-layer precision</td>
+<td>run inside captured CUDA graphs, so they do not run on replay</td>
+</tr>
+<tr>
+<td>Patch the scheduler / <code>BlockPool</code> to learn cached blocks</td>
+<td>exact cached-block knowledge</td>
+<td>runs in the engine core, not the worker (separate process at TP=2); larger surface to keep in sync with vLLM</td>
+</tr>
+</tbody>
+</table>
+<h2 id="consequences">Consequences<a class="headerlink" href="#consequences" title="Permanent link">#</a></h2>
+<ul>
+<li>The engine image needs one more flag (<code>--worker-extension-cls</code>), added by LC-030 to <code>deploy/compose</code> and the k8s manifests.</li>
+<li>Block bookkeeping is duplicated from the scheduler output; it must handle preemption (<code>preempted_req_ids</code>) and finished requests, and is unit-tested with recorded <code>SchedulerOutput</code> fixtures (LC-030).</li>
+<li>Whether <code>torch.compile</code> treats weights as constants is still unknown; LC-031's GPU test (flip → observe drift → restore → checksum via <code>/weight_checker</code>) settles it. If weights are constants, <code>model.weight_bitflip</code> needs <code>--enforce-eager</code> or a recompile, and this ADR is revised.</li>
+<li>Any change of the vLLM pin re-runs the LC-005 checklist before this ADR can be kept.</li>
+</ul></article>
+    <footer class="pager"><a class="prev" href="0005-markdown-source-of-truth.html">← ADR-0005: Markdown is the docs source of truth; HTML is generated</a><a class="next" href="0007-coverage-with-pytest-cov.html">ADR-0007: Measure test coverage with pytest-cov and gate it in CI →</a></footer>
+  </main>
+  <aside class="toc"><div class="toc">
+<ul>
+<li><a href="#context">Context</a></li>
+<li><a href="#decision">Decision</a></li>
+<li><a href="#alternatives-considered">Alternatives considered</a></li>
+<li><a href="#consequences">Consequences</a></li>
+</ul>
+</div>
+</aside>
+</div>
+<script type="module">
+  if (document.querySelector("pre.mermaid")) {
+    try {
+      const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs");
+      const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "neutral", securityLevel: "strict" });
+      await mermaid.run({ querySelector: "pre.mermaid" });
+    } catch (e) {
+      document.body.classList.add("mermaid-offline");
+    }
+  }
+</script>
+</body>
+</html>
