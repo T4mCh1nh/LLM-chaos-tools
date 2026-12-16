@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>03 · Kiến trúc · LLM-Chaos docs</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/pygments.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html">LLM-Chaos<span>docs</span></a>
+  <span class="src">nguồn: <code>docs/vi/03-architecture.md</code> · được sinh tự động, không sửa tay</span>
+  <nav class="langs" aria-label="Language"><a href="../03-architecture.html" hreflang="en" lang="en">EN</a><span class="on" aria-current="true">VI</span></nav>
+</header>
+<div class="layout">
+  <nav class="sidebar"><div class="nav-section"><div class="nav-title">Tài liệu dự án</div><ul>
+<li><a href="index.html">Tài liệu LLM-Chaos</a></li>
+<li><a href="../00-project-charter.html">00 · Project charter <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="01-background-related-work.html">01 · Bối cảnh &amp; nghiên cứu liên quan</a></li>
+<li><a href="02-requirements.html">02 · Yêu cầu</a></li>
+<li><a class="active" href="03-architecture.html">03 · Kiến trúc</a></li>
+<li><a href="04-fault-catalog.html">04 · Danh mục lỗi</a></li>
+<li><a href="05-canary-detection.html">05 · Canary &amp; phát hiện lỗi im lặng</a></li>
+<li><a href="06-experiment-spec.html">06 · Đặc tả thí nghiệm (llmchaos.dev/v1alpha1)</a></li>
+<li><a href="../07-evaluation-plan.html">07 · Evaluation plan <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../08-roadmap.html">08 · Roadmap <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="09-backlog.html">09 · Backlog (thẻ công việc)</a></li>
+<li><a href="../10-dev-environment.html">10 · Development environment <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../11-demo-script.html">11 · Demo script <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../12-risks.html">12 · Risks &amp; open decisions <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../13-glossary.html">13 · Glossary <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Quyết định kiến trúc</div><ul>
+<li><a href="../adr/index.html">Architecture Decision Records <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../adr/0001-python-monorepo-uv.html">ADR-0001: Python monorepo managed with uv <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../adr/0002-vllm-first-pinned.html">ADR-0002: vLLM first, one pinned version <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../adr/0003-fault-control-protocol-http.html">ADR-0003: One HTTP/JSON Fault Control Protocol for all injectors <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../adr/0004-grafana-and-report-no-custom-ui.html">ADR-0004: Grafana + HTML report instead of a custom web UI <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../adr/0005-markdown-source-of-truth.html">ADR-0005: Markdown is the docs source of truth; HTML is generated <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../adr/0006-engine-plugin-hook.html">ADR-0006: Engine plugin hook point and tensor access <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../adr/0007-coverage-with-pytest-cov.html">ADR-0007: Measure test coverage with pytest-cov and gate it in CI <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Spike</div><ul>
+<li><a href="../spikes/index.html">Spikes <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../spikes/LC-003-vllm-baseline.html">LC-003: GPU host and pinned vLLM baseline <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../spikes/LC-005-vllm-internals.html">Spike LC-005: vLLM internals for injection <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../spikes/LC-006-nondeterminism.html">Spike LC-006: inference nondeterminism <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../spikes/LC-007-gpu-node-privileges.html">Spike LC-007: GPU control and node privileges <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Vibe coding</div><ul>
+<li><a href="../vibe/index.html">Vibe coding playbook <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../vibe/prompt-library.html">Prompt library <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Capstone</div><ul>
+<li><a href="../capstone/report-mapping.html">Capstone report mapping <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+</ul></div></nav>
+  <main class="content">
+    <article><h1 id="03-kien-truc">03 · Kiến trúc<a class="headerlink" href="#03-kien-truc" title="Permanent link">#</a></h1>
+<p>Tài liệu này là <strong>hợp đồng</strong> giữa các package. Nếu code và tài liệu này không khớp, hãy sửa một trong hai trong cùng PR. (Bản tiếng Anh là nguồn sự thật; nếu bản dịch này lệch, bản tiếng Anh đúng.)</p>
+<h2 id="boi-canh-he-thong">Bối cảnh hệ thống<a class="headerlink" href="#boi-canh-he-thong" title="Permanent link">#</a></h2>
+<div class="mermaid-wrap"><pre class="mermaid">flowchart LR
+  subgraph CP[&quot;Control plane (không GPU, không torch)&quot;]
+    CLI[&quot;llmchaos CLI&quot;] --&gt; ORCH[&quot;Orchestrator&quot;]
+    ORCH --&gt; SAFE[&quot;Safety&lt;br/&gt;lease, guard, audit&quot;]
+    ORCH --&gt; REP[&quot;Report&quot;]
+    ORCH --&gt; LOAD[&quot;Load generator&quot;]
+    ORCH --&gt; CAN[&quot;Canary&lt;br/&gt;(nhúng hoặc service)&quot;]
+  end
+  subgraph DP[&quot;Hệ thống phục vụ được kiểm thử&quot;]
+    PROXY[&quot;Gateway proxy&lt;br/&gt;lỗi api.*&quot;] --&gt; API[&quot;vLLM API server&quot;]
+    API --&gt; CORE[&quot;vLLM engine core&quot;]
+    CORE --&gt; W0[&quot;Worker rank 0&lt;br/&gt;+ engine plugin&quot;]
+    CORE --&gt; W1[&quot;Worker rank 1&lt;br/&gt;+ engine plugin&quot;]
+    NODE[&quot;Node agent&lt;br/&gt;lỗi infra.* gpu.*&quot;]
+  end
+  LOAD --&gt; PROXY
+  CAN --&gt; PROXY
+  ORCH -- &quot;FCP&quot; --&gt; PROXY
+  ORCH -- &quot;FCP&quot; --&gt; NODE
+  ORCH -- &quot;FCP&quot; --&gt; W0
+  ORCH -- &quot;FCP&quot; --&gt; W1
+  ORCH -- &quot;k8s API&quot; --&gt; K8S[(&quot;Kubernetes&quot;)]
+  PROM[(&quot;Prometheus&quot;)] --&gt; GRAF[&quot;Grafana&quot;]
+  API -. &quot;/metrics&quot; .-&gt; PROM
+  CAN -. &quot;/metrics&quot; .-&gt; PROM
+  PROXY -. &quot;/metrics&quot; .-&gt; PROM
+  DCGM[&quot;DCGM exporter&quot;] -. &quot;/metrics&quot; .-&gt; PROM
+  ORCH -. &quot;annotation&quot; .-&gt; GRAF</pre></div>
+
+<h2 id="thanh-phan">Thành phần<a class="headerlink" href="#thanh-phan" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Thành phần</th>
+<th>Package</th>
+<th>Tiến trình</th>
+<th>Trách nhiệm</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CLI</td>
+<td><code>cli</code></td>
+<td>shell của người dùng</td>
+<td>Điểm vào; nối các package với nhau</td>
+</tr>
+<tr>
+<td>Orchestrator</td>
+<td><code>orchestrator</code></td>
+<td>controller</td>
+<td>Chạy các pha của thí nghiệm, gửi heartbeat cho lease, đánh giá giả thuyết và điều kiện hủy, ghi thư mục run</td>
+</tr>
+<tr>
+<td>Safety</td>
+<td><code>safety</code></td>
+<td>mọi tiến trình</td>
+<td>Lab guard, TTL lease, panic, audit, state file</td>
+</tr>
+<tr>
+<td>Fault Control Protocol</td>
+<td><code>control</code></td>
+<td>mọi injector</td>
+<td>Một API HTTP/JSON duy nhất để gây, xem và khôi phục lỗi</td>
+</tr>
+<tr>
+<td>Gateway proxy</td>
+<td><code>proxy</code></td>
+<td>service riêng</td>
+<td>Chuyển tiếp tương thích OpenAI; thực thi lỗi <code>api.*</code>; metric gateway truyền thống</td>
+</tr>
+<tr>
+<td>Node agent</td>
+<td><code>node_agent</code></td>
+<td>service riêng (có đặc quyền)</td>
+<td>Thực thi lỗi <code>infra.*</code> và <code>gpu.*</code> trên máy chủ</td>
+</tr>
+<tr>
+<td>Engine plugin</td>
+<td><code>integrations/vllm</code></td>
+<td><strong>bên trong mỗi vLLM worker</strong></td>
+<td>Thực thi lỗi <code>model.*</code> và <code>comm.*</code> tại các điểm an toàn</td>
+</tr>
+<tr>
+<td>k8s actuator</td>
+<td><code>k8s</code></td>
+<td>controller</td>
+<td>Kill pod, khám phá mục tiêu, guard theo namespace</td>
+</tr>
+<tr>
+<td>Canary</td>
+<td><code>canary</code></td>
+<td>nhúng trong controller, hoặc một service</td>
+<td>Probe, comparator, detector, metric</td>
+</tr>
+<tr>
+<td>Load generator</td>
+<td><code>loadgen</code></td>
+<td>controller</td>
+<td>Lưu lượng nền và ghi lại output tham chiếu</td>
+</tr>
+<tr>
+<td>Observability</td>
+<td><code>observability</code></td>
+<td>mọi tiến trình</td>
+<td>Registry metric, logging, sự kiện, annotation Grafana</td>
+</tr>
+<tr>
+<td>Report</td>
+<td><code>report</code></td>
+<td>controller</td>
+<td><code>summary.json</code> + <code>report.html</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="cac-goc-nhin-trien-khai">Các góc nhìn triển khai<a class="headerlink" href="#cac-goc-nhin-trien-khai" title="Permanent link">#</a></h2>
+<h3 id="lab-cuc-bo-docker-compose-m0m2">Lab cục bộ (Docker Compose, M0–M2)<a class="headerlink" href="#lab-cuc-bo-docker-compose-m0m2" title="Permanent link">#</a></h3>
+<div class="mermaid-wrap"><pre class="mermaid">flowchart TB
+  subgraph HOST[&quot;Máy GPU (Linux / WSL2)&quot;]
+    subgraph DOCKER[&quot;docker compose: llmchaos-lab&quot;]
+      VLLM[&quot;vllm :8000&lt;br/&gt;(engine image: + plugin :9410+rank)&quot;]
+      PROM[&quot;prometheus :9090&quot;]
+      GRAF[&quot;grafana :3000&quot;]
+      DCGM[&quot;dcgm-exporter :9400&quot;]
+    end
+    PROXYP[&quot;llmchaos proxy serve&lt;br/&gt;:8080 data, :9401 admin&quot;]
+    NODEP[&quot;llmchaos node-agent serve :9402&quot;]
+    CTRL[&quot;llmchaos run …&lt;br/&gt;:9501 metrics&quot;]
+    CANS[&quot;llmchaos canary serve :9500&quot;]
+  end
+  CTRL --&gt; PROXYP --&gt; VLLM
+  CANS --&gt; PROXYP</pre></div>
+
+<h3 id="kubernetes-k3s-m3">Kubernetes (k3s, M3+)<a class="headerlink" href="#kubernetes-k3s-m3" title="Permanent link">#</a></h3>
+<p>Namespace <code>llmchaos-lab</code> mang nhãn <code>llmchaos.dev/allowed=true</code>. Nó chứa một Deployment cho engine (vLLM + plugin, GPU), một Deployment cho proxy, một Deployment cho dịch vụ canary, một <strong>DaemonSet</strong> node agent trên các node GPU, và các ServiceMonitor cho kube-prometheus-stack. Controller chạy dưới dạng Job hoặc từ laptop với một kubeconfig.</p>
+<h2 id="cong">Cổng<a class="headerlink" href="#cong" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Cổng</th>
+<th>Dịch vụ</th>
+<th>Ghi chú</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>8000</td>
+<td>vLLM OpenAI API + vLLM <code>/metrics</code></td>
+<td></td>
+</tr>
+<tr>
+<td>8080</td>
+<td>llm-chaos proxy (đường dữ liệu)</td>
+<td>client và canary gọi vào đây</td>
+</tr>
+<tr>
+<td>9401</td>
+<td>proxy admin: FCP + <code>/metrics</code></td>
+<td></td>
+</tr>
+<tr>
+<td>9402</td>
+<td>node agent: FCP + <code>/metrics</code></td>
+<td></td>
+</tr>
+<tr>
+<td>9410 + rank</td>
+<td>engine plugin: FCP + <code>/metrics</code></td>
+<td>mỗi worker rank một cổng</td>
+</tr>
+<tr>
+<td>9500</td>
+<td>dịch vụ canary: <code>/v1/canary/status</code> + <code>/metrics</code></td>
+<td></td>
+</tr>
+<tr>
+<td>9501</td>
+<td><code>/metrics</code> của controller trong lúc chạy</td>
+<td></td>
+</tr>
+<tr>
+<td>9090 / 3000 / 9400</td>
+<td>Prometheus / Grafana / DCGM exporter</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h2 id="fault-control-protocol-fcp-v0">Fault Control Protocol (FCP) v0<a class="headerlink" href="#fault-control-protocol-fcp-v0" title="Permanent link">#</a></h2>
+<p>Mọi injector đều phục vụ API này. Orchestrator chỉ nói chuyện bằng FCP (và k8s API cho <code>infra.pod_kill</code>).</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th>Body → Response</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GET</td>
+<td><code>/v1/healthz</code></td>
+<td>→ <code>{"status":"ok","injector":"engine-plugin","version":"0.1.0","rank":0}</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/v1/capabilities</code></td>
+<td>→ <code>{"faultTypes":["model.weight_bitflip",…],"features":{"cudaGraphs":true,"eager":false}}</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/v1/faults</code></td>
+<td><code>InjectRequest</code> → <code>201 FaultRecord</code> (<code>200</code> nếu cùng <code>id</code> đã tồn tại)</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/v1/faults</code></td>
+<td>→ <code>[FaultRecord]</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/v1/faults/{id}</code></td>
+<td>→ <code>FaultRecord</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/v1/faults/{id}/lease</code></td>
+<td><code>{"ttl":"60s"}</code> → <code>FaultRecord</code></td>
+</tr>
+<tr>
+<td>DELETE</td>
+<td><code>/v1/faults/{id}</code></td>
+<td>→ <code>FaultRecord</code> với <code>state=recovered</code> (idempotent)</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/v1/panic</code></td>
+<td>→ <code>{"recovered":["…"],"failed":[]}</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/metrics</code></td>
+<td>→ văn bản Prometheus (<code>llmchaos_fault_*</code>)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>InjectRequest</strong></p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"kv-bitflip-silent/flip-kv/1"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"model.kv_bitflip"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"params"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"layers"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span><span class="p">],</span><span class="w"> </span><span class="nt">"tensor"</span><span class="p">:</span><span class="w"> </span><span class="s2">"both"</span><span class="p">,</span><span class="w"> </span><span class="nt">"blocks"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"count"</span><span class="p">:</span><span class="w"> </span><span class="mi">4</span><span class="p">},</span><span class="w"> </span><span class="nt">"elementsPerBlock"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="w">             </span><span class="nt">"bit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"exponent_msb"</span><span class="p">,</span><span class="w"> </span><span class="nt">"targetRequests"</span><span class="p">:</span><span class="w"> </span><span class="s2">"any"</span><span class="p">,</span><span class="w"> </span><span class="nt">"mode"</span><span class="p">:</span><span class="w"> </span><span class="s2">"periodic"</span><span class="p">,</span><span class="w"> </span><span class="nt">"interval"</span><span class="p">:</span><span class="w"> </span><span class="s2">"10s"</span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"ttl"</span><span class="p">:</span><span class="w"> </span><span class="s2">"300s"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"seed"</span><span class="p">:</span><span class="w"> </span><span class="mi">7</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"experiment"</span><span class="p">:</span><span class="w"> </span><span class="s2">"kv-bitflip-silent"</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p><strong>FaultRecord</strong></p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"kv-bitflip-silent/flip-kv/1"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"model.kv_bitflip"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"state"</span><span class="p">:</span><span class="w"> </span><span class="s2">"active"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"injectedAt"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2027-02-01T10:31:00Z"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"leaseExpiresAt"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2027-02-01T10:36:00Z"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"recoveredAt"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"recoveryReason"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"details"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"flips"</span><span class="p">:</span><span class="w"> </span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="nt">"blocks"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="mi">112</span><span class="p">,</span><span class="w"> </span><span class="mi">540</span><span class="p">,</span><span class="w"> </span><span class="mi">77</span><span class="p">,</span><span class="w"> </span><span class="mi">903</span><span class="p">],</span><span class="w"> </span><span class="nt">"layers"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span><span class="p">]},</span>
+<span class="w">  </span><span class="nt">"error"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p><code>state</code> đi theo <a href="#fault-lifecycle">vòng đời lỗi</a>. <code>recoveryReason</code> là <code>delete</code>, <code>ttl</code> hoặc <code>panic</code>. Một fault id khớp <code>[A-Za-z0-9][A-Za-z0-9._:/-]*</code> (tối đa 253 ký tự) và không được kết thúc bằng <code>/lease</code>; client gửi nó trong path mà không escape.</p>
+<p><strong>Lỗi trả về</strong> dùng RFC 7807 <code>application/problem+json</code>, với <code>type</code> = <code>https://llmchaos.dev/problems/&lt;slug&gt;</code>: 400 <code>invalid-request</code> (body sai định dạng) hoặc <code>fault-rejected</code> (tham số không hợp lệ, hoặc các kiểm tra trước của executor từ chối) · 401 <code>unauthorized</code> · 403 <code>guard-refused</code> · 404 <code>fault-not-found</code> · 409 <code>fault-conflict</code> (id đã tồn tại với một request khác, hoặc gia hạn lease cho một lỗi không còn active hoặc đã hết lease) · 422 <code>unsupported-fault-type</code> · 500 <code>injection-failed</code> (trạng thái <code>failed</code>, đã thử khôi phục) hoặc <code>recovery-failed</code> (injector thử lại cho tới khi thành công).</p>
+<p><strong>Ngữ nghĩa</strong></p>
+<ul>
+<li><code>POST</code> idempotent theo <code>id</code>. Một lần thử lại với cùng body trả về <code>200</code> và bản ghi hiện có; không bao giờ gây lỗi hai lần.</li>
+<li>Lease bắt đầu ngay trước khi lỗi được áp dụng và bị giới hạn bởi <code>max_ttl</code> của loại lỗi. Khi lease hết hạn, injector tự gọi <code>recover()</code> và ghi <code>reason=ttl</code>. Một yêu cầu khôi phục đến trong lúc lỗi còn đang được áp dụng sẽ chờ việc áp dụng xong.</li>
+<li><code>DELETE</code> trên một lỗi đã được khôi phục trả về <code>200</code> với cùng bản ghi.</li>
+<li>Xác thực: <code>Authorization: Bearer $LLMCHAOS_FCP_TOKEN</code> trên mọi route trừ <code>/v1/healthz</code> và <code>/metrics</code> (liveness probe và Prometheus). Mặc định bind vào địa chỉ <code>127.0.0.1</code>.</li>
+<li>Dừng một injector sẽ khôi phục mọi lỗi nó còn giữ (reason <code>panic</code>).</li>
+</ul>
+<p><a id="fault-lifecycle"></a></p>
+<h2 id="vong-oi-loi">Vòng đời lỗi<a class="headerlink" href="#vong-oi-loi" title="Permanent link">#</a></h2>
+<div class="mermaid-wrap"><pre class="mermaid">stateDiagram-v2
+  [*] --&gt; Requested
+  Requested --&gt; Rejected: tham số sai / guard từ chối / không hỗ trợ
+  Requested --&gt; Injecting
+  Injecting --&gt; Active: đã áp dụng
+  Injecting --&gt; Failed: lỗi khi áp dụng
+  Active --&gt; Recovering: DELETE / lease hết hạn / panic
+  Failed --&gt; Recovering: tự khôi phục (cố gắng tối đa)
+  Recovering --&gt; Recovered
+  Recovering --&gt; Failed: lỗi khi khôi phục (cảnh báo + thử lại)
+  Recovered --&gt; [*]
+  Rejected --&gt; [*]</pre></div>
+
+<h2 id="trinh-tu-mot-thi-nghiem">Trình tự một thí nghiệm<a class="headerlink" href="#trinh-tu-mot-thi-nghiem" title="Permanent link">#</a></h2>
+<div class="mermaid-wrap"><pre class="mermaid">sequenceDiagram
+  autonumber
+  actor U as Kỹ sư
+  participant C as Orchestrator
+  participant K as Canary
+  participant I as Injector (FCP)
+  participant P as Prometheus
+  U-&gt;&gt;C: llmchaos run exp.yaml
+  C-&gt;&gt;C: kiểm tra spec, lab guard, phân giải seed
+  C-&gt;&gt;I: GET /v1/healthz, /v1/capabilities
+  C-&gt;&gt;K: bắt đầu probe + tải
+  C-&gt;&gt;P: đánh giá giả thuyết steady state
+  alt steady state không đạt
+    C--&gt;&gt;U: ABORTED (không gây lỗi nào)
+  end
+  C-&gt;&gt;I: POST /v1/faults (ttl, seed)
+  I--&gt;&gt;C: 201 FaultRecord(active)
+  loop mỗi evalInterval cho tới hết duration
+    C-&gt;&gt;I: POST /v1/faults/{id}/lease (heartbeat)
+    C-&gt;&gt;K: đọc trạng thái detector
+    C-&gt;&gt;P: đánh giá điều kiện hủy
+  end
+  C-&gt;&gt;I: DELETE /v1/faults/{id}
+  I--&gt;&gt;C: FaultRecord(recovered)
+  C-&gt;&gt;C: hành động khôi phục (vd. reset_prefix_cache)
+  C-&gt;&gt;K: xác nhận canary trở về steady state
+  C--&gt;&gt;U: summary + report.html</pre></div>
+
+<p><a id="engine-plugin-design"></a></p>
+<h2 id="thiet-ke-engine-plugin">Thiết kế engine plugin<a class="headerlink" href="#thiet-ke-engine-plugin" title="Permanent link">#</a></h2>
+<p>Plugin móc vào vLLM qua <strong>worker extension class</strong> (<code>--worker-extension-cls</code>), có hàm <code>init_worker_extension(worker)</code> chạy một lần trong mỗi GPU worker. Spike <a href="../spikes/LC-005-vllm-internals.html">LC-005</a> cho thấy entry point <code>vllm.general_plugins</code> không đáng tin cho việc này ở v0.35.0: với start method mặc định <code>fork</code>, hàm <code>register()</code> của nó không được chạy lại trong các worker. Entry point đó giờ chỉ kiểm tra phiên bản vLLM được ghim. Quyết định: <a href="../adr/0006-engine-plugin-hook.html">ADR-0006</a>.</p>
+<div class="mermaid-wrap"><pre class="mermaid">flowchart TB
+  EXT[&quot;init_worker_extension(worker)&lt;br/&gt;một lần cho mỗi GPU worker&quot;] --&gt; START[&quot;khởi động thread FCP server&lt;br/&gt;port = base + rank&quot;]
+  START --&gt; WRAP[&quot;bọc worker.execute_model&lt;br/&gt;(hook điểm an toàn + theo dõi block)&quot;]
+  FCP[&quot;FCP request&quot;] --&gt; QUEUE[&quot;hàng đợi lệnh&quot;]
+  WRAP --&gt; CHECK{&quot;hàng đợi rỗng?&quot;}
+  CHECK -- có --&gt; STEP[&quot;chạy bước forward&quot;]
+  CHECK -- không --&gt; APPLY[&quot;áp dụng/khôi phục lỗi&lt;br/&gt;(phép torch trên trọng số / KV block)&quot;] --&gt; STEP</pre></div>
+
+<p>Quy tắc:</p>
+<ul>
+<li><strong>Điểm an toàn.</strong> Lỗi được áp dụng giữa các bước trên thread của worker và không bao giờ chạy đồng thời với một bước đang chạy hay một lần phát lại graph.</li>
+<li><strong>CUDA graph.</strong> Khi phát lại graph, code Python bên trong forward pass bị bỏ qua. Các lỗi nằm <em>bên trong</em> forward pass (<code>comm.allreduce_*</code>, <code>model.activation_noise</code>) cần <code>--enforce-eager</code>, nếu không executor sẽ từ chối. Các lỗi áp dụng ở ranh giới bước (trọng số, KV, prefix, straggler) chạy được với graph.</li>
+<li><strong>Không tốn chi phí khi rảnh.</strong> Khi không có lệnh nào trong hàng đợi, hook chỉ tốn một phép kiểm tra rẻ cộng với việc ghi nhận request → block id.</li>
+<li><strong>Chỉ sửa tại chỗ.</strong> Mọi lần ghi đi vào bộ nhớ hiện có trên CUDA stream hiện tại; tensor không bao giờ được cấp phát lại, và các view KV được tra cứu lúc dùng vì KV cache mở rộng được sẽ dựng lại chúng.</li>
+<li><strong>Undo log.</strong> Lật bit trọng số lưu <code>(param, flat_index, original_bits)</code> và khôi phục chính xác từng bit.</li>
+<li><strong>Nhắm prefix.</strong> Plugin xác định các block của một request có prompt bắt đầu bằng prefix mục tiêu (so khớp token) tại bước hoàn tất prefill của nó, rồi làm hỏng các block đó. Các request sau có cùng prefix sẽ cache hit vào các block đã bị đầu độc. Khôi phục bằng <code>POST /reset_prefix_cache</code> (dev mode của vLLM, chỉ trong lab) sau khi lỗi được giải phóng.</li>
+</ul>
+<h2 id="pipeline-canary">Pipeline canary<a class="headerlink" href="#pipeline-canary" title="Permanent link">#</a></h2>
+<div class="mermaid-wrap"><pre class="mermaid">flowchart TB
+  SCHED[&quot;Scheduler&lt;br/&gt;chu kỳ, jitter, ngân sách&quot;] --&gt; PROBE[&quot;Probe&lt;br/&gt;(loại C-01..C-05)&quot;]
+  PROBE -- &quot;OpenAI request&lt;br/&gt;X-LLMChaos-Canary: 1&quot; --&gt; TARGET[&quot;proxy hoặc engine&quot;]
+  TARGET --&gt; PROBE
+  PROBE --&gt; CMP[&quot;Comparator&lt;br/&gt;exact / json / khoảng cách logprob&quot;]
+  CMP --&gt; RES[&quot;ProbeResult&lt;br/&gt;ok, score, details&quot;]
+  RES --&gt; SIG[&quot;Tín hiệu&lt;br/&gt;pass_ratio, logprob_drift,&lt;br/&gt;prefix_divergence, replica_disagreement&quot;]
+  SIG --&gt; DET[&quot;Detector&lt;br/&gt;threshold / EWMA / CUSUM&quot;]
+  DET --&gt; OUT[&quot;Metric + cảnh báo + sự kiện&quot;]</pre></div>
+
+<p><a id="layering-rules"></a></p>
+<h2 id="quy-tac-phan-tang">Quy tắc phân tầng<a class="headerlink" href="#quy-tac-phan-tang" title="Permanent link">#</a></h2>
+<p>Mũi tên nghĩa là "được phép import". Mọi thứ không được liệt kê đều bị cấm. <code>scripts/check_layers.py</code> (LC-001) mã hóa bảng này và chạy trong <code>make lint</code> và CI. <strong>Sửa bảng và script trong cùng một PR.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Package</th>
+<th>Được import (trong llm_chaos)</th>
+<th>Dependency nặng được phép</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>spec</code></td>
+<td><code>faults</code> (chỉ params và registry)</td>
+<td>n/a</td>
+</tr>
+<tr>
+<td><code>faults</code> (base, registry, <code>*/params.py</code>, <code>bits.py</code>)</td>
+<td>(không có)</td>
+<td>numpy</td>
+</tr>
+<tr>
+<td>executor của <code>faults/model</code>, <code>faults/comm</code></td>
+<td><code>faults</code></td>
+<td>torch (lazy)</td>
+</tr>
+<tr>
+<td><code>safety</code></td>
+<td>(không có)</td>
+<td>n/a</td>
+</tr>
+<tr>
+<td><code>observability</code></td>
+<td>(không có)</td>
+<td>prometheus_client, httpx</td>
+</tr>
+<tr>
+<td><code>control</code></td>
+<td><code>faults</code>, <code>safety</code>, <code>observability</code></td>
+<td>fastapi, httpx</td>
+</tr>
+<tr>
+<td><code>proxy</code></td>
+<td><code>control</code>, <code>safety</code>, <code>faults</code>, <code>observability</code></td>
+<td>fastapi, httpx</td>
+</tr>
+<tr>
+<td><code>node_agent</code></td>
+<td><code>control</code>, <code>safety</code>, <code>faults</code>, <code>observability</code></td>
+<td>fastapi; torch chỉ trong subprocess hog</td>
+</tr>
+<tr>
+<td><code>integrations/vllm</code></td>
+<td><code>control</code>, <code>safety</code>, <code>faults</code>, <code>observability</code></td>
+<td>torch, vllm (lazy)</td>
+</tr>
+<tr>
+<td><code>canary</code></td>
+<td><code>spec</code>, <code>observability</code></td>
+<td>httpx, numpy, fastapi (dịch vụ canary)</td>
+</tr>
+<tr>
+<td><code>loadgen</code></td>
+<td><code>spec</code>, <code>observability</code></td>
+<td>httpx</td>
+</tr>
+<tr>
+<td><code>k8s</code></td>
+<td><code>control</code>, <code>safety</code>, <code>faults</code></td>
+<td>kubernetes (lazy)</td>
+</tr>
+<tr>
+<td><code>report</code></td>
+<td><code>spec</code>, <code>observability</code></td>
+<td>n/a</td>
+</tr>
+<tr>
+<td><code>orchestrator</code></td>
+<td><code>spec</code>, <code>control</code>, <code>safety</code>, <code>canary</code>, <code>loadgen</code>, <code>observability</code>, <code>k8s</code>, <code>report</code></td>
+<td>n/a</td>
+</tr>
+<tr>
+<td><code>cli</code></td>
+<td>mọi thứ</td>
+<td>n/a</td>
+</tr>
+</tbody>
+</table>
+<p>Cách phép kiểm tra đọc bảng:</p>
+<ul>
+<li><strong>Module dùng chung.</strong> Mọi package đều được import chính <code>llm_chaos</code>, <code>llm_chaos.errors</code> (lớp gốc từ LC-013, các lớp con dùng chung từ LC-011) và <code>llm_chaos.durations</code> (kiểu <code>Duration</code> dùng bởi params của lỗi, spec và FCP, LC-011). Ba module này không import gì từ các package khác.</li>
+<li><strong>Dependency nặng.</strong> Tập bị giới hạn là numpy, fastapi, httpx, prometheus_client, torch, vllm và kubernetes. "fastapi" bao gồm cả stack của nó, nên cũng có nghĩa là starlette và uvicorn. "n/a" nghĩa là không dùng gì trong tập này. Các thư viện khác (pydantic, PyYAML, Typer, Rich, thư viện chuẩn) được phép ở mọi nơi.</li>
+<li><strong>Lazy.</strong> torch, vllm và kubernetes chỉ được import bên trong thân hàm hoặc dưới <code>if TYPE_CHECKING:</code>. Import ở mức module, trong thân class, hoặc trong một <code>if</code> hay <code>try</code> ở mức module đều bị tính là eager và bị báo lỗi.</li>
+<li><strong>Sub-package.</strong> Các module <code>faults/*/params.py</code> theo hàng <code>faults</code> (chỉ numpy), kể cả bên trong <code>faults/model</code> và <code>faults/comm</code>. Trong <code>node_agent</code>, torch chỉ được phép trong <code>node_agent.hog</code> (tên module sẽ được LC-022 xác nhận).</li>
+<li><strong>Package mới.</strong> Một package không có trong bảng sẽ bị báo lỗi cho tới khi thêm một hàng ở đây và trong script.</li>
+</ul>
+<p><a id="metrics"></a></p>
+<h2 id="metric">Metric<a class="headerlink" href="#metric" title="Permanent link">#</a></h2>
+<p>Mọi tiến trình llm-chaos đều phục vụ <code>/metrics</code> trên cổng admin của nó. Tên metric là hợp đồng ổn định.</p>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Kiểu</th>
+<th>Label</th>
+<th>Phát ra bởi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>llmchaos_fault_active</code></td>
+<td>gauge</td>
+<td><code>type</code>, <code>name</code>, <code>injector</code></td>
+<td>injector</td>
+</tr>
+<tr>
+<td><code>llmchaos_fault_injections_total</code></td>
+<td>counter</td>
+<td><code>type</code>, <code>result</code> (ok, rejected, failed)</td>
+<td>injector</td>
+</tr>
+<tr>
+<td><code>llmchaos_fault_recoveries_total</code></td>
+<td>counter</td>
+<td><code>type</code>, <code>reason</code> (delete, ttl, panic)</td>
+<td>injector</td>
+</tr>
+<tr>
+<td><code>llmchaos_proxy_requests_total</code></td>
+<td>counter</td>
+<td><code>route</code>, <code>code</code>, <code>canary</code></td>
+<td>proxy</td>
+</tr>
+<tr>
+<td><code>llmchaos_proxy_latency_seconds</code></td>
+<td>histogram</td>
+<td><code>route</code></td>
+<td>proxy</td>
+</tr>
+<tr>
+<td><code>llmchaos_canary_probe_total</code></td>
+<td>counter</td>
+<td><code>probe_set</code>, <code>kind</code>, <code>target</code>, <code>outcome</code> (pass, fail, error)</td>
+<td>canary</td>
+</tr>
+<tr>
+<td><code>llmchaos_canary_pass_ratio</code></td>
+<td>gauge</td>
+<td><code>probe_set</code>, <code>target</code></td>
+<td>canary</td>
+</tr>
+<tr>
+<td><code>llmchaos_canary_logprob_drift</code></td>
+<td>gauge</td>
+<td><code>probe_set</code>, <code>target</code></td>
+<td>canary</td>
+</tr>
+<tr>
+<td><code>llmchaos_canary_prefix_divergence</code></td>
+<td>gauge</td>
+<td><code>prefix</code>, <code>target</code></td>
+<td>canary</td>
+</tr>
+<tr>
+<td><code>llmchaos_canary_alert</code></td>
+<td>gauge (0/1)</td>
+<td><code>detector</code>, <code>target</code></td>
+<td>canary</td>
+</tr>
+<tr>
+<td><code>llmchaos_canary_latency_seconds</code></td>
+<td>histogram</td>
+<td><code>kind</code></td>
+<td>canary</td>
+</tr>
+<tr>
+<td><code>llmchaos_experiment_phase</code></td>
+<td>gauge (1 = hiện tại)</td>
+<td><code>experiment</code>, <code>phase</code></td>
+<td>controller</td>
+</tr>
+<tr>
+<td><code>llmchaos_engine_hook_seconds</code></td>
+<td>histogram</td>
+<td><code>rank</code></td>
+<td>engine plugin</td>
+</tr>
+</tbody>
+</table>
+<h2 id="thu-muc-run">Thư mục run<a class="headerlink" href="#thu-muc-run" title="Permanent link">#</a></h2>
+<div class="highlight"><pre><span></span><code>runs/audit.jsonl       # append-only audit of every inject, recover and panic (all runs)
+runs/&lt;UTC timestamp&gt;_&lt;experiment&gt;/
+  spec.resolved.yaml   # defaults + seed filled in
+  targets.json         # resolved injector endpoints (used by panic)
+  events.jsonl         # phases, inject/recover, alerts (typed events)
+  canary.jsonl         # every ProbeResult
+  load.jsonl           # every load request (latency, tokens, status, output hash)
+  metrics/*.csv        # Prometheus range-query snapshots
+  summary.json         # verdict, TTD, impact
+  report.html          # self-contained
+</code></pre></div>
+
+<h2 id="thiet-ke-bao-mat-va-an-toan">Thiết kế bảo mật và an toàn<a class="headerlink" href="#thiet-ke-bao-mat-va-an-toan" title="Permanent link">#</a></h2>
+<ul>
+<li><strong>Phòng thủ nhiều lớp:</strong> biến môi trường lab mode + allow-list mục tiêu + (k8s) nhãn namespace + FCP token + bind localhost.</li>
+<li><strong>Dead-man switch:</strong> lease khiến mọi lỗi đều tạm thời ngay từ thiết kế.</li>
+<li><strong>Đặc quyền tối thiểu:</strong> chỉ node agent có đặc quyền; engine plugin chạy với quyền của vLLM; control plane không cần quyền gì.</li>
+<li><strong>Audit:</strong> mọi lần inject, recover và panic đều được ghi vào JSONL chỉ-ghi-thêm (<code>runs/audit.jsonl</code>). Định dạng bản ghi nằm trong <a href="../../../src/llm_chaos/safety/README.md#audit-record-schema-version-1">README của safety</a>.</li>
+</ul>
+<h2 id="iem-mo-rong">Điểm mở rộng<a class="headerlink" href="#iem-mo-rong" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Nhóm entry point</th>
+<th>Đăng ký</th>
+<th>Ví dụ</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>llm_chaos.faults</code></td>
+<td>loại lỗi → (params model, executor, metadata)</td>
+<td><code>model.attention_mask_corrupt</code> của bên thứ ba</td>
+</tr>
+<tr>
+<td><code>llm_chaos.probes</code></td>
+<td>loại probe → class probe</td>
+<td>kiểm tra golden riêng cho một lĩnh vực</td>
+</tr>
+<tr>
+<td><code>vllm.general_plugins</code></td>
+<td>chỉ kiểm tra phiên bản ghim (<code>llm_chaos.integrations.vllm.plugin:register</code>); bản thân plugin được truyền qua <code>--worker-extension-cls</code> (ADR-0006)</td>
+<td>n/a</td>
+</tr>
+</tbody>
+</table></article>
+    <footer class="pager"><a class="prev" href="02-requirements.html">← 02 · Yêu cầu</a><a class="next" href="04-fault-catalog.html">04 · Danh mục lỗi →</a></footer>
+  </main>
+  <aside class="toc"><div class="toc">
+<ul>
+<li><a href="#boi-canh-he-thong">Bối cảnh hệ thống</a></li>
+<li><a href="#thanh-phan">Thành phần</a></li>
+<li><a href="#cac-goc-nhin-trien-khai">Các góc nhìn triển khai</a><ul>
+<li><a href="#lab-cuc-bo-docker-compose-m0m2">Lab cục bộ (Docker Compose, M0–M2)</a></li>
+<li><a href="#kubernetes-k3s-m3">Kubernetes (k3s, M3+)</a></li>
+</ul>
+</li>
+<li><a href="#cong">Cổng</a></li>
+<li><a href="#fault-control-protocol-fcp-v0">Fault Control Protocol (FCP) v0</a></li>
+<li><a href="#vong-oi-loi">Vòng đời lỗi</a></li>
+<li><a href="#trinh-tu-mot-thi-nghiem">Trình tự một thí nghiệm</a></li>
+<li><a href="#thiet-ke-engine-plugin">Thiết kế engine plugin</a></li>
+<li><a href="#pipeline-canary">Pipeline canary</a></li>
+<li><a href="#quy-tac-phan-tang">Quy tắc phân tầng</a></li>
+<li><a href="#metric">Metric</a></li>
+<li><a href="#thu-muc-run">Thư mục run</a></li>
+<li><a href="#thiet-ke-bao-mat-va-an-toan">Thiết kế bảo mật và an toàn</a></li>
+<li><a href="#iem-mo-rong">Điểm mở rộng</a></li>
+</ul>
+</div>
+</aside>
+</div>
+<script type="module">
+  if (document.querySelector("pre.mermaid")) {
+    try {
+      const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs");
+      const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "neutral", securityLevel: "strict" });
+      await mermaid.run({ querySelector: "pre.mermaid" });
+    } catch (e) {
+      document.body.classList.add("mermaid-offline");
+    }
+  }
+</script>
+</body>
+</html>

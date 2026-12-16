@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>09 · Backlog (thẻ công việc) · LLM-Chaos docs</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/pygments.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html">LLM-Chaos<span>docs</span></a>
+  <span class="src">nguồn: <code>docs/vi/09-backlog.md</code> · được sinh tự động, không sửa tay</span>
+  <nav class="langs" aria-label="Language"><a href="../09-backlog.html" hreflang="en" lang="en">EN</a><span class="on" aria-current="true">VI</span></nav>
+</header>
+<div class="layout">
+  <nav class="sidebar"><div class="nav-section"><div class="nav-title">Tài liệu dự án</div><ul>
+<li><a href="index.html">Tài liệu LLM-Chaos</a></li>
+<li><a href="../00-project-charter.html">00 · Project charter <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="01-background-related-work.html">01 · Bối cảnh &amp; nghiên cứu liên quan</a></li>
+<li><a href="02-requirements.html">02 · Yêu cầu</a></li>
+<li><a href="03-architecture.html">03 · Kiến trúc</a></li>
+<li><a href="04-fault-catalog.html">04 · Danh mục lỗi</a></li>
+<li><a href="05-canary-detection.html">05 · Canary &amp; phát hiện lỗi im lặng</a></li>
+<li><a href="06-experiment-spec.html">06 · Đặc tả thí nghiệm (llmchaos.dev/v1alpha1)</a></li>
+<li><a href="../07-evaluation-plan.html">07 · Evaluation plan <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../08-roadmap.html">08 · Roadmap <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a class="active" href="09-backlog.html">09 · Backlog (thẻ công việc)</a></li>
+<li><a href="../10-dev-environment.html">10 · Development environment <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../11-demo-script.html">11 · Demo script <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../12-risks.html">12 · Risks &amp; open decisions <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../13-glossary.html">13 · Glossary <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Quyết định kiến trúc</div><ul>
+<li><a href="../adr/index.html">Architecture Decision Records <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../adr/0001-python-monorepo-uv.html">ADR-0001: Python monorepo managed with uv <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../adr/0002-vllm-first-pinned.html">ADR-0002: vLLM first, one pinned version <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../adr/0003-fault-control-protocol-http.html">ADR-0003: One HTTP/JSON Fault Control Protocol for all injectors <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../adr/0004-grafana-and-report-no-custom-ui.html">ADR-0004: Grafana + HTML report instead of a custom web UI <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../adr/0005-markdown-source-of-truth.html">ADR-0005: Markdown is the docs source of truth; HTML is generated <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../adr/0006-engine-plugin-hook.html">ADR-0006: Engine plugin hook point and tensor access <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../adr/0007-coverage-with-pytest-cov.html">ADR-0007: Measure test coverage with pytest-cov and gate it in CI <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Spike</div><ul>
+<li><a href="../spikes/index.html">Spikes <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../spikes/LC-003-vllm-baseline.html">LC-003: GPU host and pinned vLLM baseline <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../spikes/LC-005-vllm-internals.html">Spike LC-005: vLLM internals for injection <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../spikes/LC-006-nondeterminism.html">Spike LC-006: inference nondeterminism <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../spikes/LC-007-gpu-node-privileges.html">Spike LC-007: GPU control and node privileges <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Vibe coding</div><ul>
+<li><a href="../vibe/index.html">Vibe coding playbook <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../vibe/prompt-library.html">Prompt library <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Capstone</div><ul>
+<li><a href="../capstone/report-mapping.html">Capstone report mapping <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+</ul></div></nav>
+  <main class="content">
+    <article><h1 id="09-backlog-the-cong-viec">09 · Backlog (thẻ công việc)<a class="headerlink" href="#09-backlog-the-cong-viec" title="Permanent link">#</a></h1>
+<p>Mỗi thẻ được viết sao cho một người <strong>hoặc một AI agent</strong> có thể thực hiện: mục tiêu, các file, tiêu chí nghiệm thu và ghi chú. Để bắt đầu một thẻ trong Claude Code, chạy <code>/implement-task LC-xxx</code>. Với các công cụ khác, dùng prompt P-01 trong <a href="../vibe/prompt-library.html">prompt library</a>.</p>
+<blockquote>
+<p>Bản tiếng Anh là nguồn sự thật. Tiêu đề thẻ trong GitHub Issues vẫn dùng tên tiếng Anh như ở trang <a href="../09-backlog.html">Backlog tiếng Anh</a>.</p>
+</blockquote>
+<p><strong>Chú giải.</strong> Kích thước: <strong>S</strong> ≤ 1 ngày · <strong>M</strong> 2–3 ngày · <strong>L</strong> khoảng 1 tuần. Tag: <code>[design]</code> nghĩa là kế hoạch phải được R1 duyệt trước khi viết code. <code>[spike]</code> nghĩa là một cuộc điều tra có giới hạn thời gian, kết thúc bằng một ghi chú trong <code>docs/spikes/</code>. <code>[human-run]</code> nghĩa là cần các lệnh đặc quyền hoặc lệnh GPU mà chỉ người mới chạy.</p>
+<p><strong>Bảng trạng thái.</strong> Theo dõi trạng thái trong GitHub Issues hoặc Projects, mỗi thẻ một issue với tiêu đề <code>LC-xxx: &lt;title&gt;</code>. File này là đặc tả, không phải công cụ theo dõi.</p>
+<h2 id="muc-luc">Mục lục<a class="headerlink" href="#muc-luc" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Thẻ</th>
+<th>Tiêu đề</th>
+<th>M</th>
+<th>Phụ trách</th>
+<th>Kích thước</th>
+<th>Phụ thuộc</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LC-001</td>
+<td>Công cụ repo &amp; CI</td>
+<td>M0</td>
+<td>R1</td>
+<td>S</td>
+<td>n/a</td>
+</tr>
+<tr>
+<td>LC-002</td>
+<td>Pipeline tài liệu &amp; kiểm tra trích dẫn</td>
+<td>M0</td>
+<td>R5</td>
+<td>S</td>
+<td>n/a</td>
+</tr>
+<tr>
+<td>LC-003</td>
+<td>Máy GPU &amp; baseline vLLM được ghim</td>
+<td>M0</td>
+<td>R2</td>
+<td>M</td>
+<td>n/a</td>
+</tr>
+<tr>
+<td>LC-004</td>
+<td>Observability stack cục bộ</td>
+<td>M0</td>
+<td>R4</td>
+<td>M</td>
+<td>LC-003</td>
+</tr>
+<tr>
+<td>LC-005</td>
+<td>Spike: nội bộ vLLM phục vụ việc gây lỗi</td>
+<td>M0</td>
+<td>R2</td>
+<td>L</td>
+<td>LC-003</td>
+</tr>
+<tr>
+<td>LC-006</td>
+<td>Spike: tính không tất định của suy luận</td>
+<td>M0</td>
+<td>R3</td>
+<td>M</td>
+<td>LC-003</td>
+</tr>
+<tr>
+<td>LC-007</td>
+<td>Spike: điều khiển GPU &amp; đặc quyền node</td>
+<td>M0</td>
+<td>R4</td>
+<td>S</td>
+<td>LC-003</td>
+</tr>
+<tr>
+<td>LC-010</td>
+<td>Model spec thí nghiệm + loader</td>
+<td>M1</td>
+<td>R1</td>
+<td>M</td>
+<td>LC-001, LC-011</td>
+</tr>
+<tr>
+<td>LC-011</td>
+<td>Fault base, registry, lỗi, hàm hỗ trợ bit</td>
+<td>M1</td>
+<td>R1+R2</td>
+<td>M</td>
+<td>LC-001</td>
+</tr>
+<tr>
+<td>LC-012</td>
+<td>FCP server factory + client</td>
+<td>M1</td>
+<td>R1</td>
+<td>M</td>
+<td>LC-011, LC-013</td>
+</tr>
+<tr>
+<td>LC-013</td>
+<td>Safety: guard, lease, panic, audit, state file</td>
+<td>M1</td>
+<td>R1</td>
+<td>M</td>
+<td>LC-001</td>
+</tr>
+<tr>
+<td>LC-014</td>
+<td>Orchestrator v1</td>
+<td>M1</td>
+<td>R1</td>
+<td>L</td>
+<td>LC-010, LC-012, LC-019</td>
+</tr>
+<tr>
+<td>LC-015</td>
+<td>CLI v1</td>
+<td>M1</td>
+<td>R1</td>
+<td>S</td>
+<td>LC-014</td>
+</tr>
+<tr>
+<td>LC-016</td>
+<td>Gateway proxy + lỗi API + fake engine</td>
+<td>M1</td>
+<td>R4</td>
+<td>L</td>
+<td>LC-012</td>
+</tr>
+<tr>
+<td>LC-017</td>
+<td>Load generator v1</td>
+<td>M1</td>
+<td>R5</td>
+<td>M</td>
+<td>LC-010</td>
+</tr>
+<tr>
+<td>LC-018</td>
+<td>Golden set v1 + builder</td>
+<td>M1</td>
+<td>R3</td>
+<td>L</td>
+<td>LC-006</td>
+</tr>
+<tr>
+<td>LC-019</td>
+<td>Canary runner, probe golden + echo, service</td>
+<td>M1</td>
+<td>R3</td>
+<td>M</td>
+<td>LC-016 (fake engine)</td>
+</tr>
+<tr>
+<td>LC-020</td>
+<td>Probe logprob fingerprint + hiệu chỉnh</td>
+<td>M1</td>
+<td>R3</td>
+<td>M</td>
+<td>LC-019</td>
+</tr>
+<tr>
+<td>LC-021</td>
+<td>Registry metric + dashboard Grafana v1</td>
+<td>M1</td>
+<td>R4</td>
+<td>M</td>
+<td>LC-004</td>
+</tr>
+<tr>
+<td>LC-022</td>
+<td>Node agent v1 (tiến trình + GPU hog/bộ nhớ)</td>
+<td>M1</td>
+<td>R4</td>
+<td>M</td>
+<td>LC-012, LC-007</td>
+</tr>
+<tr>
+<td>LC-023</td>
+<td>Demo tích hợp M1</td>
+<td>M1</td>
+<td>R5</td>
+<td>S</td>
+<td>LC-014..022</td>
+</tr>
+<tr>
+<td>LC-030</td>
+<td>Khung engine plugin + engine image</td>
+<td>M2</td>
+<td>R2</td>
+<td>L</td>
+<td>LC-005, LC-012</td>
+</tr>
+<tr>
+<td>LC-031</td>
+<td><code>model.weight_bitflip</code></td>
+<td>M2</td>
+<td>R2</td>
+<td>M</td>
+<td>LC-030</td>
+</tr>
+<tr>
+<td>LC-032</td>
+<td><code>model.kv_bitflip</code></td>
+<td>M2</td>
+<td>R2</td>
+<td>L</td>
+<td>LC-030</td>
+</tr>
+<tr>
+<td>LC-033</td>
+<td><code>model.prefix_cache_corrupt</code> + hành động reset</td>
+<td>M2</td>
+<td>R2</td>
+<td>L</td>
+<td>LC-030</td>
+</tr>
+<tr>
+<td>LC-034</td>
+<td>Probe <code>prefix_differential</code></td>
+<td>M2</td>
+<td>R3</td>
+<td>M</td>
+<td>LC-019</td>
+</tr>
+<tr>
+<td>LC-035</td>
+<td>Detector (EWMA, CUSUM) + luật cảnh báo</td>
+<td>M2</td>
+<td>R3</td>
+<td>M</td>
+<td>LC-019</td>
+</tr>
+<tr>
+<td>LC-036</td>
+<td><code>api.request_mutation</code></td>
+<td>M2</td>
+<td>R4</td>
+<td>S</td>
+<td>LC-016</td>
+</tr>
+<tr>
+<td>LC-037</td>
+<td>Event sink + annotation Grafana</td>
+<td>M2</td>
+<td>R4</td>
+<td>S</td>
+<td>LC-021</td>
+</tr>
+<tr>
+<td>LC-038</td>
+<td>Demo giữa kỳ: đầu độc prefix cache</td>
+<td>M2</td>
+<td>R5</td>
+<td>M</td>
+<td>LC-033, LC-034, LC-035</td>
+</tr>
+<tr>
+<td>LC-040</td>
+<td>Triển khai k3s + image</td>
+<td>M3</td>
+<td>R4</td>
+<td>L</td>
+<td>LC-030</td>
+</tr>
+<tr>
+<td>LC-041</td>
+<td><code>infra.network</code> + <code>infra.pod_kill</code></td>
+<td>M3</td>
+<td>R4</td>
+<td>M</td>
+<td>LC-040</td>
+</tr>
+<tr>
+<td>LC-042</td>
+<td>TP=2 + <code>comm.straggler</code> + <code>comm.allreduce_delay</code></td>
+<td>M3</td>
+<td>R2</td>
+<td>L</td>
+<td>LC-030</td>
+</tr>
+<tr>
+<td>LC-043</td>
+<td><code>gpu.throttle</code></td>
+<td>M3</td>
+<td>R4</td>
+<td>S</td>
+<td>LC-007, LC-022</td>
+</tr>
+<tr>
+<td>LC-044</td>
+<td>Orchestrator v2: dòng thời gian, lặp, chiến dịch</td>
+<td>M3</td>
+<td>R1</td>
+<td>M</td>
+<td>LC-014</td>
+</tr>
+<tr>
+<td>LC-045</td>
+<td>Bộ sinh báo cáo (HTML + JSON)</td>
+<td>M3</td>
+<td>R5</td>
+<td>M</td>
+<td>LC-014</td>
+</tr>
+<tr>
+<td>LC-046</td>
+<td>Probe <code>cross_replica</code></td>
+<td>M3</td>
+<td>R3</td>
+<td>M</td>
+<td>LC-019</td>
+</tr>
+<tr>
+<td>LC-047</td>
+<td>Gia cố: test crash, panic, soak</td>
+<td>M3</td>
+<td>R1</td>
+<td>M</td>
+<td>LC-033</td>
+</tr>
+<tr>
+<td>LC-050</td>
+<td>Bộ chạy chiến dịch + đo thiệt hại</td>
+<td>M4</td>
+<td>R5</td>
+<td>M</td>
+<td>LC-044, LC-045</td>
+</tr>
+<tr>
+<td>LC-051</td>
+<td>Chạy các chiến dịch đánh giá (RQ1–RQ3)</td>
+<td>M4</td>
+<td>all</td>
+<td>L</td>
+<td>LC-050</td>
+</tr>
+<tr>
+<td>LC-052</td>
+<td>Nghiên cứu độ nhạy (RQ4, Could)</td>
+<td>M4</td>
+<td>R2</td>
+<td>M</td>
+<td>LC-050</td>
+</tr>
+<tr>
+<td>LC-053</td>
+<td>Đóng gói &amp; phát hành</td>
+<td>M4</td>
+<td>R1</td>
+<td>M</td>
+<td>LC-040</td>
+</tr>
+<tr>
+<td>LC-054</td>
+<td>Hướng dẫn sử dụng, tài liệu cuối, báo cáo capstone</td>
+<td>M4</td>
+<td>R5</td>
+<td>L</td>
+<td>n/a</td>
+</tr>
+<tr>
+<td>LC-055</td>
+<td>Tổng duyệt demo cuối + video dự phòng</td>
+<td>M4</td>
+<td>all</td>
+<td>S</td>
+<td>LC-038</td>
+</tr>
+<tr>
+<td>LC-056</td>
+<td>Tài liệu song ngữ (EN/VI)</td>
+<td>M4</td>
+<td>R5</td>
+<td>M</td>
+<td>LC-002</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="m0-nen-mong">M0 · Nền móng<a class="headerlink" href="#m0-nen-mong" title="Permanent link">#</a></h2>
+<h3 id="lc-001-cong-cu-repo-ci">LC-001 · Công cụ repo &amp; CI<a class="headerlink" href="#lc-001-cong-cu-repo-ci" title="Permanent link">#</a></h3>
+<p><code>M0</code> · R1 · S</p>
+<ul>
+<li><strong>Mục tiêu:</strong> một repository trong đó mọi thẻ sau này đều có thể được lint, kiểm tra kiểu, test và review tự động.</li>
+<li><strong>Chạm tới:</strong> <code>pyproject.toml</code>, <code>.pre-commit-config.yaml</code>, <code>.github/workflows/ci.yml</code>, <code>.importlinter</code> (hoặc tương đương), <code>CONTRIBUTING.md</code>.</li>
+<li><strong>Nghiệm thu:</strong></li>
+<li><code>uv sync</code> và <code>make lint test</code> chạy được trên một bản clone mới. Một lần chạy test rỗng là chấp nhận được, dùng một <code>tests/unit/test_smoke.py</code> giữ chỗ để import <code>llm_chaos</code>.</li>
+<li>CI chạy ruff, mypy, pytest (không gồm gpu/k8s) và <code>make docs-check</code> trên mọi PR.</li>
+<li>Các hợp đồng phân tầng import mã hóa <a href="03-architecture.html#layering-rules">bảng phân tầng</a> và báo lỗi khi bị vi phạm.</li>
+<li>Các pre-commit hook cho ruff và end-of-file được ghim ở phiên bản hiện tại.</li>
+<li>Branch protection được ghi lại: bắt buộc PR, 1 review, CI xanh.</li>
+<li><strong>Ghi chú cho agent:</strong> ghim phiên bản các GitHub Action. Không thêm công cụ ngoài tech stack nếu không có ADR.</li>
+</ul>
+<h3 id="lc-002-pipeline-tai-lieu-kiem-tra-trich-dan">LC-002 · Pipeline tài liệu &amp; kiểm tra trích dẫn<a class="headerlink" href="#lc-002-pipeline-tai-lieu-kiem-tra-trich-dan" title="Permanent link">#</a></h3>
+<p><code>M0</code> · R5 · S</p>
+<ul>
+<li><strong>Mục tiêu:</strong> việc build tài liệu MD → HTML là một phần của CI, và mọi tài liệu tham khảo trong doc 01 đều được kiểm chứng.</li>
+<li><strong>Chạm tới:</strong> <code>scripts/build_docs.py</code>, <code>docs/01-background-related-work.md</code>, CI.</li>
+<li><strong>Nghiệm thu:</strong> <code>make docs</code> và <code>make docs-check</code> chạy được. Mọi mục ⚠ đều được kiểm chứng (có link) hoặc bị xóa. Có một <code>docs/references.bib</code> (hoặc danh sách MD) cho các báo cáo.</li>
+<li><strong>Ghi chú cho agent:</strong> script tài liệu phải nhẹ dependency (dependency inline theo PEP 723). Không bao giờ sửa tay <code>docs/site/</code>.</li>
+</ul>
+<h3 id="lc-003-may-gpu-baseline-vllm-uoc-ghim">LC-003 · Máy GPU &amp; baseline vLLM được ghim<a class="headerlink" href="#lc-003-may-gpu-baseline-vllm-uoc-ghim" title="Permanent link">#</a></h3>
+<p><code>M0</code> · R2 · M · <code>[human-run]</code></p>
+<ul>
+<li><strong>Mục tiêu:</strong> một máy GPU tái lập được, chạy vLLM được ghim phiên bản với mô hình phát triển.</li>
+<li><strong>Chạm tới:</strong> <code>docs/10-dev-environment.md</code>, <code>docs/adr/0002-vllm-first-pinned.md</code>, <code>.env.example</code>, <code>scripts/gpu_check.sh</code>.</li>
+<li><strong>Nghiệm thu:</strong></li>
+<li>Ghi lại phiên bản chính xác (driver, CUDA, tag image hoặc wheel vLLM, Python, torch).</li>
+<li><code>Qwen/Qwen2.5-1.5B-Instruct</code> được phục vụ. <code>curl /v1/chat/completions</code> chạy được, <code>/metrics</code> được scrape, và <code>prompt_logprobs</code> cùng <code>cache_salt</code> hoạt động trong completions API (lưu các request mẫu trong thư mục spike).</li>
+<li>Throughput nền được đo bằng công cụ benchmark của chính vLLM và được ghi lại.</li>
+<li><strong>Ghi chú cho agent:</strong> agent có thể viết script kiểm tra và tài liệu. Người chạy mọi thứ trên máy.</li>
+</ul>
+<h3 id="lc-004-observability-stack-cuc-bo">LC-004 · Observability stack cục bộ<a class="headerlink" href="#lc-004-observability-stack-cuc-bo" title="Permanent link">#</a></h3>
+<p><code>M0</code> · R4 · M</p>
+<ul>
+<li><strong>Mục tiêu:</strong> <code>make stack-up</code> dựng lên vLLM, Prometheus, Grafana và DCGM exporter.</li>
+<li><strong>Chạm tới:</strong> <code>deploy/compose/</code>, <code>deploy/prometheus/</code>, <code>deploy/grafana/provisioning/</code>.</li>
+<li><strong>Nghiệm thu:</strong> mọi target đều UP trong Prometheus. Grafana có datasource Prometheus được provision. Tag của DCGM exporter được ghim khớp với driver. Các dấu nháp được xóa khỏi file compose và Prometheus. Một ảnh chụp màn hình của stack được thêm vào docs 10.</li>
+</ul>
+<h3 id="lc-005-spike-noi-bo-vllm-phuc-vu-viec-gay-loi">LC-005 · Spike: nội bộ vLLM phục vụ việc gây lỗi<a class="headerlink" href="#lc-005-spike-noi-bo-vllm-phuc-vu-viec-gay-loi" title="Permanent link">#</a></h3>
+<p><code>M0</code> · R2 · L · <code>[spike]</code></p>
+<ul>
+<li><strong>Mục tiêu:</strong> trả lời các câu hỏi mở trong <a href="../../../src/llm_chaos/integrations/vllm/README.md">integrations/vllm/README.md</a> cho phiên bản được ghim, với một bản chứng minh tối thiểu.</li>
+<li><strong>Sản phẩm:</strong> <code>docs/spikes/LC-005-vllm-internals.md</code>, <code>docs/adr/0006-engine-plugin-hook.md</code>, và một plugin chứng minh dùng xong bỏ trên một nhánh (không merge).</li>
+<li><strong>Nghiệm thu:</strong></li>
+<li>Ghi lại <code>register()</code> chạy trong tiến trình nào, và cách nhận biết một tiến trình worker.</li>
+<li>Ghi lại đường dẫn thuộc tính, shape, dtype và bố cục của các tensor KV cache theo từng layer (với attention backend mặc định) và của trọng số. Bản chứng minh in ra một phần tử KV và một phần tử trọng số tại một điểm an toàn.</li>
+<li>Ghi lại cách ánh xạ request → block id tại một điểm an toàn, và cách xác định các block của prefix cache.</li>
+<li>Ghi lại điểm hook theo từng bước và hành vi của nó với CUDA graph.</li>
+<li>Ghi lại tính sẵn có của các endpoint dev mode (<code>/reset_prefix_cache</code>, và các endpoint khác).</li>
+<li>Mọi khẳng định đều trích dẫn <code>vllm/&lt;path&gt;.py</code> ở phiên bản được ghim.</li>
+<li><strong>Ghi chú cho agent:</strong> dùng một Explore subagent để đọc mã nguồn vLLM. Đừng đoán: viết "unknown" nếu không chắc.</li>
+</ul>
+<h3 id="lc-006-spike-tinh-khong-tat-inh-cua-suy-luan">LC-006 · Spike: tính không tất định của suy luận<a class="headerlink" href="#lc-006-spike-tinh-khong-tat-inh-cua-suy-luan" title="Permanent link">#</a></h3>
+<p><code>M0</code> · R3 · M · <code>[spike]</code> · <code>[human-run]</code></p>
+<ul>
+<li><strong>Mục tiêu:</strong> đo mức bất ổn của output và logprob ở temperature 0 dưới tải, để định cỡ dung sai cho canary.</li>
+<li><strong>Sản phẩm:</strong> <code>docs/spikes/LC-006-nondeterminism.md</code> + một script nhỏ trong <code>benchmarks/analysis/</code>.</li>
+<li><strong>Nghiệm thu:</strong> với 100 prompt × 3 mức tải × 10 lần lặp, báo cáo tỉ lệ output thay đổi và phân phối sai lệch logprob từng token. Kiểm tra xem vLLM được ghim có chế độ bất biến theo batch hay không và chi phí của nó. Đề xuất ngưỡng ban đầu và <code>minMargin</code>.</li>
+</ul>
+<h3 id="lc-007-spike-ieu-khien-gpu-ac-quyen-node">LC-007 · Spike: điều khiển GPU &amp; đặc quyền node<a class="headerlink" href="#lc-007-spike-ieu-khien-gpu-ac-quyen-node" title="Permanent link">#</a></h3>
+<p><code>M0</code> · R4 · S · <code>[spike]</code> · <code>[human-run]</code></p>
+<ul>
+<li><strong>Mục tiêu:</strong> quyết định xem <code>gpu.throttle</code> và <code>infra.network</code> có khả thi trên phần cứng của chúng tôi hay không.</li>
+<li><strong>Nghiệm thu:</strong> ghi lại mức hỗ trợ <code>nvidia-smi -lgc/-rgc/-pl</code> và quyền cần thiết, các capability của container cần thiết (SYS_ADMIN, NET_ADMIN, host PID), và <code>tc netem</code> có chạy trong network namespace của engine hay không. Kết thúc bằng một quyết định Go/No-go cho LC-043 và LC-041.</li>
+</ul>
+<hr />
+<h2 id="m1-loi-loi-on-ao-canary-v1">M1 · Lõi + lỗi ồn ào + canary v1<a class="headerlink" href="#m1-loi-loi-on-ao-canary-v1" title="Permanent link">#</a></h2>
+<h3 id="lc-010-model-spec-thi-nghiem-loader">LC-010 · Model spec thí nghiệm + loader<a class="headerlink" href="#lc-010-model-spec-thi-nghiem-loader" title="Permanent link">#</a></h3>
+<p><code>M1</code> · R1 · M · <code>[design]</code></p>
+<ul>
+<li><strong>Mục tiêu:</strong> cài đặt <a href="06-experiment-spec.html">06-experiment-spec.md</a> thành các model Pydantic.</li>
+<li><strong>Chạm tới:</strong> <code>src/llm_chaos/spec/</code>, <code>tests/unit/spec/</code>, <code>docs/schema/experiment.v1alpha1.json</code>.</li>
+<li><strong>Nghiệm thu:</strong> mọi <code>experiments/*.yaml</code> đều nạp được. Các fixture không hợp lệ (≥ 10: trường gõ sai, duration sai, thiếu control endpoint, ttl &lt; duration, …) báo lỗi kèm đường dẫn trường. Params của lỗi được kiểm tra qua registry. JSON Schema được xuất ra. <code>dump_resolved</code> đi-về khớp nhau.</li>
+<li><strong>Ghi chú cho agent:</strong> discriminated union; <code>extra="forbid"</code>; alias camelCase; một kiểu Duration có annotation.</li>
+</ul>
+<h3 id="lc-011-fault-base-registry-loi-ham-ho-tro-bit">LC-011 · Fault base, registry, lỗi, hàm hỗ trợ bit<a class="headerlink" href="#lc-011-fault-base-registry-loi-ham-ho-tro-bit" title="Permanent link">#</a></h3>
+<p><code>M1</code> · R1 + R2 · M · <code>[design]</code></p>
+<ul>
+<li><strong>Mục tiêu:</strong> mô hình lỗi dùng chung mà mọi injector xây dựng dựa trên.</li>
+<li><strong>Chạm tới:</strong> <code>faults/base.py</code>, <code>faults/registry.py</code>, <code>faults/bits.py</code>, <code>faults/*/params.py</code> (stub cho mọi loại trong danh mục), <code>errors.py</code>.</li>
+<li><strong>Nghiệm thu:</strong></li>
+<li>Registry liệt kê mọi loại trong danh mục cùng params model và loại injector của nó.</li>
+<li>Việc khám phá entry point cho <code>llm_chaos.faults</code> hoạt động (test với một package giả).</li>
+<li><code>bits.py</code> lật bit cho fp32, fp16 và bf16 (bf16 qua view uint16) theo vị trí có tên hoặc chỉ số, trả về thông tin hoàn tác, và khôi phục chính xác. Property test chạy trên các mảng ngẫu nhiên.</li>
+<li><strong>Ghi chú cho agent:</strong> giữ thuần numpy, không torch. Executor sẽ chuyển đổi tensor torch sau.</li>
+</ul>
+<h3 id="lc-012-fcp-server-factory-client">LC-012 · FCP server factory + client<a class="headerlink" href="#lc-012-fcp-server-factory-client" title="Permanent link">#</a></h3>
+<p><code>M1</code> · R1 · M · <code>[design]</code></p>
+<ul>
+<li><strong>Mục tiêu:</strong> cài đặt <a href="03-architecture.html#fault-control-protocol-fcp-v0">hợp đồng FCP v0</a>.</li>
+<li><strong>Chạm tới:</strong> <code>src/llm_chaos/control/</code>, <code>tests/integration/control/</code>.</li>
+<li><strong>Nghiệm thu:</strong> với một executor giả: POST idempotent, heartbeat lease, tự khôi phục khi lease hết hạn (đồng hồ giả), DELETE idempotent, panic, các response problem 401/403/404/409/422, <code>/metrics</code> được mở. Client thử lại các lời gọi idempotent.</li>
+</ul>
+<h3 id="lc-013-safety-guard-lease-panic-audit-state-file">LC-013 · Safety: guard, lease, panic, audit, state file<a class="headerlink" href="#lc-013-safety-guard-lease-panic-audit-state-file" title="Permanent link">#</a></h3>
+<p><code>M1</code> · R1 · M</p>
+<ul>
+<li><strong>Chạm tới:</strong> <code>src/llm_chaos/safety/</code>, <code>tests/unit/safety/</code>.</li>
+<li><strong>Nghiệm thu:</strong> test ma trận guard (lab mode tắt hoặc bật × mục tiêu được phép hoặc không). Bộ quản lý lease dùng một đồng hồ có thể tiêm vào. Audit log là JSONL chỉ-ghi-thêm có schema. State file đi-về khớp nhau. Coverage nhánh 100 % cho guard.</li>
+</ul>
+<h3 id="lc-014-orchestrator-v1">LC-014 · Orchestrator v1<a class="headerlink" href="#lc-014-orchestrator-v1" title="Permanent link">#</a></h3>
+<p><code>M1</code> · R1 · L · <code>[design]</code></p>
+<ul>
+<li><strong>Mục tiêu:</strong> chạy một thí nghiệm với một lỗi từ đầu tới cuối (<a href="../../../src/llm_chaos/orchestrator/README.md">README của orchestrator</a>).</li>
+<li><strong>Nghiệm thu:</strong> integration test với fake engine, FCP chạy trong tiến trình và một lỗi giả: các pha diễn ra đúng thứ tự, abort kích hoạt RECOVER, trường hợp controller crash được lease bao phủ, và thư mục run đầy đủ. <code>--dry-run</code> không gây lỗi nào.</li>
+</ul>
+<h3 id="lc-015-cli-v1">LC-015 · CLI v1<a class="headerlink" href="#lc-015-cli-v1" title="Permanent link">#</a></h3>
+<p><code>M1</code> · R1 · S</p>
+<ul>
+<li><strong>Nghiệm thu:</strong> <code>validate</code>, <code>run</code>, <code>inject</code>, <code>recover</code>, <code>panic</code>, <code>faults list</code>, <code>spec schema</code>, với exit code như trong <a href="../../../src/llm_chaos/cli/README.md">README của CLI</a>. Bật <code>[project.scripts]</code> trong <code>pyproject.toml</code>.</li>
+</ul>
+<h3 id="lc-016-gateway-proxy-loi-api-fake-engine">LC-016 · Gateway proxy + lỗi API + fake engine<a class="headerlink" href="#lc-016-gateway-proxy-loi-api-fake-engine" title="Permanent link">#</a></h3>
+<p><code>M1</code> · R4 · L</p>
+<ul>
+<li><strong>Mục tiêu:</strong> proxy tương thích OpenAI trong suốt với <code>api.latency</code>, <code>api.error</code> và <code>api.stream_cut</code>, cùng một <strong>fake engine</strong> dùng lại được cho test.</li>
+<li><strong>Chạm tới:</strong> <code>src/llm_chaos/proxy/</code>, <code>src/llm_chaos/faults/api/</code>, <code>tests/fakes/fake_engine.py</code>, <code>tests/integration/proxy/</code>.</li>
+<li><strong>Nghiệm thu:</strong> chuyển tiếp SSE streaming chính xác từng byte. Mỗi lỗi đều có test. Chi phí được đo (test <code>slow</code>) và đạt NFR-03. Xử lý <code>X-LLMChaos-Canary</code> hoạt động. Metric được mở.</li>
+</ul>
+<h3 id="lc-017-load-generator-v1">LC-017 · Load generator v1<a class="headerlink" href="#lc-017-load-generator-v1" title="Permanent link">#</a></h3>
+<p><code>M1</code> · R5 · M</p>
+<ul>
+<li><strong>Nghiệm thu:</strong> các mẫu constant, Poisson và burst có seed và tái lập được (cùng seed cho cùng thời điểm đến và thứ tự prompt). <code>builtin:chat-mix-small</code> được đóng gói kèm, có ghi chú giấy phép. <code>load.jsonl</code> được ghi ra. Ghi output tham chiếu hoạt động.</li>
+</ul>
+<h3 id="lc-018-golden-set-v1-builder">LC-018 · Golden set v1 + builder<a class="headerlink" href="#lc-018-golden-set-v1-builder" title="Permanent link">#</a></h3>
+<p><code>M1</code> · R3 · L · <code>[human-run]</code> cho phần hiệu chỉnh</p>
+<ul>
+<li><strong>Mục tiêu:</strong> <code>llmchaos canary build-golden</code> cài đặt việc chọn probe biên độ cao và hiệu chỉnh (<a href="05-canary-detection.html#the-golden-set-builder-high-margin-selection">05</a>).</li>
+<li><strong>Nghiệm thu:</strong> sinh ra <code>golden-v1.jsonl</code> (≥ 100 probe sau khi lọc), <code>fingerprint-v1.jsonl</code> (≥ 10 đoạn văn) và các file meta. Dưới tải không lỗi ở 3 mức, tỉ lệ fail giả là 0 trong 1 giờ.</li>
+</ul>
+<h3 id="lc-019-canary-runner-probe-golden-echo-service">LC-019 · Canary runner, probe golden + echo, service<a class="headerlink" href="#lc-019-canary-runner-probe-golden-echo-service" title="Permanent link">#</a></h3>
+<p><code>M1</code> · R3 · M</p>
+<ul>
+<li><strong>Nghiệm thu:</strong> probe <code>golden_exact</code> và <code>echo_checksum</code>, comparator (exact, regex, numeric, json), bộ lập lịch có jitter, chế độ nhúng và service, metric như trong <a href="03-architecture.html#metrics">kiến trúc</a>. Integration test: fake engine ở chế độ <code>corrupt</code> kéo <code>pass_ratio</code> xuống.</li>
+</ul>
+<h3 id="lc-020-probe-logprob-fingerprint-hieu-chinh">LC-020 · Probe logprob fingerprint + hiệu chỉnh<a class="headerlink" href="#lc-020-probe-logprob-fingerprint-hieu-chinh" title="Permanent link">#</a></h3>
+<p><code>M1</code> · R3 · M</p>
+<ul>
+<li><strong>Nghiệm thu:</strong> dùng <code>prompt_logprobs</code> với <code>max_tokens=1</code>, tính độ trôi chuẩn hóa, và phát hiện một độ trôi nhân tạo do fake engine gây ra. Thống kê hiệu chỉnh được lưu trong file meta. Việc tính mới được ép bằng một <code>cache_salt</code> ngẫu nhiên.</li>
+</ul>
+<h3 id="lc-021-registry-metric-dashboard-grafana-v1">LC-021 · Registry metric + dashboard Grafana v1<a class="headerlink" href="#lc-021-registry-metric-dashboard-grafana-v1" title="Permanent link">#</a></h3>
+<p><code>M1</code> · R4 · M</p>
+<ul>
+<li><strong>Nghiệm thu:</strong> mọi tên metric được khai báo trong một module và khớp với doc 03. <code>llmchaos-overview.json</code> có hai hàng "Classic health" và "Canary truth". Nó được nạp bằng provisioning. Có một ảnh chụp màn hình trong tài liệu.</li>
+</ul>
+<h3 id="lc-022-node-agent-v1">LC-022 · Node agent v1<a class="headerlink" href="#lc-022-node-agent-v1" title="Permanent link">#</a></h3>
+<p><code>M1</code> · R4 · M</p>
+<ul>
+<li><strong>Nghiệm thu:</strong> một dịch vụ FCP với <code>infra.process_kill</code>, <code>infra.process_pause</code>, <code>gpu.compute_hog</code> và <code>gpu.memory_pressure</code>. Lỗi tiến trình được test trên một tiến trình con giả (chỉ CPU). Các lỗi GPU có test <code>gpu</code>.</li>
+</ul>
+<h3 id="lc-023-demo-tich-hop-m1">LC-023 · Demo tích hợp M1<a class="headerlink" href="#lc-023-demo-tich-hop-m1" title="Permanent link">#</a></h3>
+<p><code>M1</code> · R5 · S · <code>[human-run]</code></p>
+<ul>
+<li><strong>Nghiệm thu:</strong> <code>00-smoke-latency.yaml</code> cho <code>LOUD_DETECTED</code> mà không có cảnh báo canary, và <code>40-process-kill.yaml</code> cho <code>LOUD_DETECTED</code>. Cả hai thư mục run được lưu trữ trong <code>benchmarks/results/summary/m1/</code>. Một buổi demo 5 phút đã được ghi hình.</li>
+</ul>
+<hr />
+<h2 id="m2-loi-im-lang">M2 · Lỗi im lặng<a class="headerlink" href="#m2-loi-im-lang" title="Permanent link">#</a></h2>
+<h3 id="lc-030-khung-engine-plugin-engine-image">LC-030 · Khung engine plugin + engine image<a class="headerlink" href="#lc-030-khung-engine-plugin-engine-image" title="Permanent link">#</a></h3>
+<p><code>M2</code> · R2 · L · <code>[design]</code></p>
+<ul>
+<li><strong>Mục tiêu:</strong> cài đặt <a href="03-architecture.html#engine-plugin-design">thiết kế engine plugin</a> như ADR-0006 đã xác nhận.</li>
+<li><strong>Chạm tới:</strong> <code>src/llm_chaos/integrations/vllm/</code>, <code>deploy/docker/engine.Dockerfile</code>, entry point trong <code>pyproject.toml</code>, <code>tests/gpu/vllm/</code>.</li>
+<li><strong>Nghiệm thu:</strong> plugin chỉ kích hoạt trong worker. Có một FCP server cho mỗi rank. Hook tại điểm an toàn xả hết hàng đợi lệnh. Một lỗi giả <code>model.noop</code> đi-về trọn vẹn. Chi phí khi rảnh ≤ 1 % throughput (có đo). Engine image được build và dùng bởi compose.</li>
+</ul>
+<h3 id="lc-031-modelweight_bitflip">LC-031 · <code>model.weight_bitflip</code><a class="headerlink" href="#lc-031-modelweight_bitflip" title="Permanent link">#</a></h3>
+<p><code>M2</code> · R2 · M</p>
+<ul>
+<li><strong>Nghiệm thu:</strong> lật đúng <code>elements</code> bit tại các vị trí có seed. Khôi phục trả lại các bit chính xác (checksum tham số trước và sau). Chạy được với CUDA graph. Từ chối tham số đã lượng tử hóa. <code>10-weight-bitflip.yaml</code> tạo ra một cảnh báo fingerprint.</li>
+</ul>
+<h3 id="lc-032-modelkv_bitflip">LC-032 · <code>model.kv_bitflip</code><a class="headerlink" href="#lc-032-modelkv_bitflip" title="Permanent link">#</a></h3>
+<p><code>M2</code> · R2 · L</p>
+<ul>
+<li><strong>Nghiệm thu:</strong> nhắm vào block của các request đang chạy với bộ lọc <code>targetRequests</code>, ở chế độ once và periodic. <code>status.details</code> liệt kê các block và request bị trúng. Một test GPU cho thấy output lệch với một request canary bị nhắm tới.</li>
+</ul>
+<h3 id="lc-033-modelprefix_cache_corrupt-hanh-ong-reset">LC-033 · <code>model.prefix_cache_corrupt</code> + hành động reset<a class="headerlink" href="#lc-033-modelprefix_cache_corrupt-hanh-ong-reset" title="Permanent link">#</a></h3>
+<p><code>M2</code> · R2 · L · <code>[design]</code></p>
+<ul>
+<li><strong>Nghiệm thu:</strong> với một system prompt nóng, sau khi gài lỗi, ≥ 90 % request dùng chung prefix lệch khỏi tham chiếu, còn request không có prefix thì không. Hành động khôi phục <code>reset_prefix_cache</code> trả lại output đúng. <code>30-prefix-cache-poison.yaml</code> chạy từ đầu tới cuối.</li>
+</ul>
+<h3 id="lc-034-probe-prefix_differential">LC-034 · Probe <code>prefix_differential</code><a class="headerlink" href="#lc-034-probe-prefix_differential" title="Permanent link">#</a></h3>
+<p><code>M2</code> · R3 · M</p>
+<ul>
+<li><strong>Nghiệm thu:</strong> các request A/B (không salt so với <code>cache_salt</code> ngẫu nhiên) được so sánh theo văn bản hoặc logprob trong một dung sai đã hiệu chỉnh. <code>prefix_divergence</code> được xuất ra. Không có cảnh báo giả trong 1 giờ không lỗi. Probe phát hiện LC-033 trong vòng 30 s ở interval mặc định.</li>
+</ul>
+<h3 id="lc-035-detector-ewma-cusum-luat-canh-bao">LC-035 · Detector (EWMA, CUSUM) + luật cảnh báo<a class="headerlink" href="#lc-035-detector-ewma-cusum-luat-canh-bao" title="Permanent link">#</a></h3>
+<p><code>M2</code> · R3 · M</p>
+<ul>
+<li><strong>Nghiệm thu:</strong> unit test trên các chuỗi tổng hợp có điểm thay đổi đã biết, và độ trễ phát hiện được ghi lại. Debounce <code>for:</code> hoạt động. <code>deploy/prometheus/rules/llmchaos.rules.yml</code> được hoàn thiện với các ngưỡng lấy từ hiệu chỉnh.</li>
+</ul>
+<h3 id="lc-036-apirequest_mutation">LC-036 · <code>api.request_mutation</code><a class="headerlink" href="#lc-036-apirequest_mutation" title="Permanent link">#</a></h3>
+<p><code>M2</code> · R4 · S</p>
+<ul>
+<li><strong>Nghiệm thu:</strong> <code>set</code>, <code>dropSystemPrompt</code>, <code>truncateSystemPrompt</code> và đổi model hoạt động. Golden probe qua proxy phát hiện được, còn probe <code>via: engine</code> thì không (đối chứng âm có ghi lại).</li>
+</ul>
+<h3 id="lc-037-event-sink-annotation-grafana">LC-037 · Event sink + annotation Grafana<a class="headerlink" href="#lc-037-event-sink-annotation-grafana" title="Permanent link">#</a></h3>
+<p><code>M2</code> · R4 · S</p>
+<ul>
+<li><strong>Nghiệm thu:</strong> các sự kiện inject, recover và cảnh báo hiện thành annotation trên dashboard tổng quan và được gắn tag thí nghiệm và lỗi.</li>
+</ul>
+<h3 id="lc-038-demo-giua-ky-au-oc-prefix-cache">LC-038 · Demo giữa kỳ: đầu độc prefix cache<a class="headerlink" href="#lc-038-demo-giua-ky-au-oc-prefix-cache" title="Permanent link">#</a></h3>
+<p><code>M2</code> · R5 (+ all) · M · <code>[human-run]</code></p>
+<ul>
+<li><strong>Nghiệm thu:</strong> <a href="../11-demo-script.html">kịch bản demo</a> chạy ba lần liên tiếp không cần sửa tay, và có một bản ghi hình dự phòng.</li>
+</ul>
+<hr />
+<h2 id="m3-nen-tang-phan-tan">M3 · Nền tảng &amp; phân tán<a class="headerlink" href="#m3-nen-tang-phan-tan" title="Permanent link">#</a></h2>
+<h3 id="lc-040-trien-khai-k3s-image">LC-040 · Triển khai k3s + image<a class="headerlink" href="#lc-040-trien-khai-k3s-image" title="Permanent link">#</a></h3>
+<p><code>M3</code> · R4 · L</p>
+<ul>
+<li><strong>Nghiệm thu:</strong> kustomize base + overlay <code>k3s-1gpu</code>. Namespace mang nhãn cho phép. Node agent chạy dạng DaemonSet với các capability đã ghi lại. Có ServiceMonitor. <code>00-smoke-latency</code> chạy được trên k3s.</li>
+</ul>
+<h3 id="lc-041-infranetwork-infrapod_kill">LC-041 · <code>infra.network</code> + <code>infra.pod_kill</code><a class="headerlink" href="#lc-041-infranetwork-infrapod_kill" title="Permanent link">#</a></h3>
+<p><code>M3</code> · R4 · M</p>
+<ul>
+<li><strong>Nghiệm thu:</strong> netem được áp dụng và khôi phục hoàn toàn (kiểm chứng bằng <code>tc qdisc show</code> trước và sau, kể cả sau khi agent khởi động lại). Kill pod tôn trọng guard namespace.</li>
+</ul>
+<h3 id="lc-042-tp2-commstraggler-commallreduce_delay">LC-042 · TP=2 + <code>comm.straggler</code> + <code>comm.allreduce_delay</code><a class="headerlink" href="#lc-042-tp2-commstraggler-commallreduce_delay" title="Permanent link">#</a></h3>
+<p><code>M3</code> · R2 · L · <code>[human-run]</code></p>
+<ul>
+<li><strong>Nghiệm thu:</strong> TP=2 chạy trên 2 GPU. Straggler chạy được với CUDA graph. <code>allreduce_delay</code> yêu cầu và kiểm tra chế độ eager. <code>50-tp2-straggler.yaml</code> cho <code>LOUD_DETECTED</code> và canary vẫn xanh.</li>
+</ul>
+<h3 id="lc-043-gputhrottle">LC-043 · <code>gpu.throttle</code><a class="headerlink" href="#lc-043-gputhrottle" title="Permanent link">#</a></h3>
+<p><code>M3</code> · R4 · S · chỉ khi LC-007 là Go</p>
+<ul>
+<li><strong>Nghiệm thu:</strong> xung và giới hạn công suất được khôi phục sau khi recover và sau khi agent crash (state file). Tác động lên độ trễ được đo.</li>
+</ul>
+<h3 id="lc-044-orchestrator-v2">LC-044 · Orchestrator v2<a class="headerlink" href="#lc-044-orchestrator-v2" title="Permanent link">#</a></h3>
+<p><code>M3</code> · R1 · M · <code>[design]</code></p>
+<ul>
+<li><strong>Nghiệm thu:</strong> nhiều lỗi trên một dòng thời gian, <code>repeat</code>, và một file chiến dịch (ma trận × seed) sinh ra N thư mục run cùng một chỉ mục.</li>
+</ul>
+<h3 id="lc-045-bo-sinh-bao-cao">LC-045 · Bộ sinh báo cáo<a class="headerlink" href="#lc-045-bo-sinh-bao-cao" title="Permanent link">#</a></h3>
+<p><code>M3</code> · R5 · M</p>
+<ul>
+<li><strong>Nghiệm thu:</strong> một <code>report.html</code> tự chứa (chạy offline) và <code>summary.json</code> như trong <a href="../../../src/llm_chaos/report/README.md">README của report</a>. Logic kết luận được unit test theo bảng trong doc 07.</li>
+</ul>
+<h3 id="lc-046-probe-cross_replica">LC-046 · Probe <code>cross_replica</code><a class="headerlink" href="#lc-046-probe-cross_replica" title="Permanent link">#</a></h3>
+<p><code>M3</code> · R3 · M</p>
+<ul>
+<li><strong>Nghiệm thu:</strong> với 2 engine (mỗi GPU một engine) hoặc 3 (mô hình nhỏ), replica lỗi được xác định đúng trong ≥ 95 % số lần chạy lật bit trọng số.</li>
+</ul>
+<h3 id="lc-047-gia-co">LC-047 · Gia cố<a class="headerlink" href="#lc-047-gia-co" title="Permanent link">#</a></h3>
+<p><code>M3</code> · R1 · M · <code>[human-run]</code></p>
+<ul>
+<li><strong>Nghiệm thu:</strong> các test kill controller trong lúc từng loại lỗi đang chạy và xác nhận tự khôi phục trong vòng TTL + 10 s; một test panic đầu-cuối; một soak test 2 giờ với lỗi định kỳ và không rò rỉ trạng thái.</li>
+</ul>
+<hr />
+<h2 id="m4-anh-gia-phat-hanh">M4 · Đánh giá &amp; phát hành<a class="headerlink" href="#m4-anh-gia-phat-hanh" title="Permanent link">#</a></h2>
+<h3 id="lc-050-bo-chay-chien-dich-o-thiet-hai">LC-050 · Bộ chạy chiến dịch + đo thiệt hại<a class="headerlink" href="#lc-050-bo-chay-chien-dich-o-thiet-hai" title="Permanent link">#</a></h3>
+<p><code>M4</code> · R5 · M · <code>[design]</code></p>
+<ul>
+<li><strong>Nghiệm thu:</strong> cài đặt các thước đo thiệt hại và kết luận của <a href="../07-evaluation-plan.html">doc 07</a>. YAML chiến dịch cho ma trận v1 đã có. Script tổng hợp sinh ra CSV trong <code>benchmarks/results/summary/</code>.</li>
+</ul>
+<h3 id="lc-051-chay-cac-chien-dich-anh-gia-rq1rq3">LC-051 · Chạy các chiến dịch đánh giá (RQ1–RQ3)<a class="headerlink" href="#lc-051-chay-cac-chien-dich-anh-gia-rq1rq3" title="Permanent link">#</a></h3>
+<p><code>M4</code> · all · L · <code>[human-run]</code></p>
+<ul>
+<li><strong>Nghiệm thu:</strong> mỗi ô có ≥ 5 seed. Hình 1–5 được sinh bằng script. Kết quả và giới hạn được viết trong <code>docs/capstone/</code> cho báo cáo cuối.</li>
+</ul>
+<h3 id="lc-052-nghien-cuu-o-nhay-rq4-could">LC-052 · Nghiên cứu độ nhạy (RQ4, Could)<a class="headerlink" href="#lc-052-nghien-cuu-o-nhay-rq4-could" title="Permanent link">#</a></h3>
+<p><code>M4</code> · R2 · M</p>
+<ul>
+<li><strong>Nghiệm thu:</strong> hình 6 kèm một phân tích ngắn.</li>
+</ul>
+<h3 id="lc-053-ong-goi-phat-hanh">LC-053 · Đóng gói &amp; phát hành<a class="headerlink" href="#lc-053-ong-goi-phat-hanh" title="Permanent link">#</a></h3>
+<p><code>M4</code> · R1 · M</p>
+<ul>
+<li><strong>Nghiệm thu:</strong> build được wheel. Image được tag <code>v0.1.0</code>. Quickstart được một người ngoài nhóm phát triển chính bấm giờ ≤ 15 phút trên một máy mới. Có CHANGELOG. Giấy phép được quyết định và thêm vào.</li>
+</ul>
+<h3 id="lc-054-huong-dan-su-dung-tai-lieu-cuoi-bao-cao-capstone">LC-054 · Hướng dẫn sử dụng, tài liệu cuối, báo cáo capstone<a class="headerlink" href="#lc-054-huong-dan-su-dung-tai-lieu-cuoi-bao-cao-capstone" title="Permanent link">#</a></h3>
+<p><code>M4</code> · R5 · L</p>
+<ul>
+<li><strong>Nghiệm thu:</strong> <code>docs/user-guide.md</code> tồn tại. Mọi tài liệu đều cập nhật, và docs-check xanh. Các báo cáo capstone được tập hợp theo <a href="../capstone/report-mapping.html">capstone mapping</a>.</li>
+</ul>
+<h3 id="lc-055-tong-duyet-demo-cuoi-video-du-phong">LC-055 · Tổng duyệt demo cuối + video dự phòng<a class="headerlink" href="#lc-055-tong-duyet-demo-cuoi-video-du-phong" title="Permanent link">#</a></h3>
+<p><code>M4</code> · all · S</p>
+<ul>
+<li><strong>Nghiệm thu:</strong> hai lần tổng duyệt đầy đủ có bấm giờ. Có một video dự phòng. Có phương án dự phòng khi không có mạng hoặc không có GPU.</li>
+</ul>
+<h3 id="lc-056-tai-lieu-song-ngu-envi">LC-056 · Tài liệu song ngữ (EN/VI)<a class="headerlink" href="#lc-056-tai-lieu-song-ngu-envi" title="Permanent link">#</a></h3>
+<p><code>M4</code> · R5 · M</p>
+<ul>
+<li><strong>Mục tiêu:</strong> README và các trang tài liệu chính có bản tiếng Việt, và người đọc có thể chuyển giữa tiếng Anh và tiếng Việt cả trong Markdown lẫn trong site HTML. Tiếng Anh vẫn là bản gốc và là nguồn sự thật.</li>
+<li><strong>Chạm tới:</strong> <code>README.vi.md</code>, <code>docs/vi/</code>, <code>scripts/build_docs.py</code>, dòng chuyển ngôn ngữ ở đầu mỗi trang tiếng Anh có bản dịch, <code>docs/README.md</code>.</li>
+<li><strong>Nghiệm thu:</strong> <code>README.md</code>, <code>docs/README.md</code>, docs 01–06 và 09 có bản tiếng Việt. Mỗi cặp bắt đầu bằng một dòng chuyển ngôn ngữ link tới phiên bản còn lại. <code>make docs</code> cũng build <code>docs/site/vi/</code>, với nút chuyển ngôn ngữ trên mọi trang. <code>make docs-check</code> xanh, và báo lỗi khi một trang tiếng Việt không có bản gốc tiếng Anh, khi dòng chuyển bị thiếu hoặc sai, khi một trang tiếng Việt có link tương đối hỏng, hoặc khi danh sách References khác với bản tiếng Anh.</li>
+<li><strong>Ghi chú cho agent:</strong> giữ nguyên code, lệnh, tên metric, tên lỗi, ID thẻ, link và khóa trích dẫn trong bản dịch. Khi sửa một trang tiếng Anh có bản tiếng Việt, cập nhật bản dịch trong cùng thay đổi hoặc ghi rõ trong PR là bản dịch đang lệch.</li>
+</ul></article>
+    <footer class="pager"><a class="prev" href="../08-roadmap.html">← 08 · Roadmap</a><a class="next" href="../10-dev-environment.html">10 · Development environment →</a></footer>
+  </main>
+  <aside class="toc"><div class="toc">
+<ul>
+<li><a href="#muc-luc">Mục lục</a></li>
+<li><a href="#m0-nen-mong">M0 · Nền móng</a><ul>
+<li><a href="#lc-001-cong-cu-repo-ci">LC-001 · Công cụ repo &amp; CI</a></li>
+<li><a href="#lc-002-pipeline-tai-lieu-kiem-tra-trich-dan">LC-002 · Pipeline tài liệu &amp; kiểm tra trích dẫn</a></li>
+<li><a href="#lc-003-may-gpu-baseline-vllm-uoc-ghim">LC-003 · Máy GPU &amp; baseline vLLM được ghim</a></li>
+<li><a href="#lc-004-observability-stack-cuc-bo">LC-004 · Observability stack cục bộ</a></li>
+<li><a href="#lc-005-spike-noi-bo-vllm-phuc-vu-viec-gay-loi">LC-005 · Spike: nội bộ vLLM phục vụ việc gây lỗi</a></li>
+<li><a href="#lc-006-spike-tinh-khong-tat-inh-cua-suy-luan">LC-006 · Spike: tính không tất định của suy luận</a></li>
+<li><a href="#lc-007-spike-ieu-khien-gpu-ac-quyen-node">LC-007 · Spike: điều khiển GPU &amp; đặc quyền node</a></li>
+</ul>
+</li>
+<li><a href="#m1-loi-loi-on-ao-canary-v1">M1 · Lõi + lỗi ồn ào + canary v1</a><ul>
+<li><a href="#lc-010-model-spec-thi-nghiem-loader">LC-010 · Model spec thí nghiệm + loader</a></li>
+<li><a href="#lc-011-fault-base-registry-loi-ham-ho-tro-bit">LC-011 · Fault base, registry, lỗi, hàm hỗ trợ bit</a></li>
+<li><a href="#lc-012-fcp-server-factory-client">LC-012 · FCP server factory + client</a></li>
+<li><a href="#lc-013-safety-guard-lease-panic-audit-state-file">LC-013 · Safety: guard, lease, panic, audit, state file</a></li>
+<li><a href="#lc-014-orchestrator-v1">LC-014 · Orchestrator v1</a></li>
+<li><a href="#lc-015-cli-v1">LC-015 · CLI v1</a></li>
+<li><a href="#lc-016-gateway-proxy-loi-api-fake-engine">LC-016 · Gateway proxy + lỗi API + fake engine</a></li>
+<li><a href="#lc-017-load-generator-v1">LC-017 · Load generator v1</a></li>
+<li><a href="#lc-018-golden-set-v1-builder">LC-018 · Golden set v1 + builder</a></li>
+<li><a href="#lc-019-canary-runner-probe-golden-echo-service">LC-019 · Canary runner, probe golden + echo, service</a></li>
+<li><a href="#lc-020-probe-logprob-fingerprint-hieu-chinh">LC-020 · Probe logprob fingerprint + hiệu chỉnh</a></li>
+<li><a href="#lc-021-registry-metric-dashboard-grafana-v1">LC-021 · Registry metric + dashboard Grafana v1</a></li>
+<li><a href="#lc-022-node-agent-v1">LC-022 · Node agent v1</a></li>
+<li><a href="#lc-023-demo-tich-hop-m1">LC-023 · Demo tích hợp M1</a></li>
+</ul>
+</li>
+<li><a href="#m2-loi-im-lang">M2 · Lỗi im lặng</a><ul>
+<li><a href="#lc-030-khung-engine-plugin-engine-image">LC-030 · Khung engine plugin + engine image</a></li>
+<li><a href="#lc-031-modelweight_bitflip">LC-031 · model.weight_bitflip</a></li>
+<li><a href="#lc-032-modelkv_bitflip">LC-032 · model.kv_bitflip</a></li>
+<li><a href="#lc-033-modelprefix_cache_corrupt-hanh-ong-reset">LC-033 · model.prefix_cache_corrupt + hành động reset</a></li>
+<li><a href="#lc-034-probe-prefix_differential">LC-034 · Probe prefix_differential</a></li>
+<li><a href="#lc-035-detector-ewma-cusum-luat-canh-bao">LC-035 · Detector (EWMA, CUSUM) + luật cảnh báo</a></li>
+<li><a href="#lc-036-apirequest_mutation">LC-036 · api.request_mutation</a></li>
+<li><a href="#lc-037-event-sink-annotation-grafana">LC-037 · Event sink + annotation Grafana</a></li>
+<li><a href="#lc-038-demo-giua-ky-au-oc-prefix-cache">LC-038 · Demo giữa kỳ: đầu độc prefix cache</a></li>
+</ul>
+</li>
+<li><a href="#m3-nen-tang-phan-tan">M3 · Nền tảng &amp; phân tán</a><ul>
+<li><a href="#lc-040-trien-khai-k3s-image">LC-040 · Triển khai k3s + image</a></li>
+<li><a href="#lc-041-infranetwork-infrapod_kill">LC-041 · infra.network + infra.pod_kill</a></li>
+<li><a href="#lc-042-tp2-commstraggler-commallreduce_delay">LC-042 · TP=2 + comm.straggler + comm.allreduce_delay</a></li>
+<li><a href="#lc-043-gputhrottle">LC-043 · gpu.throttle</a></li>
+<li><a href="#lc-044-orchestrator-v2">LC-044 · Orchestrator v2</a></li>
+<li><a href="#lc-045-bo-sinh-bao-cao">LC-045 · Bộ sinh báo cáo</a></li>
+<li><a href="#lc-046-probe-cross_replica">LC-046 · Probe cross_replica</a></li>
+<li><a href="#lc-047-gia-co">LC-047 · Gia cố</a></li>
+</ul>
+</li>
+<li><a href="#m4-anh-gia-phat-hanh">M4 · Đánh giá &amp; phát hành</a><ul>
+<li><a href="#lc-050-bo-chay-chien-dich-o-thiet-hai">LC-050 · Bộ chạy chiến dịch + đo thiệt hại</a></li>
+<li><a href="#lc-051-chay-cac-chien-dich-anh-gia-rq1rq3">LC-051 · Chạy các chiến dịch đánh giá (RQ1–RQ3)</a></li>
+<li><a href="#lc-052-nghien-cuu-o-nhay-rq4-could">LC-052 · Nghiên cứu độ nhạy (RQ4, Could)</a></li>
+<li><a href="#lc-053-ong-goi-phat-hanh">LC-053 · Đóng gói &amp; phát hành</a></li>
+<li><a href="#lc-054-huong-dan-su-dung-tai-lieu-cuoi-bao-cao-capstone">LC-054 · Hướng dẫn sử dụng, tài liệu cuối, báo cáo capstone</a></li>
+<li><a href="#lc-055-tong-duyet-demo-cuoi-video-du-phong">LC-055 · Tổng duyệt demo cuối + video dự phòng</a></li>
+<li><a href="#lc-056-tai-lieu-song-ngu-envi">LC-056 · Tài liệu song ngữ (EN/VI)</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</aside>
+</div>
+<script type="module">
+  if (document.querySelector("pre.mermaid")) {
+    try {
+      const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs");
+      const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "neutral", securityLevel: "strict" });
+      await mermaid.run({ querySelector: "pre.mermaid" });
+    } catch (e) {
+      document.body.classList.add("mermaid-offline");
+    }
+  }
+</script>
+</body>
+</html>

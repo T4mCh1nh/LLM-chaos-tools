@@ -1,3 +1,5 @@
+**English** | [Tiếng Việt](vi/05-canary-detection.md)
+
 # 05 · Canary & silent-failure detection
 
 ## Goal

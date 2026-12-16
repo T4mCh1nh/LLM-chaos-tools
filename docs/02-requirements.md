@@ -1,3 +1,5 @@
+**English** | [Tiếng Việt](vi/02-requirements.md)
+
 # 02 · Requirements
 
 Priorities use MoSCoW: **M**ust, **S**hould, **C**ould, **W**on't (this version). The milestone columns refer to [08-roadmap.md](08-roadmap.md).

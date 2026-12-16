@@ -1,3 +1,5 @@
+**English** | [Tiếng Việt](vi/09-backlog.md)
+
 # 09 · Backlog (task cards)
 
 Each card is written so that a human **or an AI agent** can execute it: goal, files, acceptance criteria, and notes. To start one in Claude Code, run `/implement-task LC-xxx`. With other tools, use prompt P-01 in the [prompt library](vibe/prompt-library.md).

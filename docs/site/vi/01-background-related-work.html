@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01 · Bối cảnh &amp; nghiên cứu liên quan · LLM-Chaos docs</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/pygments.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html">LLM-Chaos<span>docs</span></a>
+  <span class="src">nguồn: <code>docs/vi/01-background-related-work.md</code> · được sinh tự động, không sửa tay</span>
+  <nav class="langs" aria-label="Language"><a href="../01-background-related-work.html" hreflang="en" lang="en">EN</a><span class="on" aria-current="true">VI</span></nav>
+</header>
+<div class="layout">
+  <nav class="sidebar"><div class="nav-section"><div class="nav-title">Tài liệu dự án</div><ul>
+<li><a href="index.html">Tài liệu LLM-Chaos</a></li>
+<li><a href="../00-project-charter.html">00 · Project charter <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a class="active" href="01-background-related-work.html">01 · Bối cảnh &amp; nghiên cứu liên quan</a></li>
+<li><a href="02-requirements.html">02 · Yêu cầu</a></li>
+<li><a href="03-architecture.html">03 · Kiến trúc</a></li>
+<li><a href="04-fault-catalog.html">04 · Danh mục lỗi</a></li>
+<li><a href="05-canary-detection.html">05 · Canary &amp; phát hiện lỗi im lặng</a></li>
+<li><a href="06-experiment-spec.html">06 · Đặc tả thí nghiệm (llmchaos.dev/v1alpha1)</a></li>
+<li><a href="../07-evaluation-plan.html">07 · Evaluation plan <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../08-roadmap.html">08 · Roadmap <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="09-backlog.html">09 · Backlog (thẻ công việc)</a></li>
+<li><a href="../10-dev-environment.html">10 · Development environment <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../11-demo-script.html">11 · Demo script <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../12-risks.html">12 · Risks &amp; open decisions <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../13-glossary.html">13 · Glossary <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Quyết định kiến trúc</div><ul>
+<li><a href="../adr/index.html">Architecture Decision Records <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../adr/0001-python-monorepo-uv.html">ADR-0001: Python monorepo managed with uv <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../adr/0002-vllm-first-pinned.html">ADR-0002: vLLM first, one pinned version <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../adr/0003-fault-control-protocol-http.html">ADR-0003: One HTTP/JSON Fault Control Protocol for all injectors <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../adr/0004-grafana-and-report-no-custom-ui.html">ADR-0004: Grafana + HTML report instead of a custom web UI <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../adr/0005-markdown-source-of-truth.html">ADR-0005: Markdown is the docs source of truth; HTML is generated <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../adr/0006-engine-plugin-hook.html">ADR-0006: Engine plugin hook point and tensor access <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../adr/0007-coverage-with-pytest-cov.html">ADR-0007: Measure test coverage with pytest-cov and gate it in CI <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Spike</div><ul>
+<li><a href="../spikes/index.html">Spikes <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../spikes/LC-003-vllm-baseline.html">LC-003: GPU host and pinned vLLM baseline <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../spikes/LC-005-vllm-internals.html">Spike LC-005: vLLM internals for injection <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../spikes/LC-006-nondeterminism.html">Spike LC-006: inference nondeterminism <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../spikes/LC-007-gpu-node-privileges.html">Spike LC-007: GPU control and node privileges <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Vibe coding</div><ul>
+<li><a href="../vibe/index.html">Vibe coding playbook <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../vibe/prompt-library.html">Prompt library <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Capstone</div><ul>
+<li><a href="../capstone/report-mapping.html">Capstone report mapping <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+</ul></div></nav>
+  <main class="content">
+    <article><h1 id="01-boi-canh-nghien-cuu-lien-quan">01 · Bối cảnh &amp; nghiên cứu liên quan<a class="headerlink" href="#01-boi-canh-nghien-cuu-lien-quan" title="Permanent link">#</a></h1>
+<blockquote>
+<p><strong>Trích dẫn.</strong> Một tài liệu tham khảo được trích bằng khóa của nó trong ngoặc vuông, ví dụ [basiri2016chaos]. Mỗi khóa có một mục trong <a href="../../references.bib"><code>docs/references.bib</code></a>, bibliography duy nhất cho bộ tài liệu này và các báo cáo capstone. Mỗi mục đã được kiểm tra ngày 2026-12-14 (tác giả, nơi công bố, năm, DOI hoặc link; thẻ LC-002). Để thêm một tài liệu tham khảo: mở trang DOI hoặc trang của nhà xuất bản, thêm mục vào file <code>.bib</code>, trích dẫn nó ở trang tiếng Anh, rồi chạy <code>uv run python scripts/check_citations.py --write</code> và chép danh sách References mới vào trang này. <code>make docs-check</code> báo lỗi khi một trích dẫn không có mục tương ứng, khi một mục không được trích dẫn ở đâu, khi danh sách References đã cũ, hoặc khi danh sách ở trang này khác với bản tiếng Anh.</p>
+</blockquote>
+<h2 id="chaos-engineering">Chaos engineering<a class="headerlink" href="#chaos-engineering" title="Permanent link">#</a></h2>
+<p>Chaos engineering là phương pháp làm thí nghiệm trên một hệ thống để tăng niềm tin rằng nó chịu được các điều kiện bất ổn trong production [basiri2016chaos] [principles2019chaos]. Vòng lặp cốt lõi của nó là:</p>
+<ol>
+<li>định nghĩa một <strong>steady state</strong> (trạng thái ổn định) đo được;</li>
+<li>đặt giả thuyết rằng trạng thái đó vẫn giữ được khi một sự kiện thực tế xảy ra;</li>
+<li>đưa sự kiện đó vào với <strong>blast radius</strong> (phạm vi ảnh hưởng) nhỏ nhất;</li>
+<li>tìm cách bác bỏ giả thuyết;</li>
+<li>tự động hóa thí nghiệm.</li>
+</ol>
+<p><strong>Công cụ.</strong> <a href="https://github.com/Netflix/chaosmonkey">Chaos Monkey</a> của Netflix (tắt instance); <a href="https://chaos-mesh.org/"><strong>Chaos Mesh</strong></a> và <a href="https://litmuschaos.io/"><strong>LitmusChaos</strong></a> (dự án CNCF: lỗi pod, mạng, IO, stress, thời gian và kernel trên Kubernetes); <a href="https://chaostoolkit.org/"><strong>Chaos Toolkit</strong></a> (thí nghiệm khai báo với giả thuyết steady state, phương pháp và rollback, là mô hình gần nhất với định dạng spec của chúng tôi); <a href="https://github.com/Shopify/toxiproxy"><strong>Toxiproxy</strong></a> (TCP proxy mô phỏng điều kiện mạng); các dịch vụ cloud như <a href="https://aws.amazon.com/fis/">AWS Fault Injection Service</a> và <a href="https://azure.microsoft.com/en-us/products/chaos-studio">Azure Chaos Studio</a>.</p>
+<p><strong>Những gì chúng không làm được với việc phục vụ LLM.</strong> Các công cụ này hoạt động ở mức container, hệ điều hành và mạng, và coi engine suy luận là một hộp đen. Chúng không có khái niệm KV block, mục prefix cache, weight shard hay all-reduce của tensor parallel, và các probe của chúng kiểm tra tính sẵn sàng và độ trễ, không kiểm tra <em>tính đúng của văn bản được sinh ra</em>.</p>
+<p>Một nhóm công cụ mới hơn áp dụng ý tưởng chaos cho <strong>ứng dụng và agent dùng LLM</strong>: gây timeout API, giới hạn tần suất hoặc phản hồi sai định dạng ở phía client. Chúng kiểm tra cách <em>ứng dụng</em> xử lý một API mô hình hoạt động sai, không kiểm tra cách <em>hệ thống phục vụ</em> hỏng.</p>
+<h2 id="hong-du-lieu-im-lang-sdc-trong-phan-cung">Hỏng dữ liệu im lặng (SDC) trong phần cứng<a class="headerlink" href="#hong-du-lieu-im-lang-sdc-trong-phan-cung" title="Permanent link">#</a></h2>
+<ul>
+<li>"Cores that don't count" của Google [hochschild2021cores] mô tả những lõi CPU thất thường cho ra kết quả sai mà không báo lỗi.</li>
+<li>Meta báo cáo rằng SDC xuất hiện ở quy mô cả đội máy và cần cơ chế phát hiện riêng [dixit2021sdc] [dixit2022detecting].</li>
+<li>Báo cáo Llama 3 [grattafiori2024llama3] quy khoảng 78 % số lần gián đoạn bất ngờ trong quá trình pre-training cho các vấn đề phần cứng đã xác nhận hoặc bị nghi ngờ, và liệt kê hỏng dữ liệu im lặng trong số các nguyên nhân (6 lần gián đoạn, 1,4 %).</li>
+<li>GPUHammer [lin2025gpuhammer] là tấn công Rowhammer đầu tiên trên GPU NVIDIA dùng bộ nhớ GDDR6 (một chiếc A6000). Nó gây ra tới 8 lần lật bit và cho thấy những lần lật bit như vậy có thể làm độ chính xác của mô hình ML giảm tới 80 %. Điều này là động lực cho các mô hình lỗi lật bit trên trạng thái mô hình.</li>
+<li>Ma và cộng sự [ma2025sdcllm] so sánh việc <em>huấn luyện</em> LLM trên các node khỏe mạnh và trên các node production có SDC thật. SDC có thể đẩy mô hình tới một điểm tối ưu khác và gây ra các đỉnh loss. Chúng tôi tập trung vào việc <em>phục vụ</em>.</li>
+<li><a href="https://developer.nvidia.com/dcgm">NVIDIA DCGM</a> cung cấp kiểm tra sức khỏe và chẩn đoán (lỗi XID, bộ đếm ECC). Chúng bắt được các lỗi phần cứng có báo cáo, không bắt được kết quả sai im lặng.</li>
+</ul>
+<h2 id="fault-injection-cho-deep-learning">Fault injection cho deep learning<a class="headerlink" href="#fault-injection-cho-deep-learning" title="Permanent link">#</a></h2>
+<p>Fault injection là kỹ thuật cố ý đưa lỗi vào hệ thống để nghiên cứu cách hệ thống phản ứng.</p>
+<table>
+<thead>
+<tr>
+<th>Công cụ</th>
+<th>Mức</th>
+<th>Cách dùng điển hình</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PyTorchFI [mahmoud2020pytorchfi]</td>
+<td>nhiễu loạn neuron và trọng số PyTorch lúc chạy</td>
+<td>nghiên cứu khả năng chịu lỗi của DNN</td>
+</tr>
+<tr>
+<td>TensorFI [chen2020tensorfi]</td>
+<td>toán tử trong đồ thị TensorFlow</td>
+<td>nghiên cứu khả năng chịu lỗi</td>
+</tr>
+<tr>
+<td>NVBitFI [tsai2021nvbitfi]</td>
+<td>mức lệnh GPU qua binary instrumentation</td>
+<td>tính dễ tổn thương ở mức kiến trúc</td>
+</tr>
+<tr>
+<td>GoldenEye [mahmoud2022goldeneye]</td>
+<td>định dạng số trong bộ tăng tốc DNN</td>
+<td>khả năng chịu lỗi của định dạng số</td>
+</tr>
+<tr>
+<td>Li và cộng sự [li2017dnnerror]</td>
+<td>sự lan truyền lỗi trong bộ tăng tốc DNN</td>
+<td>phân tích nền tảng</td>
+</tr>
+</tbody>
+</table>
+<p>Đây là các <strong>bộ khung nghiên cứu offline</strong>. Chúng chạy một mô hình trong một tiến trình và đo độ chính xác. Chúng không nhắm tới các cấu trúc phục vụ LLM (KV cache phân trang, prefix cache dùng chung, continuous batching, collective của TP), không chạy trên một server thật đang chịu tải, và không tích hợp với công cụ vận hành (metric, cảnh báo, dashboard).</p>
+<h2 id="ben-trong-he-thong-phuc-vu-llm-nhung-gi-quan-trong-voi-viec-gay-loi">Bên trong hệ thống phục vụ LLM: những gì quan trọng với việc gây lỗi<a class="headerlink" href="#ben-trong-he-thong-phuc-vu-llm-nhung-gi-quan-trong-voi-viec-gay-loi" title="Permanent link">#</a></h2>
+<ul>
+<li><strong>PagedAttention / vLLM</strong> [kwon2023pagedattention]. KV cache được chia thành các block kích thước cố định, được đánh chỉ số bởi block table riêng của từng request. Lỗi có thể nhắm tới từng block, từng layer và tensor K/V cụ thể.</li>
+<li><strong>Automatic prefix caching</strong> (vLLM) và <strong>RadixAttention</strong> (SGLang [zheng2024sglang]). Các prefix giống hệt nhau dùng chung KV block giữa các request. Vì vậy một block dùng chung bị hỏng có thể ảnh hưởng tới nhiều request, cho tới khi nó bị đẩy khỏi cache hoặc cache bị reset. vLLM cũng hỗ trợ <code>cache_salt</code> theo từng request để tách riêng việc dùng chung cache. Chúng tôi dùng nó để ép một lần tính toán <em>mới</em> cho các canary so sánh (differential).</li>
+<li><strong>Tensor parallelism</strong> (Megatron-LM [shoeybi2019megatron]). Mỗi layer thực hiện all-reduce giữa các GPU, nên một rank chậm hoặc lỗi sẽ làm chậm hoặc làm hỏng tất cả.</li>
+<li><strong>CUDA graph.</strong> vLLM ghi các bước decode thành CUDA graph. Các hook Python bên trong forward pass không chạy khi graph được phát lại, điều này giới hạn <em>chỗ</em> có thể gây lỗi (xem tài liệu kiến trúc).</li>
+<li><strong>Khả năng chịu lỗi trong phục vụ LLM.</strong> DéjàVu [strati2024dejavu] stream và nhân bản KV cache để phục hồi nhanh sau sự cố. Nó giải quyết các lỗi <em>fail-stop</em> (dừng hẳn), còn chúng tôi giải quyết các lỗi <em>im lặng</em>.</li>
+</ul>
+<h2 id="loi-trong-kv-cache-dung-chung-cong-trinh-gan-nhat">Lỗi trong KV cache dùng chung: công trình gần nhất<a class="headerlink" href="#loi-trong-kv-cache-dung-chung-cong-trinh-gan-nhat" title="Permanent link">#</a></h2>
+<p>Hai hướng nghiên cứu năm 2026 khảo sát đúng các cấu trúc mà chúng tôi nhắm tới.</p>
+<ul>
+<li><strong>Lật bit trong các prefix block dùng chung.</strong> Yamamoto và Matsuura [yamamoto2026bitflip] lật bit bằng phần mềm trong các block của prefix cache của vLLM. Họ báo cáo rằng 13 trong 16 vị trí bit của BF16 cho ra output mạch lạc nhưng đã bị thay đổi ("silent divergence", lệch hướng im lặng), rằng chỉ những request dùng chung prefix bị hỏng mới bị ảnh hưởng, và rằng thiệt hại tiếp tục tăng chừng nào block còn nằm trong cache. Để đối phó, họ kiểm tra checksum của từng prefix block lúc lập lịch. Bản mở rộng [yamamoto2026taskfailures] đo thiệt hại ở mức tác vụ trên Qwen3-8B và kết luận rằng các phản hồi bị ảnh hưởng trông giống lỗi thông thường, nên cần phát hiện lật bit bằng cách kiểm tra các block trong cache thay vì giám sát output.</li>
+<li><strong>Hỏng block table.</strong> BlockJack [wang2026blockjack] làm hỏng các mục trong block table thay vì nội dung KV, khiến một request đọc KV block của một tenant khác. Điều này làm lộ ngữ cảnh của nạn nhân hoặc lái câu trả lời của nạn nhân. Các tác giả chứng minh tính khả thi vật lý bằng Rowhammer và cho biết vLLM đã xác nhận vấn đề.</li>
+</ul>
+<p><strong>Ý nghĩa với LLM-Chaos.</strong> Các bài báo này xác nhận kịch bản động lực của chúng tôi: hỏng prefix cache là im lặng, có chọn lọc và kéo dài. Chúng cũng cho chúng tôi các mô hình lỗi để tái hiện (<code>model.prefix_cache_corrupt</code>, và một biến thể trên block table như một lỗi mới có thể có). Đây là các <em>nghiên cứu</em> về bảo mật và độ tin cậy. Chúng không cung cấp một injector dùng lại được với TTL lease, hoàn tác chính xác và lab guard, không bao phủ các tầng lỗi khác, và không so sánh việc phát hiện liên tục dưới tải với giám sát truyền thống. Kết luận của họ rằng giám sát output là một bộ phát hiện yếu thách thức trực tiếp đóng góp C2, nên phần đánh giá cần đưa một bộ phát hiện dựa trên checksum block làm baseline thay vì bỏ qua nó. Đây là quyết định mở OD-09 trong <a href="../12-risks.html">12-risks.md</a>.</p>
+<h2 id="tinh-khong-tat-inh-cua-suy-luan-llm">Tính không tất định của suy luận LLM<a class="headerlink" href="#tinh-khong-tat-inh-cua-suy-luan-llm" title="Permanent link">#</a></h2>
+<p>Ngay cả ở temperature 0, output của LLM vẫn có thể thay đổi theo kích thước batch và tải đồng thời, vì các GPU kernel không bất biến theo batch [he2025nondeterminism]. Điều này ảnh hưởng trực tiếp tới thiết kế canary. Một phép kiểm tra ngây thơ kiểu "cùng prompt → cùng câu trả lời" sẽ gây báo động giả khi có tải. Cách chúng tôi xử lý là chọn probe có biên độ cao (high-margin), hiệu chỉnh dưới tải, và dải dung sai trên logprob (<a href="05-canary-detection.html">05-canary-detection.md</a>).</p>
+<h2 id="giam-sat-he-thong-phuc-vu-llm-hien-nay">Giám sát hệ thống phục vụ LLM hiện nay<a class="headerlink" href="#giam-sat-he-thong-phuc-vu-llm-hien-nay" title="Permanent link">#</a></h2>
+<p>Giám sát production điển hình kết hợp metric của engine (endpoint Prometheus của vLLM: độ dài hàng đợi, mức dùng KV, histogram độ trễ), telemetry GPU (DCGM exporter), metric của gateway (mã trạng thái, độ trễ) và các đánh giá chất lượng output của ứng dụng, chạy offline hoặc định kỳ. Không thành phần nào trong số này là một <em>tín hiệu đúng/sai liên tục ở mức hạ tầng</em>, gắn với hệ thống phục vụ và có thể khoanh vùng một replica hoặc một cache đang hỏng.</p>
+<h2 id="phan-tich-khoang-trong">Phân tích khoảng trống<a class="headerlink" href="#phan-tich-khoang-trong" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Khả năng</th>
+<th>Chaos Mesh / Litmus</th>
+<th>Chaos Toolkit</th>
+<th>Toxiproxy</th>
+<th>PyTorchFI / NVBitFI</th>
+<th>DCGM diag</th>
+<th><strong>LLM-Chaos</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lỗi hạ tầng (pod, tiến trình, mạng)</td>
+<td>✅</td>
+<td>✅ (driver)</td>
+<td>chỉ mạng</td>
+<td>❌</td>
+<td>❌</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>Lỗi trạng thái mô hình trong engine (trọng số, KV, prefix cache)</td>
+<td>❌</td>
+<td>❌</td>
+<td>❌</td>
+<td>một phần (trọng số/neuron, offline)</td>
+<td>❌</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>Hiểu cấu trúc phục vụ LLM (block, dùng chung prefix, TP)</td>
+<td>❌</td>
+<td>❌</td>
+<td>❌</td>
+<td>❌</td>
+<td>❌</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>Phát hiện output sai <em>im lặng</em></td>
+<td>❌</td>
+<td>❌</td>
+<td>❌</td>
+<td>chỉ độ chính xác offline</td>
+<td>chỉ test phần cứng</td>
+<td>✅ (canary)</td>
+</tr>
+<tr>
+<td>Chạy trên server thật đang chịu tải</td>
+<td>✅</td>
+<td>✅</td>
+<td>✅</td>
+<td>❌</td>
+<td>chế độ bảo trì</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>Tích hợp vận hành (Prometheus, Grafana, cảnh báo)</td>
+<td>✅</td>
+<td>một phần</td>
+<td>❌</td>
+<td>❌</td>
+<td>✅ (metric)</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>Thí nghiệm khai báo, tái lập được</td>
+<td>✅</td>
+<td>✅</td>
+<td>❌</td>
+<td>script</td>
+<td>❌</td>
+<td>✅</td>
+</tr>
+</tbody>
+</table>
+<p>Các nghiên cứu về KV dùng chung ở mục trước không phải là công cụ, nên không có cột riêng. Code gây lỗi của họ hiểu prefix cache và block table của vLLM, nhưng được viết cho từng nghiên cứu một.</p>
+<h2 id="ong-gop-cua-chung-toi">Đóng góp của chúng tôi<a class="headerlink" href="#ong-gop-cua-chung-toi" title="Permanent link">#</a></h2>
+<ul>
+<li><strong>C1, thư viện lỗi hiểu LLM.</strong> Fault injection có thể đảo ngược, có seed, được bảo vệ bằng TTL bên trong một engine suy luận production, bao phủ trọng số, KV cache phân trang, <em>prefix cache dùng chung</em> và truyền thông TP, cùng các lỗi hạ tầng, GPU và API sau một giao thức chung (FCP).</li>
+<li><strong>C2, phát hiện canary ở mức nội dung.</strong> Năm loại probe, trong đó có probe <em>prefix-cache differential</em> (cache hit so với cache miss bị ép bằng <code>cache_salt</code>) và một bộ dựng golden set có biên độ cao, chống chịu được tính không tất định của suy luận.</li>
+<li><strong>C3, nghiên cứu thực nghiệm.</strong> Lỗi nào ồn ào và lỗi nào im lặng, canary phát hiện chúng tốt thế nào so với giám sát truyền thống, và với chi phí bao nhiêu (RQ1–RQ3).</li>
+<li><strong>C4, công cụ mã nguồn mở.</strong> CLI, spec thí nghiệm, dashboard và báo cáo mà một đội SRE có thể áp dụng.</li>
+</ul>
+<h2 id="references">References<a class="headerlink" href="#references" title="Permanent link">#</a></h2>
+<!-- references:start (generated from docs/references.bib by `uv run python scripts/check_citations.py --write`; do not edit by hand) -->
+
+<ul>
+<li><strong>[basiri2016chaos]</strong> Basiri et al. Chaos Engineering. <em>IEEE Software 33(3), pp. 35–41</em>, 2016. <a href="https://doi.org/10.1109/MS.2016.60">doi:10.1109/MS.2016.60</a></li>
+<li><strong>[chen2020tensorfi]</strong> Chen et al. TensorFI: A Flexible Fault Injection Framework for TensorFlow Applications. <em>2020 IEEE 31st International Symposium on Software Reliability Engineering (ISSRE), pp. 426–435</em>, 2020. <a href="https://doi.org/10.1109/ISSRE5003.2020.00047">doi:10.1109/ISSRE5003.2020.00047</a></li>
+<li><strong>[dixit2021sdc]</strong> Dixit et al. Silent Data Corruptions at Scale. <em>arXiv preprint arXiv:2102.11245</em>, 2021. <a href="https://doi.org/10.48550/arXiv.2102.11245">doi:10.48550/arXiv.2102.11245</a></li>
+<li><strong>[dixit2022detecting]</strong> Dixit et al. Detecting Silent Data Corruptions in the Wild. <em>arXiv preprint arXiv:2203.08989</em>, 2022. <a href="https://doi.org/10.48550/arXiv.2203.08989">doi:10.48550/arXiv.2203.08989</a></li>
+<li><strong>[grattafiori2024llama3]</strong> Grattafiori et al. The Llama 3 Herd of Models. <em>arXiv preprint arXiv:2407.21783 (Llama Team, AI @ Meta)</em>, 2024. <a href="https://doi.org/10.48550/arXiv.2407.21783">doi:10.48550/arXiv.2407.21783</a></li>
+<li><strong>[he2025nondeterminism]</strong> He and Thinking Machines Lab. Defeating Nondeterminism in LLM Inference. <em>Thinking Machines Lab: Connectionism (blog), 10 September 2025</em>, 2025. <a href="https://doi.org/10.64434/tml.20250910">doi:10.64434/tml.20250910</a> · <a href="https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/">https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/</a></li>
+<li><strong>[hochschild2021cores]</strong> Hochschild et al. Cores that don't count. <em>Proceedings of the Workshop on Hot Topics in Operating Systems (HotOS '21), pp. 9–16</em>, 2021. <a href="https://doi.org/10.1145/3458336.3465297">doi:10.1145/3458336.3465297</a></li>
+<li><strong>[kwon2023pagedattention]</strong> Kwon et al. Efficient Memory Management for Large Language Model Serving with PagedAttention. <em>Proceedings of the 29th Symposium on Operating Systems Principles (SOSP '23), pp. 611–626</em>, 2023. <a href="https://doi.org/10.1145/3600006.3613165">doi:10.1145/3600006.3613165</a></li>
+<li><strong>[li2017dnnerror]</strong> Li et al. Understanding Error Propagation in Deep Learning Neural Network (DNN) Accelerators and Applications. <em>Proceedings of the International Conference for High Performance Computing, Networking, Storage and Analysis (SC '17)</em>, 2017. <a href="https://doi.org/10.1145/3126908.3126964">doi:10.1145/3126908.3126964</a></li>
+<li><strong>[lin2025gpuhammer]</strong> Lin et al. GPUHammer: Rowhammer Attacks on GPU Memories are Practical. <em>34th USENIX Security Symposium (USENIX Security 25)</em>, 2025. <a href="https://www.usenix.org/conference/usenixsecurity25/presentation/lin-shaopeng">https://www.usenix.org/conference/usenixsecurity25/presentation/lin-shaopeng</a></li>
+<li><strong>[ma2025sdcllm]</strong> Ma et al. Understanding Silent Data Corruption in LLM Training. <em>Proceedings of the 63rd Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers), pp. 20372–20394</em>, 2025. <a href="https://doi.org/10.18653/v1/2025.acl-long.996">doi:10.18653/v1/2025.acl-long.996</a></li>
+<li><strong>[mahmoud2020pytorchfi]</strong> Mahmoud et al. PyTorchFI: A Runtime Perturbation Tool for DNNs. <em>2020 50th Annual IEEE/IFIP International Conference on Dependable Systems and Networks Workshops (DSN-W), pp. 25–31</em>, 2020. <a href="https://doi.org/10.1109/DSN-W50199.2020.00014">doi:10.1109/DSN-W50199.2020.00014</a></li>
+<li><strong>[mahmoud2022goldeneye]</strong> Mahmoud et al. GoldenEye: A Platform for Evaluating Emerging Numerical Data Formats in DNN Accelerators. <em>2022 52nd Annual IEEE/IFIP International Conference on Dependable Systems and Networks (DSN), pp. 206–214</em>, 2022. <a href="https://doi.org/10.1109/DSN53405.2022.00031">doi:10.1109/DSN53405.2022.00031</a></li>
+<li><strong>[principles2019chaos]</strong> Principles of Chaos Engineering authors. Principles of Chaos Engineering. <em>Web page, last updated March 2019</em>, 2019. <a href="https://principlesofchaos.org/">https://principlesofchaos.org/</a></li>
+<li><strong>[shoeybi2019megatron]</strong> Shoeybi et al. Megatron-LM: Training Multi-Billion Parameter Language Models Using Model Parallelism. <em>arXiv preprint arXiv:1909.08053</em>, 2019. <a href="https://doi.org/10.48550/arXiv.1909.08053">doi:10.48550/arXiv.1909.08053</a></li>
+<li><strong>[strati2024dejavu]</strong> Strati et al. DéjàVu: KV-cache Streaming for Fast, Fault-tolerant Generative LLM Serving. <em>Proceedings of the 41st International Conference on Machine Learning (ICML 2024), PMLR 235, pp. 46745–46771</em>, 2024. <a href="https://proceedings.mlr.press/v235/strati24a.html">https://proceedings.mlr.press/v235/strati24a.html</a></li>
+<li><strong>[tsai2021nvbitfi]</strong> Tsai et al. NVBitFI: Dynamic Fault Injection for GPUs. <em>2021 51st Annual IEEE/IFIP International Conference on Dependable Systems and Networks (DSN), pp. 284–291</em>, 2021. <a href="https://doi.org/10.1109/DSN48987.2021.00041">doi:10.1109/DSN48987.2021.00041</a></li>
+<li><strong>[wang2026blockjack]</strong> Wang et al. BlockJack: Cross-Tenant Redirection Fault Attacks on Paged KV Cache Address Translation in LLM Serving. <em>arXiv preprint arXiv:2611.25945</em>, 2026. <a href="https://doi.org/10.48550/arXiv.2611.25945">doi:10.48550/arXiv.2611.25945</a></li>
+<li><strong>[yamamoto2026bitflip]</strong> Yamamoto and Matsuura. Bit-Flip Vulnerability of Shared KV-Cache Blocks in LLM Serving Systems. <em>Proceedings of the 23rd International Conference on Security and Cryptography (SECRYPT 2026), Vol. 1, pp. 736–747</em>, 2026. <a href="https://doi.org/10.5220/0015138800004103">doi:10.5220/0015138800004103</a></li>
+<li><strong>[yamamoto2026taskfailures]</strong> Yamamoto and Matsuura. From Token Changes to Task Failures: Bit Flips in a Shared KV-Cache Block. <em>arXiv preprint arXiv:2611.22243 (extended version of the SECRYPT 2026 paper)</em>, 2026. <a href="https://doi.org/10.48550/arXiv.2611.22243">doi:10.48550/arXiv.2611.22243</a></li>
+<li><strong>[zheng2024sglang]</strong> Zheng et al. SGLang: Efficient Execution of Structured Language Model Programs. <em>Advances in Neural Information Processing Systems 37 (NeurIPS 2024), pp. 62557–62583</em>, 2024. <a href="https://doi.org/10.52202/079017-2000">doi:10.52202/079017-2000</a></li>
+</ul>
+<!-- references:end --></article>
+    <footer class="pager"><a class="prev" href="../00-project-charter.html">← 00 · Project charter</a><a class="next" href="02-requirements.html">02 · Yêu cầu →</a></footer>
+  </main>
+  <aside class="toc"><div class="toc">
+<ul>
+<li><a href="#chaos-engineering">Chaos engineering</a></li>
+<li><a href="#hong-du-lieu-im-lang-sdc-trong-phan-cung">Hỏng dữ liệu im lặng (SDC) trong phần cứng</a></li>
+<li><a href="#fault-injection-cho-deep-learning">Fault injection cho deep learning</a></li>
+<li><a href="#ben-trong-he-thong-phuc-vu-llm-nhung-gi-quan-trong-voi-viec-gay-loi">Bên trong hệ thống phục vụ LLM: những gì quan trọng với việc gây lỗi</a></li>
+<li><a href="#loi-trong-kv-cache-dung-chung-cong-trinh-gan-nhat">Lỗi trong KV cache dùng chung: công trình gần nhất</a></li>
+<li><a href="#tinh-khong-tat-inh-cua-suy-luan-llm">Tính không tất định của suy luận LLM</a></li>
+<li><a href="#giam-sat-he-thong-phuc-vu-llm-hien-nay">Giám sát hệ thống phục vụ LLM hiện nay</a></li>
+<li><a href="#phan-tich-khoang-trong">Phân tích khoảng trống</a></li>
+<li><a href="#ong-gop-cua-chung-toi">Đóng góp của chúng tôi</a></li>
+<li><a href="#references">References</a></li>
+</ul>
+</div>
+</aside>
+</div>
+<script type="module">
+  if (document.querySelector("pre.mermaid")) {
+    try {
+      const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs");
+      const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "neutral", securityLevel: "strict" });
+      await mermaid.run({ querySelector: "pre.mermaid" });
+    } catch (e) {
+      document.body.classList.add("mermaid-offline");
+    }
+  }
+</script>
+</body>
+</html>

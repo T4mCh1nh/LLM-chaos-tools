@@ -27,6 +27,7 @@ import re
 import sys
 from collections.abc import Iterable
 from dataclasses import dataclass
+from functools import cache
 from pathlib import Path, PurePosixPath
 from urllib.parse import unquote
 
@@ -87,6 +88,7 @@ SWITCH_RE = re.compile(
     r"^(?:\*\*English\*\* \| \[Tiếng Việt\]\(([^)\s]+)\)"
     r"|\[English\]\(([^)\s]+)\) \| \*\*Tiếng Việt\*\*)[ \t]*\r?\n(?:[ \t]*\r?\n)*"
 )
+ID_RE = re.compile(r'\bid="([^"]+)"')
 REFS_RE = re.compile(r"<!-- references:start.*?<!-- references:end -->", re.S)
 
 
@@ -442,20 +444,28 @@ def switch_line(src: Path, other: Path) -> str:
     return f"**English** | [Tiếng Việt]({link})"
 
 
-def broken_links(src: Path) -> Iterable[str]:
-    """Relative links in a Markdown file that point at nothing."""
+@cache
+def render_plain(src: Path) -> str:
+    """A page body as HTML, with the heading ids the site uses (for link checks)."""
     text = protect_mermaid(src.read_text(encoding="utf-8"))
-    body = markdown.markdown(text, extensions=["extra", "sane_lists"])
-    for m in HREF_RE.finditer(body):
+    return str(markdown.markdown(text, extensions=["extra", "toc", "sane_lists"]))
+
+
+def broken_links(src: Path, generated: set[Path]) -> Iterable[str]:
+    """Relative links in a Markdown file that point at no file, or at no anchor of a page."""
+    for m in HREF_RE.finditer(render_plain(src)):
         url = html.unescape(m.group(2))
-        if SCHEME_RE.match(url) or url.startswith(("#", "/")):
+        if SCHEME_RE.match(url) or url.startswith("/"):
             continue
-        path = unquote(url.partition("#")[0])
-        if path and not (src.parent / path).exists():
+        path, _, frag = url.partition("#")
+        target = (src.parent / unquote(path)).resolve() if path else src
+        missing = not (target.exists() or target in generated)
+        anchored = target.suffix == ".md" and not missing
+        if missing or (frag and anchored and frag not in ID_RE.findall(render_plain(target))):
             yield url
 
 
-def check_translations(pages: list[Page]) -> tuple[list[str], int]:
+def check_translations(pages: list[Page], generated: set[Path]) -> tuple[list[str], int]:
     """Return the problems with the Vietnamese pages and the untranslated count."""
     problems: list[str] = []
     pairs: list[tuple[Path, Path | None]] = [(README_EN, README_VI if README_VI.exists() else None)]
@@ -488,7 +498,7 @@ def check_translations(pages: list[Page]) -> tuple[list[str], int]:
             problems.append(
                 f"{where(vi)}: References list differs from {where(en)} (copy it verbatim)"
             )
-        for url in broken_links(vi):
+        for url in broken_links(vi, generated):
             problems.append(f"{where(vi)}: broken link {url}")
     untranslated = sum(1 for _, vi in pairs if vi is None)
     return problems, untranslated
@@ -503,7 +513,7 @@ def main() -> int:
 
     pages = collect()
     outputs = build(pages)
-    problems, untranslated = check_translations(pages)
+    problems, untranslated = check_translations(pages, {p.resolve() for p in outputs})
     for problem in problems:
         print(f"translation: {problem}")
     note = f"{untranslated} English page(s) have no Vietnamese version yet."

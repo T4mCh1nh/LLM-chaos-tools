@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>06 · Đặc tả thí nghiệm (llmchaos.dev/v1alpha1) · LLM-Chaos docs</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/pygments.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html">LLM-Chaos<span>docs</span></a>
+  <span class="src">nguồn: <code>docs/vi/06-experiment-spec.md</code> · được sinh tự động, không sửa tay</span>
+  <nav class="langs" aria-label="Language"><a href="../06-experiment-spec.html" hreflang="en" lang="en">EN</a><span class="on" aria-current="true">VI</span></nav>
+</header>
+<div class="layout">
+  <nav class="sidebar"><div class="nav-section"><div class="nav-title">Tài liệu dự án</div><ul>
+<li><a href="index.html">Tài liệu LLM-Chaos</a></li>
+<li><a href="../00-project-charter.html">00 · Project charter <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="01-background-related-work.html">01 · Bối cảnh &amp; nghiên cứu liên quan</a></li>
+<li><a href="02-requirements.html">02 · Yêu cầu</a></li>
+<li><a href="03-architecture.html">03 · Kiến trúc</a></li>
+<li><a href="04-fault-catalog.html">04 · Danh mục lỗi</a></li>
+<li><a href="05-canary-detection.html">05 · Canary &amp; phát hiện lỗi im lặng</a></li>
+<li><a class="active" href="06-experiment-spec.html">06 · Đặc tả thí nghiệm (llmchaos.dev/v1alpha1)</a></li>
+<li><a href="../07-evaluation-plan.html">07 · Evaluation plan <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../08-roadmap.html">08 · Roadmap <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="09-backlog.html">09 · Backlog (thẻ công việc)</a></li>
+<li><a href="../10-dev-environment.html">10 · Development environment <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../11-demo-script.html">11 · Demo script <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../12-risks.html">12 · Risks &amp; open decisions <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../13-glossary.html">13 · Glossary <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Quyết định kiến trúc</div><ul>
+<li><a href="../adr/index.html">Architecture Decision Records <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../adr/0001-python-monorepo-uv.html">ADR-0001: Python monorepo managed with uv <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../adr/0002-vllm-first-pinned.html">ADR-0002: vLLM first, one pinned version <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../adr/0003-fault-control-protocol-http.html">ADR-0003: One HTTP/JSON Fault Control Protocol for all injectors <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../adr/0004-grafana-and-report-no-custom-ui.html">ADR-0004: Grafana + HTML report instead of a custom web UI <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../adr/0005-markdown-source-of-truth.html">ADR-0005: Markdown is the docs source of truth; HTML is generated <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../adr/0006-engine-plugin-hook.html">ADR-0006: Engine plugin hook point and tensor access <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../adr/0007-coverage-with-pytest-cov.html">ADR-0007: Measure test coverage with pytest-cov and gate it in CI <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Spike</div><ul>
+<li><a href="../spikes/index.html">Spikes <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../spikes/LC-003-vllm-baseline.html">LC-003: GPU host and pinned vLLM baseline <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../spikes/LC-005-vllm-internals.html">Spike LC-005: vLLM internals for injection <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../spikes/LC-006-nondeterminism.html">Spike LC-006: inference nondeterminism <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../spikes/LC-007-gpu-node-privileges.html">Spike LC-007: GPU control and node privileges <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Vibe coding</div><ul>
+<li><a href="../vibe/index.html">Vibe coding playbook <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../vibe/prompt-library.html">Prompt library <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Capstone</div><ul>
+<li><a href="../capstone/report-mapping.html">Capstone report mapping <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+</ul></div></nav>
+  <main class="content">
+    <article><h1 id="06-ac-ta-thi-nghiem-llmchaosdevv1alpha1">06 · Đặc tả thí nghiệm (<code>llmchaos.dev/v1alpha1</code>)<a class="headerlink" href="#06-ac-ta-thi-nghiem-llmchaosdevv1alpha1" title="Permanent link">#</a></h1>
+<blockquote>
+<p>Trạng thái: đã được LC-010 cài đặt (<code>llm_chaos.spec</code>). JSON Schema là <a href="../../schema/experiment.v1alpha1.json"><code>docs/schema/experiment.v1alpha1.json</code></a>, được sinh ra từ các model (một test sẽ báo lỗi khi nó cũ; làm mới bằng <code>LLMCHAOS_UPDATE_SCHEMA=1 uv run pytest tests/unit/spec</code>). Các file trong <code>experiments/</code> là fixture nghiệm thu, nên hãy sửa tài liệu này và các file đó cùng nhau. Tên trường viết camelCase và giá trị enum viết snake_case.</p>
+</blockquote>
+<h2 id="khung">Khung<a class="headerlink" href="#khung" title="Permanent link">#</a></h2>
+<div class="highlight"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">llmchaos.dev/v1alpha1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Experiment</span>
+<span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">&lt;dns-label&gt;</span><span class="w">                 </span><span class="c1"># [a-z0-9-], ≤ 63 chars</span>
+<span class="w">  </span><span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">&lt;text&gt;</span>
+<span class="w">  </span><span class="nt">labels</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">&lt;k&gt;</span><span class="p">:</span><span class="w"> </span><span class="nv">&lt;v&gt;</span><span class="p p-Indicator">}</span>
+<span class="nt">spec</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">seed</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">&lt;int&gt;</span><span class="w">                       </span><span class="c1"># optional; generated and recorded if missing</span>
+<span class="w">  </span><span class="nt">targets</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nv">...</span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="nt">load</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nv">...</span><span class="p p-Indicator">}</span><span class="w">                       </span><span class="c1"># optional</span>
+<span class="w">  </span><span class="nt">canary</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nv">...</span><span class="p p-Indicator">}</span><span class="w">                     </span><span class="c1"># optional, but required for silent-fault experiments</span>
+<span class="w">  </span><span class="nt">steadyState</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nv">...</span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="nt">faults</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">...</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">abort</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">...</span><span class="p p-Indicator">]</span><span class="w">                      </span><span class="c1"># optional</span>
+<span class="w">  </span><span class="nt">recovery</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nv">...</span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="nt">report</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nv">...</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+
+<h2 id="thoi-luong">Thời lượng<a class="headerlink" href="#thoi-luong" title="Permanent link">#</a></h2>
+<p>Một chuỗi có đơn vị: <code>500ms</code>, <code>30s</code>, <code>5m</code>, <code>1h</code>. Được phân tích thành <code>timedelta</code>. Số trần (không đơn vị) bị từ chối.</p>
+<h2 id="targets"><code>targets</code><a class="headerlink" href="#targets" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Trường</th>
+<th>Kiểu</th>
+<th>Bắt buộc</th>
+<th>Ghi chú</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>engine.kind</code></td>
+<td><code>vllm</code></td>
+<td>có</td>
+<td>v1 chỉ có <code>vllm</code></td>
+</tr>
+<tr>
+<td><code>engine.baseUrl</code></td>
+<td>URL</td>
+<td>có</td>
+<td>base URL tương thích OpenAI</td>
+</tr>
+<tr>
+<td><code>engine.model</code></td>
+<td>string</td>
+<td>có</td>
+<td>tên mô hình được phục vụ</td>
+</tr>
+<tr>
+<td><code>engine.control</code></td>
+<td>list[URL]</td>
+<td>cho lỗi model và comm</td>
+<td>FCP của engine plugin, mỗi rank một URL, theo thứ tự rank</td>
+</tr>
+<tr>
+<td><code>proxy.baseUrl</code> / <code>proxy.control</code></td>
+<td>URL</td>
+<td>cho lỗi api hoặc <code>via: proxy</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>node.control</code></td>
+<td>URL</td>
+<td>cho lỗi infra và gpu</td>
+<td></td>
+</tr>
+<tr>
+<td><code>k8s.namespace</code> / <code>k8s.selector</code></td>
+<td>string</td>
+<td>cho <code>infra.pod_kill</code></td>
+<td>namespace phải mang nhãn cho phép</td>
+</tr>
+<tr>
+<td><code>prometheus.url</code></td>
+<td>URL</td>
+<td>nếu có dùng <code>promql</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>grafana.url</code> / <code>grafana.annotate</code></td>
+<td>URL / bool</td>
+<td>không</td>
+<td>annotation cần <code>GRAFANA_API_TOKEN</code></td>
+</tr>
+</tbody>
+</table>
+<p>Mọi host đều phải qua được lab guard (<code>LLMCHAOS_ALLOWED_TARGETS</code>).</p>
+<h2 id="load"><code>load</code><a class="headerlink" href="#load" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Trường</th>
+<th>Kiểu</th>
+<th>Mặc định</th>
+<th>Ghi chú</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pattern</code></td>
+<td><code>constant</code>, <code>poisson</code>, <code>burst</code></td>
+<td><code>poisson</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>rps</code></td>
+<td>float</td>
+<td>2</td>
+<td>tần suất trung bình</td>
+</tr>
+<tr>
+<td><code>burst</code></td>
+<td><code>{on, off, multiplier}</code></td>
+<td>n/a</td>
+<td>bắt buộc với <code>burst</code>, bị từ chối trong các trường hợp khác; <code>multiplier</code> &gt; 1</td>
+</tr>
+<tr>
+<td><code>dataset</code></td>
+<td><code>builtin:&lt;name&gt;</code> hoặc một đường dẫn</td>
+<td><code>builtin:chat-mix-small</code></td>
+<td>JSONL gồm các <code>{messages}</code></td>
+</tr>
+<tr>
+<td><code>systemPrompt</code></td>
+<td>đường dẫn</td>
+<td>không có</td>
+<td>gắn vào đầu mọi request (tạo ra một prefix nóng)</td>
+</tr>
+<tr>
+<td><code>maxTokens</code></td>
+<td>int</td>
+<td>128</td>
+<td></td>
+</tr>
+<tr>
+<td><code>stream</code></td>
+<td>bool</td>
+<td>true</td>
+<td></td>
+</tr>
+<tr>
+<td><code>captureReference</code></td>
+<td>bool</td>
+<td>false</td>
+<td>lưu output trong steady state để đo độ lệch</td>
+</tr>
+</tbody>
+</table>
+<h2 id="canary"><code>canary</code><a class="headerlink" href="#canary" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Trường</th>
+<th>Kiểu</th>
+<th>Mặc định</th>
+<th>Ghi chú</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>mode</code></td>
+<td><code>embedded</code> hoặc <code>external</code></td>
+<td><code>embedded</code></td>
+<td><code>external</code> đọc một dịch vụ canary có sẵn (khi đó <code>url</code> là bắt buộc); <code>embedded</code> cần ít nhất một bộ probe</td>
+</tr>
+<tr>
+<td><code>via</code></td>
+<td><code>proxy</code> hoặc <code>engine</code></td>
+<td><code>proxy</code></td>
+<td><code>proxy</code> là đầu-cuối; <code>engine</code> đi vòng qua gateway</td>
+</tr>
+<tr>
+<td><code>hotPrefixes</code></td>
+<td>list[path]</td>
+<td>[]</td>
+<td>dùng bởi <code>prefix_differential</code></td>
+</tr>
+<tr>
+<td><code>probeSets[]</code></td>
+<td><code>{ref, kind, interval}</code></td>
+<td>n/a</td>
+<td><code>kind</code> chọn những bản ghi nào của bộ được dùng</td>
+</tr>
+<tr>
+<td><code>detectors[]</code></td>
+<td><code>{name, kind, signal, params, for}</code></td>
+<td>n/a</td>
+<td>kind: <code>threshold</code>, <code>ewma</code>, <code>cusum</code>; signal: <code>pass_ratio</code>, <code>logprob_drift</code>, <code>prefix_divergence</code>, <code>replica_disagreement</code>. <code>params</code> tùy theo kind: <code>threshold</code> nhận đúng một trong <code>above</code>, <code>below</code>; <code>ewma</code> nhận <code>alpha</code> (0–1] và một trong <code>above</code>, <code>below</code>; <code>cusum</code> nhận <code>k</code> ≥ 0 và <code>h</code> &gt; 0. Tên phải duy nhất</td>
+</tr>
+<tr>
+<td><code>budget.maxTokensPerMinute</code></td>
+<td>int</td>
+<td>không giới hạn</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h2 id="steadystate"><code>steadyState</code><a class="headerlink" href="#steadystate" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Trường</th>
+<th>Kiểu</th>
+<th>Mặc định</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>duration</code></td>
+<td>duration</td>
+<td><code>60s</code></td>
+</tr>
+<tr>
+<td><code>evalInterval</code></td>
+<td>duration</td>
+<td><code>5s</code></td>
+</tr>
+<tr>
+<td><code>hypotheses[]</code></td>
+<td>Condition</td>
+<td>ít nhất 1</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Condition</strong> (cũng dùng bởi <code>abort</code>):</p>
+<div class="highlight"><pre><span></span><code><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">canary-healthy</span>
+<span class="w">  </span><span class="nt">canary</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">pass_ratio</span><span class="w">            </span><span class="c1"># exactly one of: canary (signal name) | promql (query string)</span>
+<span class="w">  </span><span class="nt">op</span><span class="p">:</span><span class="w"> </span><span class="s">"&gt;="</span><span class="w">                      </span><span class="c1"># one of &lt; &lt;= &gt; &gt;= == !=</span>
+<span class="w">  </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.95</span>
+<span class="w">  </span><span class="nt">for</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">15s</span><span class="w">                      </span><span class="c1"># optional: must hold continuously this long</span>
+</code></pre></div>
+
+<p>Một giả thuyết đứng vững khi điều kiện đúng tại <strong>mọi</strong> lần đánh giá trong cửa sổ, hoặc trong khoảng <code>for</code> cuối cùng khi <code>for</code> được đặt.</p>
+<h2 id="faults"><code>faults[]</code><a class="headerlink" href="#faults" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Trường</th>
+<th>Kiểu</th>
+<th>Bắt buộc</th>
+<th>Ghi chú</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>string</td>
+<td>có</td>
+<td>duy nhất trong thí nghiệm</td>
+</tr>
+<tr>
+<td><code>type</code></td>
+<td>loại lỗi</td>
+<td>có</td>
+<td>xem <a href="04-fault-catalog.html">danh mục lỗi</a></td>
+</tr>
+<tr>
+<td><code>injector</code></td>
+<td><code>proxy</code>, <code>node</code>, <code>engine</code>, <code>k8s</code></td>
+<td>có</td>
+<td>phải thực thi được <code>type</code> (kiểm tra ở PRECHECK qua <code>/v1/capabilities</code>)</td>
+</tr>
+<tr>
+<td><code>start</code></td>
+<td>duration</td>
+<td>có</td>
+<td>độ lệch tính từ <strong>lúc kết thúc steady state</strong></td>
+</tr>
+<tr>
+<td><code>duration</code></td>
+<td>duration</td>
+<td>không</td>
+<td>bỏ trống với lỗi tức thời (kill)</td>
+</tr>
+<tr>
+<td><code>ttl</code></td>
+<td>duration</td>
+<td>có</td>
+<td>lease. Phải ≥ <code>duration</code> và ≤ <code>max_ttl</code> của lỗi</td>
+</tr>
+<tr>
+<td><code>params</code></td>
+<td>object</td>
+<td>có</td>
+<td>được kiểm tra theo params model của lỗi</td>
+</tr>
+<tr>
+<td><code>repeat</code></td>
+<td><code>{count, every}</code></td>
+<td>không</td>
+<td>v2 (LC-044); v1 từ chối</td>
+</tr>
+</tbody>
+</table>
+<h2 id="abort"><code>abort[]</code><a class="headerlink" href="#abort" title="Permanent link">#</a></h2>
+<p>Một danh sách Condition. Khi bất kỳ điều kiện nào đúng, orchestrator nhảy sang RECOVER và đánh dấu lần chạy là <code>ABORTED</code>.</p>
+<h2 id="recovery"><code>recovery</code><a class="headerlink" href="#recovery" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Trường</th>
+<th>Kiểu</th>
+<th>Mặc định</th>
+<th>Ghi chú</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>actions</code></td>
+<td>danh sách gồm <code>reset_prefix_cache</code>, <code>restart_engine</code></td>
+<td>[]</td>
+<td>chạy sau khi mọi lỗi đã được khôi phục</td>
+</tr>
+<tr>
+<td><code>verify</code></td>
+<td>duration</td>
+<td><code>60s</code></td>
+<td>các giả thuyết steady state phải đứng vững trở lại trong khoảng thời gian này</td>
+</tr>
+</tbody>
+</table>
+<h2 id="report"><code>report</code><a class="headerlink" href="#report" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Trường</th>
+<th>Kiểu</th>
+<th>Mặc định</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>formats</code></td>
+<td>danh sách gồm <code>html</code>, <code>json</code></td>
+<td><code>[html, json]</code></td>
+</tr>
+<tr>
+<td><code>snapshot</code></td>
+<td>danh sách <code>{name, promql}</code></td>
+<td>bộ có sẵn (tỉ lệ lỗi, p99, pass ratio, drift)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="quy-tac-kiem-tra-ngoai-kieu-du-lieu">Quy tắc kiểm tra (ngoài kiểu dữ liệu)<a class="headerlink" href="#quy-tac-kiem-tra-ngoai-kieu-du-lieu" title="Permanent link">#</a></h2>
+<p><code>parse_experiment</code> báo <strong>mọi</strong> vấn đề cùng lúc, mỗi vấn đề kèm đường dẫn trường và, nếu là file, số dòng: <code>experiments/x.yaml:31: spec.faults.0.ttl: ttl must be at least the fault's duration</code>.</p>
+<ol>
+<li>Mỗi <code>injector</code> của lỗi có endpoint tương ứng: <code>targets.proxy.control</code>, <code>targets.node.control</code>, <code>targets.engine.control</code> (không rỗng) hoặc <code>targets.k8s</code>.</li>
+<li><code>type</code> là một loại lỗi đã đăng ký, <code>injector</code> là injector thực thi nó, và <code>params</code> hợp lệ theo params model của nó. Params đã phân giải (điền giá trị mặc định) thay thế params được viết ra.</li>
+<li>Lỗi nằm vừa trong lease của nó: <code>duration ≤ ttl ≤ max_ttl</code> của loại lỗi. Lease bắt đầu khi gây lỗi, nên <code>start</code> không bị tính vào.</li>
+<li>Tên lỗi là duy nhất. <code>repeat</code> bị từ chối cho tới orchestrator v2 (LC-044).</li>
+<li>Probe <code>prefix_differential</code> cần <code>canary.hotPrefixes</code>. (Một <code>prefixRef</code> bên trong bộ probe được canary đọc, LC-034.)</li>
+<li>Điều kiện <code>promql</code> và <code>report.snapshot</code> cần <code>targets.prometheus</code>; điều kiện <code>canary</code> cần một mục <code>canary</code>; <code>canary.via: proxy</code> cần <code>targets.proxy</code>.</li>
+<li>Trường không xác định là lỗi (không có lỗi gõ nhầm im lặng).</li>
+</ol>
+<p>Được kiểm tra sau, ở PRECHECK (LC-014), vì cần hệ thống đang chạy: số URL <code>engine.control</code> bằng kích thước TP mà các plugin báo về, mọi host qua được lab guard, và mỗi injector có liệt kê loại lỗi trong <code>/v1/capabilities</code>.</p>
+<h2 id="vi-du-ay-u">Ví dụ đầy đủ<a class="headerlink" href="#vi-du-ay-u" title="Permanent link">#</a></h2>
+<p>Xem <a href="../../../experiments/30-prefix-cache-poison.yaml"><code>experiments/30-prefix-cache-poison.yaml</code></a>, tâm điểm của buổi demo, và <a href="../../../experiments/README.md">README của experiments</a> để có danh sách đầy đủ.</p></article>
+    <footer class="pager"><a class="prev" href="05-canary-detection.html">← 05 · Canary &amp; phát hiện lỗi im lặng</a><a class="next" href="../07-evaluation-plan.html">07 · Evaluation plan →</a></footer>
+  </main>
+  <aside class="toc"><div class="toc">
+<ul>
+<li><a href="#khung">Khung</a></li>
+<li><a href="#thoi-luong">Thời lượng</a></li>
+<li><a href="#targets">targets</a></li>
+<li><a href="#load">load</a></li>
+<li><a href="#canary">canary</a></li>
+<li><a href="#steadystate">steadyState</a></li>
+<li><a href="#faults">faults[]</a></li>
+<li><a href="#abort">abort[]</a></li>
+<li><a href="#recovery">recovery</a></li>
+<li><a href="#report">report</a></li>
+<li><a href="#quy-tac-kiem-tra-ngoai-kieu-du-lieu">Quy tắc kiểm tra (ngoài kiểu dữ liệu)</a></li>
+<li><a href="#vi-du-ay-u">Ví dụ đầy đủ</a></li>
+</ul>
+</div>
+</aside>
+</div>
+<script type="module">
+  if (document.querySelector("pre.mermaid")) {
+    try {
+      const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs");
+      const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "neutral", securityLevel: "strict" });
+      await mermaid.run({ querySelector: "pre.mermaid" });
+    } catch (e) {
+      document.body.classList.add("mermaid-offline");
+    }
+  }
+</script>
+</body>
+</html>

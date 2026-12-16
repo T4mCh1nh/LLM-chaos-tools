@@ -1,3 +1,5 @@
+**English** | [Tiếng Việt](vi/04-fault-catalog.md)
+
 # 04 · Fault catalog
 
 Every fault has an ID (`F-<LAYER>-nn`), a type name used in specs (`layer.name`), an injector that executes it, and a priority. **Loud** means classic monitoring (errors, latency, health checks) is expected to notice. **Silent** means it is not.
