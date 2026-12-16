@@ -54,6 +54,7 @@ Each card is written so that a human **or an AI agent** can execute it: goal, fi
 | LC-053 | Packaging & release | M4 | R1 | M | LC-040 |
 | LC-054 | User guide, final docs, capstone reports | M4 | R5 | L | n/a |
 | LC-055 | Final demo rehearsal + backup video | M4 | all | S | LC-038 |
+| LC-056 | Bilingual docs (EN/VI) | M4 | R5 | M | LC-002 |
 
 ---
 
@@ -387,3 +388,12 @@ Each card is written so that a human **or an AI agent** can execute it: goal, fi
 `M4` · all · S
 
 - **Acceptance:** two full rehearsals with timing. A backup video exists. A fallback plan exists for no network or no GPU.
+
+### LC-056 · Bilingual docs (EN/VI)
+
+`M4` · R5 · M
+
+- **Goal:** the README and the main docs have a Vietnamese version, and a reader can switch between English and Vietnamese both in the Markdown and in the HTML site. English stays the original and the source of truth.
+- **Touches:** `README.vi.md`, `docs/vi/`, `scripts/build_docs.py`, the language-switch line at the top of every English page that has a translation, `docs/README.md`.
+- **Acceptance:** `README.md`, `docs/README.md`, docs 01–06 and 09 have a Vietnamese version. Every pair starts with a language-switch line that links to the other version. `make docs` also builds `docs/site/vi/`, with a language switch on every page. `make docs-check` passes, and fails on a Vietnamese page with no English original, a missing or wrong switch line, a broken relative link in a Vietnamese page, or a References list that differs from the English one.
+- **Agent notes:** keep code, commands, metric names, fault names, card IDs, links and citation keys unchanged in a translation. When you change an English page that has a Vietnamese version, update the translation in the same change or say in the PR that it now lags.
