@@ -10,7 +10,8 @@ and content. A test switches its behaviour at run time through :class:`FakeEngin
 - ``corrupt``: with probability ``corrupt_prob`` per request, one character of the answer is
   changed: a silent failure (HTTP 200, normal latency, wrong content). Draws come from ``seed``.
 
-The answer to a prompt is fixed: ``Repeat exactly: X`` gives ``X``, ``What is A + B?`` gives
+The answer to a prompt is fixed: ``Repeat exactly: X`` (or the echo probe's template,
+``Repeat exactly the following string and nothing else: X``) gives ``X``, ``What is A + B?`` gives
 the sum, anything else gives ``ok``.
 
 TODO(LC-020): logprobs and prompt_logprobs, with an injectable drift, for the fingerprint probe.
@@ -37,7 +38,9 @@ Mode = Literal["healthy", "slow", "error", "corrupt"]
 CREATED = 1_700_000_000
 """Fixed ``created`` timestamp, so two identical requests give identical bytes."""
 
-_REPEAT = re.compile(r"Repeat exactly:\s*(.+)", re.DOTALL)
+_REPEAT = re.compile(
+    r"Repeat exactly(?: the following string and nothing else)?:\s*(.+)", re.DOTALL
+)
 _SUM = re.compile(r"What is (-?\d+) \+ (-?\d+)\?")
 _TOKEN = re.compile(r"\S+\s*|\s+")
 

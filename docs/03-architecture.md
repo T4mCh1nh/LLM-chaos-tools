@@ -250,7 +250,7 @@ Arrows mean "may import". Anything not listed is forbidden. `scripts/check_layer
 | `proxy` | `control`, `safety`, `faults`, `observability` | fastapi, httpx |
 | `node_agent` | `control`, `safety`, `faults`, `observability` | fastapi; torch only in the hog subprocess |
 | `integrations/vllm` | `control`, `safety`, `faults`, `observability` | torch, vllm (lazy) |
-| `canary` | `spec`, `observability` | httpx, numpy |
+| `canary` | `spec`, `observability` | httpx, numpy, fastapi (the canary service) |
 | `loadgen` | `spec`, `observability` | httpx |
 | `k8s` | `control`, `safety`, `faults` | kubernetes (lazy) |
 | `report` | `spec`, `observability` | n/a |

@@ -87,7 +87,9 @@ An alert sets `llmchaos_canary_alert{detector,target}=1`, emits an `AlertFired` 
 ## Scheduling and overhead
 
 - Each probe set has an `interval`. The scheduler adds ±20 % jitter so that it does not synchronise with batch boundaries.
-- A token budget (`maxTokensPerMinute`) caps the cost. The overhead is measured in RQ3 at several rates.
+- Each tick runs **one** record of the set: the next one of a seeded shuffled cycle. A set then costs one probe per interval whatever its size, and every record runs once per cycle.
+- A token budget (`maxTokensPerMinute`) caps the cost over a sliding minute. A probe that would go over is **skipped** (counted in the status), not failed. The overhead is measured in RQ3 at several rates.
+- `pass_ratio` is computed over a sliding window (60 s by default) from `pass` and `fail` verdicts only. An `error` (no usable answer: transport error, non-200 status) is not a verdict on content and is left out.
 - Canary requests carry `X-LLMChaos-Canary: 1`. The proxy can count them separately, and faults can include or exclude them.
 - vLLM's request `priority` can deprioritise canaries **only** when the engine runs with priority scheduling. This is optional and documented in the spike.
 

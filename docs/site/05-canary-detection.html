@@ -299,7 +299,9 @@
 <h2 id="scheduling-and-overhead">Scheduling and overhead<a class="headerlink" href="#scheduling-and-overhead" title="Permanent link">#</a></h2>
 <ul>
 <li>Each probe set has an <code>interval</code>. The scheduler adds ±20 % jitter so that it does not synchronise with batch boundaries.</li>
-<li>A token budget (<code>maxTokensPerMinute</code>) caps the cost. The overhead is measured in RQ3 at several rates.</li>
+<li>Each tick runs <strong>one</strong> record of the set: the next one of a seeded shuffled cycle. A set then costs one probe per interval whatever its size, and every record runs once per cycle.</li>
+<li>A token budget (<code>maxTokensPerMinute</code>) caps the cost over a sliding minute. A probe that would go over is <strong>skipped</strong> (counted in the status), not failed. The overhead is measured in RQ3 at several rates.</li>
+<li><code>pass_ratio</code> is computed over a sliding window (60 s by default) from <code>pass</code> and <code>fail</code> verdicts only. An <code>error</code> (no usable answer: transport error, non-200 status) is not a verdict on content and is left out.</li>
 <li>Canary requests carry <code>X-LLMChaos-Canary: 1</code>. The proxy can count them separately, and faults can include or exclude them.</li>
 <li>vLLM's request <code>priority</code> can deprioritise canaries <strong>only</strong> when the engine runs with priority scheduling. This is optional and documented in the spike.</li>
 </ul>

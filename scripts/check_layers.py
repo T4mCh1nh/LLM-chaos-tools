@@ -98,7 +98,7 @@ ALLOWED_HEAVY: dict[str, frozenset[str]] = {
     # TODO(LC-022): confirm the module that runs the GPU hog subprocess.
     f"{PACKAGE}.node_agent.hog": WEB | {"torch"},
     f"{PACKAGE}.integrations": frozenset({"torch", "vllm"}),
-    f"{PACKAGE}.canary": frozenset({"httpx", "numpy"}),
+    f"{PACKAGE}.canary": WEB | {"httpx", "numpy"},  # fastapi: the canary service (LC-019)
     f"{PACKAGE}.loadgen": frozenset({"httpx"}),
     f"{PACKAGE}.k8s": frozenset({"kubernetes"}),
     f"{PACKAGE}.report": frozenset(),

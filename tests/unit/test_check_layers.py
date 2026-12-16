@@ -123,9 +123,9 @@ TORCH_LAZY = "def apply() -> None:\n    import torch\n"
             id="vllm-in-control-plane",
         ),
         pytest.param(
-            {"canary/service.py": "from fastapi import FastAPI\n"},
-            "imports fastapi, which is not allowed there (allowed: httpx, numpy)",
-            id="fastapi-in-canary",
+            {"loadgen/runner.py": "from fastapi import FastAPI\n"},
+            "imports fastapi, which is not allowed there (allowed: httpx)",
+            id="fastapi-in-loadgen",
         ),
         pytest.param(
             {"k8s/actuator.py": "import kubernetes.client\n"},
@@ -191,6 +191,10 @@ def test_reports_violation(tmp_path: Path, files: dict[str, str], expected: str)
             },
             id="cli-wires-everything",
         ),
+        pytest.param(
+            {"canary/service.py": "from fastapi import FastAPI\nimport httpx\nimport numpy\n"},
+            id="canary-service",
+        ),
     ],
 )
 def test_allows_valid_imports(tmp_path: Path, files: dict[str, str]) -> None:
@@ -198,11 +202,11 @@ def test_allows_valid_imports(tmp_path: Path, files: dict[str, str]) -> None:
 
 
 def test_reports_path_and_line(tmp_path: Path) -> None:
-    files = {"canary/probe.py": '"""Doc."""\n\nimport httpx\nimport fastapi\n'}
+    files = {"loadgen/source.py": '"""Doc."""\n\nimport httpx\nimport fastapi\n'}
 
     assert problems(tmp_path, files) == [
-        "src/llm_chaos/canary/probe.py:4: llm_chaos.canary.probe imports fastapi, "
-        "which is not allowed there (allowed: httpx, numpy)"
+        "src/llm_chaos/loadgen/source.py:4: llm_chaos.loadgen.source imports fastapi, "
+        "which is not allowed there (allowed: httpx)"
     ]
 
 
