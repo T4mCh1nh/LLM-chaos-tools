@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import html
+import io
 import os
 import re
 import sys
@@ -141,7 +142,10 @@ def collect() -> list[Page]:
 def site_pages(pages: list[Page], lang: str) -> list[Page]:
     """The sidebar of one language: the English order, translated where possible."""
     own = {p.key: p for p in pages if p.lang == lang}
-    return [own.get(p.key, p) for p in pages if p.lang == "en"]
+    english = [p for p in pages if p.lang == "en"]
+    keys = {p.key for p in english}
+    # A translation without an English original still renders; the check reports it.
+    return [own.get(p.key, p) for p in english] + [p for p in own.values() if p.key not in keys]
 
 
 def counterpart(pages: list[Page], page: Page) -> Page | None:
@@ -510,6 +514,8 @@ def main() -> int:
     )
     parser.add_argument("--check", action="store_true", help="fail if docs/site/ is out of date")
     args = parser.parse_args()
+    if isinstance(sys.stdout, io.TextIOWrapper):  # Vietnamese text on a cp1252 console
+        sys.stdout.reconfigure(encoding="utf-8")
 
     pages = collect()
     outputs = build(pages)
