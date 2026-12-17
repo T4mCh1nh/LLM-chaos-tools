@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>04 · Danh mục lỗi · LLM-Chaos docs</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/pygments.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html">LLM-Chaos<span>docs</span></a>
+  <span class="src">nguồn: <code>docs/vi/04-fault-catalog.md</code> · được sinh tự động, không sửa tay</span>
+  <nav class="langs" aria-label="Language"><a href="../04-fault-catalog.html" hreflang="en" lang="en">EN</a><span class="on" aria-current="true">VI</span></nav>
+</header>
+<div class="layout">
+  <nav class="sidebar"><div class="nav-section"><div class="nav-title">Tài liệu dự án</div><ul>
+<li><a href="index.html">Tài liệu LLM-Chaos</a></li>
+<li><a href="../00-project-charter.html">00 · Project charter <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="01-background-related-work.html">01 · Bối cảnh &amp; nghiên cứu liên quan</a></li>
+<li><a href="02-requirements.html">02 · Yêu cầu</a></li>
+<li><a href="03-architecture.html">03 · Kiến trúc</a></li>
+<li><a class="active" href="04-fault-catalog.html">04 · Danh mục lỗi</a></li>
+<li><a href="05-canary-detection.html">05 · Canary &amp; phát hiện lỗi im lặng</a></li>
+<li><a href="06-experiment-spec.html">06 · Đặc tả thí nghiệm (llmchaos.dev/v1alpha1)</a></li>
+<li><a href="../07-evaluation-plan.html">07 · Evaluation plan <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../08-roadmap.html">08 · Roadmap <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="09-backlog.html">09 · Backlog (thẻ công việc)</a></li>
+<li><a href="../10-dev-environment.html">10 · Development environment <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../11-demo-script.html">11 · Demo script <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../12-risks.html">12 · Risks &amp; open decisions <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../13-glossary.html">13 · Glossary <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Quyết định kiến trúc</div><ul>
+<li><a href="../adr/index.html">Architecture Decision Records <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../adr/0001-python-monorepo-uv.html">ADR-0001: Python monorepo managed with uv <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../adr/0002-vllm-first-pinned.html">ADR-0002: vLLM first, one pinned version <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../adr/0003-fault-control-protocol-http.html">ADR-0003: One HTTP/JSON Fault Control Protocol for all injectors <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../adr/0004-grafana-and-report-no-custom-ui.html">ADR-0004: Grafana + HTML report instead of a custom web UI <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../adr/0005-markdown-source-of-truth.html">ADR-0005: Markdown is the docs source of truth; HTML is generated <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../adr/0006-engine-plugin-hook.html">ADR-0006: Engine plugin hook point and tensor access <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../adr/0007-coverage-with-pytest-cov.html">ADR-0007: Measure test coverage with pytest-cov and gate it in CI <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Spike</div><ul>
+<li><a href="../spikes/index.html">Spikes <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../spikes/LC-003-vllm-baseline.html">LC-003: GPU host and pinned vLLM baseline <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../spikes/LC-005-vllm-internals.html">Spike LC-005: vLLM internals for injection <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../spikes/LC-006-nondeterminism.html">Spike LC-006: inference nondeterminism <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../spikes/LC-007-gpu-node-privileges.html">Spike LC-007: GPU control and node privileges <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Vibe coding</div><ul>
+<li><a href="../vibe/index.html">Vibe coding playbook <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../vibe/prompt-library.html">Prompt library <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Capstone</div><ul>
+<li><a href="../capstone/report-mapping.html">Capstone report mapping <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+</ul></div></nav>
+  <main class="content">
+    <article><h1 id="04-danh-muc-loi">04 · Danh mục lỗi<a class="headerlink" href="#04-danh-muc-loi" title="Permanent link">#</a></h1>
+<p>Mỗi lỗi (fault) có một ID (<code>F-&lt;LAYER&gt;-nn</code>), một tên loại dùng trong spec (<code>layer.name</code>), một injector thực thi nó, và một độ ưu tiên. <strong>Loud</strong> (ồn ào) nghĩa là giám sát truyền thống (lỗi, độ trễ, health check) được kỳ vọng sẽ nhận ra. <strong>Silent</strong> (im lặng) nghĩa là không.</p>
+<h2 id="tong-quan">Tổng quan<a class="headerlink" href="#tong-quan" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Loại</th>
+<th>Injector</th>
+<th>Mô phỏng</th>
+<th>Kỳ vọng</th>
+<th>Ưu tiên</th>
+<th>Thẻ</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>F-API-01</td>
+<td><code>api.latency</code></td>
+<td>proxy</td>
+<td>gateway hoặc mạng chậm</td>
+<td>loud</td>
+<td>Must</td>
+<td>LC-016</td>
+</tr>
+<tr>
+<td>F-API-02</td>
+<td><code>api.error</code></td>
+<td>proxy</td>
+<td>5xx/429 từ upstream</td>
+<td>loud</td>
+<td>Must</td>
+<td>LC-016</td>
+</tr>
+<tr>
+<td>F-API-03</td>
+<td><code>api.stream_cut</code></td>
+<td>proxy</td>
+<td>stream SSE bị ngắt hoặc treo giữa chừng</td>
+<td>gần như loud</td>
+<td>Should</td>
+<td>LC-016</td>
+</tr>
+<tr>
+<td>F-API-04</td>
+<td><code>api.request_mutation</code></td>
+<td>proxy</td>
+<td>gateway cấu hình sai: sai tham số sampling, mất system prompt, sai tên model hoặc LoRA</td>
+<td><strong>silent</strong></td>
+<td>Should</td>
+<td>LC-036</td>
+</tr>
+<tr>
+<td>F-INF-01</td>
+<td><code>infra.process_kill</code></td>
+<td>node agent</td>
+<td>engine crash hoặc bị OOM kill</td>
+<td>loud</td>
+<td>Must</td>
+<td>LC-022</td>
+</tr>
+<tr>
+<td>F-INF-02</td>
+<td><code>infra.process_pause</code></td>
+<td>node agent</td>
+<td>engine treo (SIGSTOP)</td>
+<td>loud</td>
+<td>Should</td>
+<td>LC-022</td>
+</tr>
+<tr>
+<td>F-INF-03</td>
+<td><code>infra.network</code></td>
+<td>node agent (tc)</td>
+<td>trễ, mất hoặc đảo thứ tự gói tin</td>
+<td>loud</td>
+<td>Should</td>
+<td>LC-041</td>
+</tr>
+<tr>
+<td>F-INF-04</td>
+<td><code>infra.pod_kill</code></td>
+<td>k8s actuator</td>
+<td>pod bị evict hoặc mất node</td>
+<td>loud</td>
+<td>Should</td>
+<td>LC-041</td>
+</tr>
+<tr>
+<td>F-GPU-01</td>
+<td><code>gpu.compute_hog</code></td>
+<td>node agent</td>
+<td>"hàng xóm ồn ào" trên GPU dùng chung</td>
+<td>loud (độ trễ)</td>
+<td>Must</td>
+<td>LC-022</td>
+</tr>
+<tr>
+<td>F-GPU-02</td>
+<td><code>gpu.memory_pressure</code></td>
+<td>node agent</td>
+<td>tiến trình lạ chiếm VRAM</td>
+<td>loud khi khởi động lại</td>
+<td>Should</td>
+<td>LC-022</td>
+</tr>
+<tr>
+<td>F-GPU-03</td>
+<td><code>gpu.throttle</code></td>
+<td>node agent</td>
+<td>hạ xung do nhiệt hoặc công suất</td>
+<td>loud (độ trễ)</td>
+<td>Should</td>
+<td>LC-043</td>
+</tr>
+<tr>
+<td>F-MDL-01</td>
+<td><code>model.weight_bitflip</code></td>
+<td>engine plugin</td>
+<td>SDC hoặc lật bit trong bộ nhớ trọng số</td>
+<td><strong>silent</strong></td>
+<td>Must</td>
+<td>LC-031</td>
+</tr>
+<tr>
+<td>F-MDL-02</td>
+<td><code>model.kv_bitflip</code></td>
+<td>engine plugin</td>
+<td>lỗi mềm trong KV cache của các request đang chạy</td>
+<td><strong>silent</strong></td>
+<td>Must</td>
+<td>LC-032</td>
+</tr>
+<tr>
+<td>F-MDL-03</td>
+<td><code>model.prefix_cache_corrupt</code></td>
+<td>engine plugin</td>
+<td>các block prefix cache <em>dùng chung</em> bị hỏng</td>
+<td><strong>silent, kéo dài, dùng chung</strong></td>
+<td>Must</td>
+<td>LC-033</td>
+</tr>
+<tr>
+<td>F-MDL-04</td>
+<td><code>model.activation_noise</code></td>
+<td>engine plugin (eager)</td>
+<td>đơn vị tính toán lỗi hoặc bug kernel</td>
+<td>silent</td>
+<td>Could</td>
+<td>n/a</td>
+</tr>
+<tr>
+<td>F-COM-01</td>
+<td><code>comm.straggler</code></td>
+<td>engine plugin</td>
+<td>rank hoặc đường truyền chậm trong TP</td>
+<td>loud (độ trễ)</td>
+<td>Should</td>
+<td>LC-042</td>
+</tr>
+<tr>
+<td>F-COM-02</td>
+<td><code>comm.allreduce_delay</code></td>
+<td>engine plugin (eager)</td>
+<td>collective NCCL chậm</td>
+<td>loud (độ trễ)</td>
+<td>Should</td>
+<td>LC-042</td>
+</tr>
+<tr>
+<td>F-COM-03</td>
+<td><code>comm.allreduce_corrupt</code></td>
+<td>engine plugin (eager)</td>
+<td>kết quả collective bị hỏng trên một rank</td>
+<td>silent</td>
+<td>Could</td>
+<td>n/a</td>
+</tr>
+</tbody>
+</table>
+<h2 id="bo-tu-vung-tham-so-chung">Bộ từ vựng tham số chung<a class="headerlink" href="#bo-tu-vung-tham-so-chung" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Tham số</th>
+<th>Kiểu</th>
+<th>Dùng bởi</th>
+<th>Ý nghĩa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>probability</code></td>
+<td>float 0–1</td>
+<td>api, comm</td>
+<td>xác suất một request hoặc một bước bị ảnh hưởng</td>
+</tr>
+<tr>
+<td><code>excludeCanary</code> / <code>targetRequests</code></td>
+<td>bool / enum</td>
+<td>api, model</td>
+<td>loại lưu lượng canary ra (<code>excludeCanary: true</code>) hoặc chỉ nhắm request canary hay không phải canary (<code>any</code>, <code>canary</code>, <code>non_canary</code>)</td>
+</tr>
+<tr>
+<td><code>bit</code></td>
+<td>enum hoặc int</td>
+<td>model, comm</td>
+<td><code>sign</code>, <code>exponent_msb</code>, <code>exponent</code>, <code>mantissa</code>, <code>random</code>, hoặc một chỉ số bit tường minh</td>
+</tr>
+<tr>
+<td><code>layers</code></td>
+<td>list[int] hoặc <code>all</code></td>
+<td>model</td>
+<td>chỉ số các decoder layer</td>
+</tr>
+<tr>
+<td><code>ranks</code></td>
+<td>list[int] hoặc <code>all</code></td>
+<td>model, comm</td>
+<td>các rank TP</td>
+</tr>
+<tr>
+<td><code>mode</code></td>
+<td><code>once</code> hoặc <code>periodic</code></td>
+<td>model</td>
+<td>một lần, hoặc lặp lại mỗi <code>interval</code></td>
+</tr>
+<tr>
+<td><code>ttl</code></td>
+<td>duration</td>
+<td>tất cả (cấp trên cùng)</td>
+<td>độ dài lease. Bị giới hạn bởi <code>max_ttl</code> của lỗi</td>
+</tr>
+</tbody>
+</table>
+<p>Các params model nằm trong <code>src/llm_chaos/faults/&lt;layer&gt;/params.py</code> (LC-011) và là tham chiếu chính xác: mọi trường đều viết camelCase trong YAML, và trường không xác định là lỗi. Thời lượng được viết <code>500ms</code>, <code>30s</code>, <code>5m</code>, <code>1h</code>.</p>
+<p><strong>Bộ chọn API.</strong> Mọi lỗi <code>api.*</code> đều nhận thêm <code>probability</code> (mặc định 1), <code>path</code> (glob trên path của request), <code>model</code> (trường <code>model</code> của body JSON), <code>headerMatch</code> (header → giá trị, tất cả phải khớp; tên không phân biệt hoa thường) và <code>excludeCanary</code> (mặc định false). Việc rút xác suất dùng bộ sinh có seed của lỗi và chỉ xảy ra với các request đã qua mọi bộ lọc khác, nên các request bị ảnh hưởng tái lập được với cùng seed và cùng thứ tự request. Khi nhiều lỗi cùng khớp một request, <code>api.error</code> trả lời trước; nếu không thì các độ trễ được cộng dồn.</p>
+<p><strong>Giới hạn lease (<code>max_ttl</code>).</strong> Mặc định 30 phút; 10 phút cho <code>infra.process_kill</code>, <code>infra.process_pause</code> và <code>infra.pod_kill</code>, vì một engine bị treo hoặc biến mất là trạng thái gây gián đoạn nhiều nhất nếu bị bỏ lại.</p>
+<h3 id="vi-tri-bit-theo-dtype">Vị trí bit theo dtype<a class="headerlink" href="#vi-tri-bit-theo-dtype" title="Permanent link">#</a></h3>
+<table>
+<thead>
+<tr>
+<th>dtype</th>
+<th>sign</th>
+<th>bit số mũ</th>
+<th>bit định trị</th>
+<th><code>exponent_msb</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>fp32</td>
+<td>31</td>
+<td>30–23</td>
+<td>22–0</td>
+<td>30</td>
+</tr>
+<tr>
+<td>fp16</td>
+<td>15</td>
+<td>14–10</td>
+<td>9–0</td>
+<td>14</td>
+</tr>
+<tr>
+<td>bf16</td>
+<td>15</td>
+<td>14–7</td>
+<td>6–0</td>
+<td>14</td>
+</tr>
+<tr>
+<td>fp8 e4m3 (KV cache, nếu bật)</td>
+<td>7</td>
+<td>6–3</td>
+<td>2–0</td>
+<td>6</td>
+</tr>
+</tbody>
+</table>
+<p>Lật <code>exponent_msb</code> thường tạo ra giá trị cực lớn hoặc cực nhỏ, hay dẫn tới NaN hoặc Inf ở phía sau, và gây hại nhiều nhất. Lật bit định trị thường bị che lấp. Sự tương phản đó là cốt lõi của nghiên cứu độ nhạy (RQ4).</p>
+<h2 id="the-loi">Thẻ lỗi<a class="headerlink" href="#the-loi" title="Permanent link">#</a></h2>
+<h3 id="f-api-01-apilatency">F-API-01 · <code>api.latency</code><a class="headerlink" href="#f-api-01-apilatency" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>Cơ chế:</strong> proxy ngủ <code>delay ± jitter</code> (phân phối đều, không bao giờ dưới 0, rút từ bộ sinh có seed của lỗi) trước khi chuyển tiếp, hoặc giữa các sự kiện SSE khi đặt <code>where: between_chunks</code>. Với <code>between_chunks</code>, các response không phải stream SSE không bị làm chậm, và nội dung byte không đổi.</li>
+<li><strong>Tham số:</strong> <code>delay</code>, <code>jitter</code>, <code>where</code> (<code>before_upstream</code>, <code>between_chunks</code>), cộng bộ chọn API.</li>
+<li><strong>Triệu chứng:</strong> TTFT và độ trễ đầu-cuối tăng, nội dung vẫn đúng.</li>
+<li><strong>Phát hiện kỳ vọng:</strong> cảnh báo SLO. Canary <strong>không</strong> được báo động về nội dung, nên lỗi này là nhóm đối chứng cho báo động giả.</li>
+<li><strong>Khôi phục:</strong> ngừng làm chậm. Đảo ngược được.</li>
+</ul>
+<h3 id="f-api-02-apierror">F-API-02 · <code>api.error</code><a class="headerlink" href="#f-api-02-apierror" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>Cơ chế:</strong> proxy trả về <code>status</code> mà không gọi upstream, với xác suất <code>p</code>. Body mặc định là lỗi kiểu OpenAI (<code>{"error": {"message", "type", "code"}}</code>); <code>body</code> thay nó bằng văn bản thuần. <code>retryAfter</code> đặt <code>Retry-After</code> theo số giây nguyên, làm tròn lên.</li>
+<li><strong>Tham số:</strong> <code>status</code> (429, 500, 502, 503 hoặc 504; mặc định 503), <code>body</code>, <code>retryAfter</code>, cộng bộ chọn API.</li>
+<li><strong>Phát hiện kỳ vọng:</strong> cảnh báo tỉ lệ lỗi. Canary probe ghi <code>outcome=error</code> (không phải <code>fail</code>).</li>
+</ul>
+<h3 id="f-api-03-apistream_cut">F-API-03 · <code>api.stream_cut</code><a class="headerlink" href="#f-api-03-apistream_cut" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>Cơ chế:</strong> chuyển tiếp <code>afterChunks</code> sự kiện SSE (sự kiện <code>data:</code> hoàn chỉnh, không phải lần đọc TCP), rồi kết thúc response khi chưa xong, để client thấy một stream bị cắt cụt (<code>cut</code>), hoặc trước đó giữ kết nối mở mà không gửi gì, cho tới khi lỗi được khôi phục hoặc client bỏ đi (<code>stall</code>). Chỉ response SSE bị ảnh hưởng; proxy yêu cầu upstream gửi stream không nén trong khi lỗi khớp một request.</li>
+<li><strong>Tham số:</strong> <code>afterChunks</code> (mặc định 1), <code>mode</code> (cut, stall), cộng bộ chọn API.</li>
+<li><strong>Triệu chứng:</strong> câu trả lời bị cắt cụt. Client có thể coi chúng là hoàn chỉnh, nên lỗi này im lặng <em>một phần</em>.</li>
+</ul>
+<h3 id="f-api-04-apirequest_mutation">F-API-04 · <code>api.request_mutation</code><a class="headerlink" href="#f-api-04-apirequest_mutation" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>Cơ chế:</strong> proxy viết lại request: ghi đè <code>temperature</code>, bỏ hoặc cắt ngắn system prompt, đổi <code>model</code>, kẹp <code>max_tokens</code>.</li>
+<li><strong>Tham số:</strong> <code>set</code> (trường → giá trị, ví dụ <code>temperature</code>, <code>model</code>, <code>max_tokens</code>), <code>dropSystemPrompt</code>, <code>truncateSystemPrompt</code> (số ký tự của system message được giữ lại), cộng bộ chọn API. Cần ít nhất một phép biến đổi; <code>dropSystemPrompt</code> và <code>truncateSystemPrompt</code> loại trừ nhau.</li>
+<li><strong>Vì sao quan trọng:</strong> đây là lỗi im lặng phổ biến nhất trong các triển khai thực tế (cấu hình bị trôi) và dễ tái hiện.</li>
+<li><strong>Phát hiện kỳ vọng:</strong> golden probe đi qua proxy. Đo trường hợp canary đi vòng qua gateway (<code>via: engine</code>) như một đối chứng âm.</li>
+</ul>
+<h3 id="f-inf-01-infraprocess_kill">F-INF-01 · <code>infra.process_kill</code><a class="headerlink" href="#f-inf-01-infraprocess_kill" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>Cơ chế:</strong> SIGKILL (hoặc SIGTERM) tới tiến trình hoặc container của engine.</li>
+<li><strong>Tham số:</strong> <code>target</code> (đúng một trong <code>pid</code>, <code>container</code>, <code>match</code>; PID 1 bị từ chối), <code>signal</code> (mặc định <code>SIGKILL</code>, hoặc <code>SIGTERM</code>).</li>
+<li><strong>Phát hiện kỳ vọng:</strong> health check và lỗi. Đo thời gian phục hồi, tính cả việc nạp lại mô hình.</li>
+<li><strong>An toàn:</strong> về bản chất không đảo ngược được, nên khôi phục nghĩa là chờ bộ giám sát (restart policy của compose hoặc k8s) khởi động lại engine. <code>verify</code> phải đủ dài.</li>
+</ul>
+<h3 id="f-inf-02-infraprocess_pause">F-INF-02 · <code>infra.process_pause</code><a class="headerlink" href="#f-inf-02-infraprocess_pause" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>Cơ chế:</strong> SIGSTOP, rồi SIGCONT khi khôi phục.</li>
+<li><strong>Triệu chứng:</strong> treo hoàn toàn. Request bị timeout ở proxy.</li>
+<li><strong>An toàn:</strong> lease đảm bảo có SIGCONT, và state file ghi lại các PID đang bị pause.</li>
+</ul>
+<h3 id="f-inf-03-infranetwork">F-INF-03 · <code>infra.network</code><a class="headerlink" href="#f-inf-03-infranetwork" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>Cơ chế:</strong> <code>tc qdisc add dev &lt;iface&gt; root netem delay … loss …</code> bên trong network namespace của mục tiêu.</li>
+<li><strong>Tham số:</strong> <code>target</code>, <code>interface</code> (mặc định <code>eth0</code>), <code>delay</code>, <code>jitter</code>, <code>loss</code>, <code>reorder</code>, <code>direction</code> (egress). Ít nhất một trong <code>delay</code>, <code>loss</code>, <code>reorder</code>; <code>jitter</code> và <code>reorder</code> cần có <code>delay</code>.</li>
+<li><strong>An toàn:</strong> qdisc ban đầu được lưu vào state file và được khôi phục khi recover, kể cả sau khi agent khởi động lại.</li>
+</ul>
+<h3 id="f-inf-04-infrapod_kill">F-INF-04 · <code>infra.pod_kill</code><a class="headerlink" href="#f-inf-04-infrapod_kill" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>Cơ chế:</strong> xóa các pod khớp <code>targets.k8s.selector</code> trong một namespace được phép.</li>
+<li><strong>Tham số:</strong> <code>count</code> (mặc định 1), <code>gracePeriod</code>, <code>force</code>.</li>
+<li><strong>Phát hiện kỳ vọng:</strong> cảnh báo readiness hoặc availability.</li>
+</ul>
+<h3 id="f-gpu-01-gpucompute_hog">F-GPU-01 · <code>gpu.compute_hog</code><a class="headerlink" href="#f-gpu-01-gpucompute_hog" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>Cơ chế:</strong> một subprocess chạy vòng lặp nhân ma trận trên GPU mục tiêu với tỉ lệ hoạt động <code>utilization</code>.</li>
+<li><strong>Tham số:</strong> <code>gpu</code> (mặc định 0), <code>utilization</code> (0–1, mặc định 1), <code>matrixSize</code> (mặc định 4096).</li>
+<li><strong>Triệu chứng:</strong> throughput giảm và độ trễ tăng. Nội dung vẫn đúng.</li>
+</ul>
+<h3 id="f-gpu-02-gpumemory_pressure">F-GPU-02 · <code>gpu.memory_pressure</code><a class="headerlink" href="#f-gpu-02-gpumemory_pressure" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>Cơ chế:</strong> cấp phát <code>bytes</code> hoặc <code>fraction</code> VRAM còn trống trong một tiến trình riêng.</li>
+<li><strong>Tham số:</strong> <code>gpu</code>, và đúng một trong <code>bytes</code>, <code>fraction</code>.</li>
+<li><strong>Ghi chú:</strong> vLLM cấp phát trước vùng KV lúc khởi động, nên tác động chủ yếu thấy khi engine khởi động lại hoặc scale up (OOM). Hãy ghi lại hành vi quan sát được. Đó là một phát hiện hợp lệ.</li>
+</ul>
+<h3 id="f-gpu-03-gputhrottle">F-GPU-03 · <code>gpu.throttle</code><a class="headerlink" href="#f-gpu-03-gputhrottle" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>Cơ chế:</strong> <code>nvidia-smi -lgc &lt;min,max&gt;</code> để khóa xung, hoặc <code>-pl &lt;watts&gt;</code> để đặt giới hạn công suất. Khôi phục dùng <code>-rgc</code> và giới hạn công suất ban đầu.</li>
+<li><strong>Tham số:</strong> <code>gpu</code>, <code>clocks</code> (<code>{min, max}</code> theo MHz), <code>powerLimitWatts</code>; ít nhất một trong hai tham số sau.</li>
+<li><strong>Yêu cầu:</strong> root trên máy vật lý, và GPU cùng driver hỗ trợ. LC-007 kiểm tra điều này.</li>
+<li><strong>An toàn:</strong> lưu xung và giới hạn công suất ban đầu trước khi đổi, và khôi phục khi recover hoặc khi agent khởi động.</li>
+</ul>
+<h3 id="f-mdl-01-modelweight_bitflip">F-MDL-01 · <code>model.weight_bitflip</code><a class="headerlink" href="#f-mdl-01-modelweight_bitflip" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>Cơ chế:</strong> tại một điểm an toàn, chọn <code>elements</code> chỉ số trong <code>parameter</code> (tên chính xác hoặc glob) bằng RNG có seed và XOR bit <code>bit</code>. Lưu các bit gốc vào undo log.</li>
+<li><strong>Tham số:</strong> <code>parameter</code> (tên chính xác hoặc glob), <code>elements</code> (mặc định 1), <code>bit</code> (mặc định <code>exponent_msb</code>), <code>ranks</code> (mặc định <code>all</code>).</li>
+<li><strong>Triệu chứng:</strong> tùy vị trí và bit: trôi nhẹ, sai sự thật hoặc sai số học, đổi ngôn ngữ, lặp lại, rác.</li>
+<li><strong>Độ kéo dài:</strong> cho tới khi khôi phục. Khôi phục trả lại các bit chính xác, và một test kiểm tra checksum trước và sau.</li>
+<li><strong>Phát hiện kỳ vọng:</strong> C-02 logprob fingerprint (rất nhạy) và C-01 golden.</li>
+<li><strong>Ghi chú:</strong> với TP, mỗi rank giữ một shard, nên <code>ranks</code> chọn shard nào. Trọng số đã lượng tử hóa nằm ngoài phạm vi v1, và executor từ chối chúng.</li>
+</ul>
+<h3 id="f-mdl-02-modelkv_bitflip">F-MDL-02 · <code>model.kv_bitflip</code><a class="headerlink" href="#f-mdl-02-modelkv_bitflip" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>Cơ chế:</strong> tại một điểm an toàn, chọn <code>blocks.count</code> block thuộc các request đang chạy (lọc theo <code>targetRequests</code>), rồi lật <code>elementsPerBlock</code> phần tử trong K, V hoặc cả hai của <code>layers</code>.</li>
+<li><strong>Tham số:</strong> <code>layers</code>, <code>tensor</code> (k, v, both), <code>blocks</code> (đúng một trong <code>count</code>, <code>ids</code>), <code>elementsPerBlock</code>, <code>bit</code>, <code>targetRequests</code>, <code>mode</code>, <code>interval</code> (bắt buộc với <code>periodic</code>, bị từ chối với <code>once</code>).</li>
+<li><strong>Độ kéo dài:</strong> tạm thời. Chỉ ảnh hưởng các request sở hữu block đó, cho tới khi chúng xong. (Một block sau đó trở thành prefix block được cache thì thuộc F-MDL-03.)</li>
+<li><strong>Điểm nghiên cứu chính:</strong> canary chỉ thấy lỗi này nếu một request canary sở hữu block bị hỏng. Xác suất phát hiện tỉ lệ với phần KV block mà canary chiếm. RQ2 đo điều này với <code>targetRequests: any</code> so với <code>canary</code>.</li>
+<li><strong>Câu hỏi mở cho LC-005:</strong> làm sao ánh xạ request sang block bên trong worker tại một điểm an toàn.</li>
+</ul>
+<h3 id="f-mdl-03-modelprefix_cache_corrupt">F-MDL-03 · <code>model.prefix_cache_corrupt</code><a class="headerlink" href="#f-mdl-03-modelprefix_cache_corrupt" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>Cơ chế:</strong>
+  1. Plugin theo dõi một request có các token prompt bắt đầu bằng <code>prefixFile</code> đã tokenize (hoặc <code>prefixTokens</code>).
+  2. Khi prefill của request đó hoàn tất, plugin làm hỏng <code>blocks.first</code> block đầy đủ đầu tiên của prefix (tất cả hoặc các <code>layers</code> được chọn).
+  3. Các block bị hỏng nằm lại trong prefix cache, và mọi request sau có cùng prefix đều dùng lại chúng.</li>
+<li><strong>Tham số:</strong> đúng một trong <code>prefixFile</code>, <code>prefixTokens</code>; <code>blocks</code> (<code>first: n</code>, mặc định 1), <code>elementsPerBlock</code>, <code>bit</code>, <code>layers</code>, <code>plant</code> (<code>next_request</code> hoặc <code>send_seed_request</code>).</li>
+<li><strong>Triệu chứng:</strong> <em>mọi</em> cuộc hội thoại dùng system prompt đó đều xuống cấp. HTTP 200, độ trễ bình thường, metric GPU bình thường.</li>
+<li><strong>Khôi phục:</strong> giải phóng lỗi, rồi <code>POST /reset_prefix_cache</code> (cần <code>VLLM_SERVER_DEV_MODE=1</code>, chỉ trong lab). Thử lại cho tới khi engine rảnh nếu lệnh reset bị từ chối.</li>
+<li><strong>Phát hiện kỳ vọng:</strong> C-03 prefix differential: cùng một prompt với cache hit dùng chung so với một lần tính mới bị ép bằng <code>cache_salt</code>. Khác biệt nghĩa là cache đã hỏng.</li>
+<li><strong>Tâm điểm của buổi demo.</strong></li>
+</ul>
+<h3 id="f-mdl-04-modelactivation_noise-could">F-MDL-04 · <code>model.activation_noise</code> (Could)<a class="headerlink" href="#f-mdl-04-modelactivation_noise-could" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>Cơ chế:</strong> một forward hook thêm nhiễu hoặc lật bit trong activation của các module được chọn. Cần <code>--enforce-eager</code>.</li>
+<li><strong>Tham số:</strong> <code>modules</code> (glob), <code>kind</code> (<code>gaussian</code> hoặc <code>bitflip</code>), <code>std</code>, <code>bit</code>, <code>probability</code>.</li>
+</ul>
+<h3 id="f-com-01-commstraggler">F-COM-01 · <code>comm.straggler</code><a class="headerlink" href="#f-com-01-commstraggler" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>Cơ chế:</strong> (các) rank <code>ranks</code> ngủ <code>delay</code> trước mỗi bước với xác suất <code>probability</code>. Các rank khác chờ ở collective kế tiếp.</li>
+<li><strong>Chạy được với CUDA graph:</strong> có, vì độ trễ xảy ra ở ranh giới bước.</li>
+<li><strong>Phát hiện kỳ vọng:</strong> SLO độ trễ. Nội dung vẫn đúng, nên lỗi này cũng là đối chứng báo động giả cho canary.</li>
+</ul>
+<h3 id="f-com-02-commallreduce_delay">F-COM-02 · <code>comm.allreduce_delay</code><a class="headerlink" href="#f-com-02-commallreduce_delay" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>Cơ chế:</strong> bọc hàm all-reduce của TP và làm chậm nó trên các rank được chọn. Cần <code>--enforce-eager</code>.</li>
+<li><strong>Tham số:</strong> <code>ranks</code>, <code>delay</code>, <code>probability</code>.</li>
+</ul>
+<h3 id="f-com-03-commallreduce_corrupt-could">F-COM-03 · <code>comm.allreduce_corrupt</code> (Could)<a class="headerlink" href="#f-com-03-commallreduce_corrupt-could" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>Cơ chế:</strong> lật bit trong output all-reduce trên một rank, khiến các rank lệch nhau. Cần <code>--enforce-eager</code>.</li>
+<li><strong>Tham số:</strong> <code>ranks</code>, <code>elements</code>, <code>bit</code>, <code>probability</code>.</li>
+</ul>
+<h2 id="them-mot-loi">Thêm một lỗi<a class="headerlink" href="#them-mot-loi" title="Permanent link">#</a></h2>
+<ol>
+<li>Chạy <code>/new-fault layer.name</code> (Claude Code) hoặc làm theo prompt P-05 trong <a href="../vibe/prompt-library.html">prompt library</a>.</li>
+<li>Thêm một hàng vào bảng tổng quan và một thẻ ở đây (trang tiếng Anh, rồi cập nhật bản dịch này).</li>
+<li>Thêm một ví dụ trong <code>experiments/</code>.</li>
+<li>Viết test: kiểm tra params (unit), hành vi executor (unit với mảng CPU khi có thể, nếu không thì GPU), khôi phục idempotent.</li>
+</ol></article>
+    <footer class="pager"><a class="prev" href="03-architecture.html">← 03 · Kiến trúc</a><a class="next" href="05-canary-detection.html">05 · Canary &amp; phát hiện lỗi im lặng →</a></footer>
+  </main>
+  <aside class="toc"><div class="toc">
+<ul>
+<li><a href="#tong-quan">Tổng quan</a></li>
+<li><a href="#bo-tu-vung-tham-so-chung">Bộ từ vựng tham số chung</a><ul>
+<li><a href="#vi-tri-bit-theo-dtype">Vị trí bit theo dtype</a></li>
+</ul>
+</li>
+<li><a href="#the-loi">Thẻ lỗi</a><ul>
+<li><a href="#f-api-01-apilatency">F-API-01 · api.latency</a></li>
+<li><a href="#f-api-02-apierror">F-API-02 · api.error</a></li>
+<li><a href="#f-api-03-apistream_cut">F-API-03 · api.stream_cut</a></li>
+<li><a href="#f-api-04-apirequest_mutation">F-API-04 · api.request_mutation</a></li>
+<li><a href="#f-inf-01-infraprocess_kill">F-INF-01 · infra.process_kill</a></li>
+<li><a href="#f-inf-02-infraprocess_pause">F-INF-02 · infra.process_pause</a></li>
+<li><a href="#f-inf-03-infranetwork">F-INF-03 · infra.network</a></li>
+<li><a href="#f-inf-04-infrapod_kill">F-INF-04 · infra.pod_kill</a></li>
+<li><a href="#f-gpu-01-gpucompute_hog">F-GPU-01 · gpu.compute_hog</a></li>
+<li><a href="#f-gpu-02-gpumemory_pressure">F-GPU-02 · gpu.memory_pressure</a></li>
+<li><a href="#f-gpu-03-gputhrottle">F-GPU-03 · gpu.throttle</a></li>
+<li><a href="#f-mdl-01-modelweight_bitflip">F-MDL-01 · model.weight_bitflip</a></li>
+<li><a href="#f-mdl-02-modelkv_bitflip">F-MDL-02 · model.kv_bitflip</a></li>
+<li><a href="#f-mdl-03-modelprefix_cache_corrupt">F-MDL-03 · model.prefix_cache_corrupt</a></li>
+<li><a href="#f-mdl-04-modelactivation_noise-could">F-MDL-04 · model.activation_noise (Could)</a></li>
+<li><a href="#f-com-01-commstraggler">F-COM-01 · comm.straggler</a></li>
+<li><a href="#f-com-02-commallreduce_delay">F-COM-02 · comm.allreduce_delay</a></li>
+<li><a href="#f-com-03-commallreduce_corrupt-could">F-COM-03 · comm.allreduce_corrupt (Could)</a></li>
+</ul>
+</li>
+<li><a href="#them-mot-loi">Thêm một lỗi</a></li>
+</ul>
+</div>
+</aside>
+</div>
+<script type="module">
+  if (document.querySelector("pre.mermaid")) {
+    try {
+      const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs");
+      const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "neutral", securityLevel: "strict" });
+      await mermaid.run({ querySelector: "pre.mermaid" });
+    } catch (e) {
+      document.body.classList.add("mermaid-offline");
+    }
+  }
+</script>
+</body>
+</html>

@@ -11,6 +11,7 @@
 <header class="topbar">
   <a class="brand" href="index.html">LLM-Chaos<span>docs</span></a>
   <span class="src">source: <code>docs/09-backlog.md</code> · generated, do not edit</span>
+  <nav class="langs" aria-label="Language"><span class="on" aria-current="true">EN</span><a href="vi/09-backlog.html" hreflang="vi" lang="vi">VI</a></nav>
 </header>
 <div class="layout">
   <nav class="sidebar"><div class="nav-section"><div class="nav-title">Project docs</div><ul>
@@ -432,6 +433,14 @@
 <td>S</td>
 <td>LC-038</td>
 </tr>
+<tr>
+<td>LC-056</td>
+<td>Bilingual docs (EN/VI)</td>
+<td>M4</td>
+<td>R5</td>
+<td>M</td>
+<td>LC-002</td>
+</tr>
 </tbody>
 </table>
 <hr />
@@ -719,6 +728,14 @@
 <p><code>M4</code> · all · S</p>
 <ul>
 <li><strong>Acceptance:</strong> two full rehearsals with timing. A backup video exists. A fallback plan exists for no network or no GPU.</li>
+</ul>
+<h3 id="lc-056-bilingual-docs-envi">LC-056 · Bilingual docs (EN/VI)<a class="headerlink" href="#lc-056-bilingual-docs-envi" title="Permanent link">#</a></h3>
+<p><code>M4</code> · R5 · M</p>
+<ul>
+<li><strong>Goal:</strong> the README and the main docs have a Vietnamese version, and a reader can switch between English and Vietnamese both in the Markdown and in the HTML site. English stays the original and the source of truth.</li>
+<li><strong>Touches:</strong> <code>README.vi.md</code>, <code>docs/vi/</code>, <code>scripts/build_docs.py</code>, the language-switch line at the top of every English page that has a translation, <code>docs/README.md</code>.</li>
+<li><strong>Acceptance:</strong> <code>README.md</code>, <code>docs/README.md</code>, docs 01–06 and 09 have a Vietnamese version. Every pair starts with a language-switch line that links to the other version. <code>make docs</code> also builds <code>docs/site/vi/</code>, with a language switch on every page. <code>make docs-check</code> passes, and fails on a Vietnamese page with no English original, a missing or wrong switch line, a broken relative link in a Vietnamese page, or a References list that differs from the English one.</li>
+<li><strong>Agent notes:</strong> keep code, commands, metric names, fault names, card IDs, links and citation keys unchanged in a translation. When you change an English page that has a Vietnamese version, update the translation in the same change or say in the PR that it now lags.</li>
 </ul></article>
     <footer class="pager"><a class="prev" href="08-roadmap.html">← 08 · Roadmap</a><a class="next" href="10-dev-environment.html">10 · Development environment →</a></footer>
   </main>
@@ -783,6 +800,7 @@
 <li><a href="#lc-053-packaging-release">LC-053 · Packaging &amp; release</a></li>
 <li><a href="#lc-054-user-guide-final-docs-capstone-reports">LC-054 · User guide, final docs, capstone reports</a></li>
 <li><a href="#lc-055-final-demo-rehearsal-backup-video">LC-055 · Final demo rehearsal + backup video</a></li>
+<li><a href="#lc-056-bilingual-docs-envi">LC-056 · Bilingual docs (EN/VI)</a></li>
 </ul>
 </li>
 </ul>

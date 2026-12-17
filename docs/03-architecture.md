@@ -1,3 +1,5 @@
+**English** | [Tiếng Việt](vi/03-architecture.md)
+
 # 03 · Architecture
 
 This document is the **contract** between packages. If code and this document disagree, fix one of them in the same PR.

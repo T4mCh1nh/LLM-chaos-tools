@@ -1,3 +1,5 @@
+**English** | [Tiếng Việt](README.vi.md)
+
 # LLM-Chaos
 
 **Chaos engineering and silent-failure detection for LLM serving.**

@@ -1,3 +1,5 @@
+**English** | [Tiếng Việt](vi/06-experiment-spec.md)
+
 # 06 · Experiment spec (`llmchaos.dev/v1alpha1`)
 
 > Status: implemented by LC-010 (`llm_chaos.spec`). The JSON Schema is [`docs/schema/experiment.v1alpha1.json`](schema/experiment.v1alpha1.json), generated from the models (a test fails when it is stale; refresh it with `LLMCHAOS_UPDATE_SCHEMA=1 uv run pytest tests/unit/spec`). The files in `experiments/` are the acceptance fixtures, so change this doc and those files together. Field names are camelCase and enum values are snake_case.

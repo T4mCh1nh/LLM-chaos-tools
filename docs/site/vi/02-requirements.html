@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02 · Yêu cầu · LLM-Chaos docs</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/pygments.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html">LLM-Chaos<span>docs</span></a>
+  <span class="src">nguồn: <code>docs/vi/02-requirements.md</code> · được sinh tự động, không sửa tay</span>
+  <nav class="langs" aria-label="Language"><a href="../02-requirements.html" hreflang="en" lang="en">EN</a><span class="on" aria-current="true">VI</span></nav>
+</header>
+<div class="layout">
+  <nav class="sidebar"><div class="nav-section"><div class="nav-title">Tài liệu dự án</div><ul>
+<li><a href="index.html">Tài liệu LLM-Chaos</a></li>
+<li><a href="../00-project-charter.html">00 · Project charter <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="01-background-related-work.html">01 · Bối cảnh &amp; nghiên cứu liên quan</a></li>
+<li><a class="active" href="02-requirements.html">02 · Yêu cầu</a></li>
+<li><a href="03-architecture.html">03 · Kiến trúc</a></li>
+<li><a href="04-fault-catalog.html">04 · Danh mục lỗi</a></li>
+<li><a href="05-canary-detection.html">05 · Canary &amp; phát hiện lỗi im lặng</a></li>
+<li><a href="06-experiment-spec.html">06 · Đặc tả thí nghiệm (llmchaos.dev/v1alpha1)</a></li>
+<li><a href="../07-evaluation-plan.html">07 · Evaluation plan <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../08-roadmap.html">08 · Roadmap <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="09-backlog.html">09 · Backlog (thẻ công việc)</a></li>
+<li><a href="../10-dev-environment.html">10 · Development environment <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../11-demo-script.html">11 · Demo script <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../12-risks.html">12 · Risks &amp; open decisions <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../13-glossary.html">13 · Glossary <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Quyết định kiến trúc</div><ul>
+<li><a href="../adr/index.html">Architecture Decision Records <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../adr/0001-python-monorepo-uv.html">ADR-0001: Python monorepo managed with uv <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../adr/0002-vllm-first-pinned.html">ADR-0002: vLLM first, one pinned version <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../adr/0003-fault-control-protocol-http.html">ADR-0003: One HTTP/JSON Fault Control Protocol for all injectors <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../adr/0004-grafana-and-report-no-custom-ui.html">ADR-0004: Grafana + HTML report instead of a custom web UI <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../adr/0005-markdown-source-of-truth.html">ADR-0005: Markdown is the docs source of truth; HTML is generated <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../adr/0006-engine-plugin-hook.html">ADR-0006: Engine plugin hook point and tensor access <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../adr/0007-coverage-with-pytest-cov.html">ADR-0007: Measure test coverage with pytest-cov and gate it in CI <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Spike</div><ul>
+<li><a href="../spikes/index.html">Spikes <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../spikes/LC-003-vllm-baseline.html">LC-003: GPU host and pinned vLLM baseline <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../spikes/LC-005-vllm-internals.html">Spike LC-005: vLLM internals for injection <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../spikes/LC-006-nondeterminism.html">Spike LC-006: inference nondeterminism <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../spikes/LC-007-gpu-node-privileges.html">Spike LC-007: GPU control and node privileges <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Vibe coding</div><ul>
+<li><a href="../vibe/index.html">Vibe coding playbook <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+<li><a href="../vibe/prompt-library.html">Prompt library <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+</ul></div>
+<div class="nav-section"><div class="nav-title">Capstone</div><ul>
+<li><a href="../capstone/report-mapping.html">Capstone report mapping <span class="lang-tag" title="Chưa dịch: trang tiếng Anh">EN</span></a></li>
+</ul></div></nav>
+  <main class="content">
+    <article><h1 id="02-yeu-cau">02 · Yêu cầu<a class="headerlink" href="#02-yeu-cau" title="Permanent link">#</a></h1>
+<p>Độ ưu tiên dùng MoSCoW: <strong>M</strong>ust (bắt buộc), <strong>S</strong>hould (nên có), <strong>C</strong>ould (có thể có), <strong>W</strong>on't (không làm trong phiên bản này). Các cột milestone tham chiếu tới <a href="../08-roadmap.html">08-roadmap.md</a>.</p>
+<h2 id="tac-nhan">Tác nhân<a class="headerlink" href="#tac-nhan" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Tác nhân</th>
+<th>Mô tả</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>SRE / kỹ sư nền tảng ML</strong> (chính)</td>
+<td>Chạy thí nghiệm trên một hệ thống phục vụ ở lab hoặc staging và vận hành dịch vụ canary</td>
+</tr>
+<tr>
+<td><strong>Nhà nghiên cứu</strong></td>
+<td>Chạy các chiến dịch đánh giá và phân tích chất lượng phát hiện</td>
+</tr>
+<tr>
+<td><strong>Pipeline CI</strong></td>
+<td>Chạy thí nghiệm tự động, ví dụ trước khi nâng cấp vLLM hoặc mô hình</td>
+</tr>
+<tr>
+<td><strong>Quản trị lab</strong></td>
+<td>Sở hữu các máy GPU và cấp đặc quyền cho node agent</td>
+</tr>
+</tbody>
+</table>
+<h2 id="use-case">Use case<a class="headerlink" href="#use-case" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Use case</th>
+<th>Tác nhân</th>
+<th>Luồng chính (tóm tắt)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>UC-01</td>
+<td>Chạy một thí nghiệm</td>
+<td>SRE</td>
+<td>viết hoặc chọn YAML → <code>llmchaos validate</code> → <code>llmchaos run</code> → đọc báo cáo</td>
+</tr>
+<tr>
+<td>UC-02</td>
+<td>Gây một lỗi tức thời</td>
+<td>SRE</td>
+<td><code>llmchaos inject &lt;type&gt; --ttl 60s ...</code> → quan sát trên Grafana → <code>llmchaos recover</code></td>
+</tr>
+<tr>
+<td>UC-03</td>
+<td>Dừng khẩn cấp</td>
+<td>SRE</td>
+<td><code>llmchaos panic</code> → mọi injector khôi phục mọi lỗi</td>
+</tr>
+<tr>
+<td>UC-04</td>
+<td>Vận hành canary liên tục</td>
+<td>SRE</td>
+<td><code>llmchaos canary serve</code> → Prometheus scrape → luật cảnh báo</td>
+</tr>
+<tr>
+<td>UC-05</td>
+<td>Dựng và hiệu chỉnh golden set</td>
+<td>SRE / Nhà nghiên cứu</td>
+<td><code>llmchaos canary build-golden</code> trên một engine không lỗi với nhiều mức tải khác nhau</td>
+</tr>
+<tr>
+<td>UC-06</td>
+<td>Theo dõi hệ thống</td>
+<td>SRE</td>
+<td>Grafana: "Classic health" so với "Canary truth" + chú thích (annotation) lỗi</td>
+</tr>
+<tr>
+<td>UC-07</td>
+<td>Chạy một chiến dịch đánh giá</td>
+<td>Nhà nghiên cứu</td>
+<td>YAML chiến dịch → N lần chạy × các seed → bảng tổng hợp và hình</td>
+</tr>
+<tr>
+<td>UC-08</td>
+<td>Thêm một lỗi hoặc probe tùy biến</td>
+<td>Developer</td>
+<td>cài đặt interface Fault/Probe → đăng ký qua entry point → kiểm thử</td>
+</tr>
+<tr>
+<td>UC-09</td>
+<td>Chặn việc nâng cấp engine trong CI</td>
+<td>CI</td>
+<td>chạy bộ smoke + lỗi im lặng trên image ứng viên → báo lỗi nếu bỏ sót phát hiện</td>
+</tr>
+</tbody>
+</table>
+<h2 id="yeu-cau-chuc-nang">Yêu cầu chức năng<a class="headerlink" href="#yeu-cau-chuc-nang" title="Permanent link">#</a></h2>
+<h3 id="spec-thi-nghiem-ieu-phoi">Spec thí nghiệm &amp; điều phối<a class="headerlink" href="#spec-thi-nghiem-ieu-phoi" title="Permanent link">#</a></h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Yêu cầu</th>
+<th>Ưu tiên</th>
+<th>Milestone</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FR-01</td>
+<td>Nạp và kiểm tra YAML thí nghiệm (<code>llmchaos.dev/v1alpha1</code>) với lỗi ở mức từng trường, và xuất JSON Schema</td>
+<td>M</td>
+<td>M1</td>
+</tr>
+<tr>
+<td>FR-02</td>
+<td>Thực hiện các pha PRECHECK → STEADY_STATE → INJECT/OBSERVE → RECOVER → VERIFY → REPORT</td>
+<td>M</td>
+<td>M1</td>
+</tr>
+<tr>
+<td>FR-03</td>
+<td>Đánh giá điều kiện hủy (PromQL hoặc tín hiệu canary, với thời lượng <code>for:</code>). Khi hủy, RECOVER vẫn chạy</td>
+<td>M</td>
+<td>M1</td>
+</tr>
+<tr>
+<td>FR-04</td>
+<td><code>--dry-run</code>: phân giải và kiểm tra mọi thứ, liên hệ injector ở chế độ chỉ đọc, không gây lỗi</td>
+<td>S</td>
+<td>M1</td>
+</tr>
+<tr>
+<td>FR-05</td>
+<td>Nhiều lỗi trong một thí nghiệm theo một dòng thời gian. Chiến dịch với số lần lặp và quét seed</td>
+<td>S</td>
+<td>M3</td>
+</tr>
+<tr>
+<td>FR-06</td>
+<td>CLI tức thời <code>inject</code>, <code>recover</code>, <code>panic</code>, <code>faults list</code></td>
+<td>M</td>
+<td>M1</td>
+</tr>
+<tr>
+<td>FR-07</td>
+<td>Ghi một thư mục run đầy đủ (spec đã phân giải, sự kiện, kết quả canary, ảnh chụp metric, tóm tắt)</td>
+<td>M</td>
+<td>M1</td>
+</tr>
+</tbody>
+</table>
+<h3 id="loi-fault">Lỗi (fault)<a class="headerlink" href="#loi-fault" title="Permanent link">#</a></h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Yêu cầu</th>
+<th>Ưu tiên</th>
+<th>Milestone</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FR-10</td>
+<td>Lỗi API: độ trễ và lỗi trả về (M); cắt stream (S); sửa request im lặng (S)</td>
+<td>M/S</td>
+<td>M1/M2</td>
+</tr>
+<tr>
+<td>FR-11</td>
+<td>Lỗi hạ tầng: kill tiến trình (M); pause tiến trình (S); trễ/mất gói mạng (S); kill pod (S)</td>
+<td>M/S</td>
+<td>M1/M3</td>
+</tr>
+<tr>
+<td>FR-12</td>
+<td>Lỗi GPU: chiếm dụng tính toán (M); áp lực bộ nhớ (S); giới hạn xung/công suất (S)</td>
+<td>M/S</td>
+<td>M1/M3</td>
+</tr>
+<tr>
+<td>FR-13</td>
+<td>Lỗi trạng thái mô hình bên trong vLLM: lật bit trọng số, lật bit KV cache, làm hỏng prefix cache (M); nhiễu activation (C)</td>
+<td>M/C</td>
+<td>M2</td>
+</tr>
+<tr>
+<td>FR-14</td>
+<td>Lỗi truyền thông với TP=2: rank chậm (straggler), trễ all-reduce (S); làm hỏng all-reduce (C)</td>
+<td>S/C</td>
+<td>M3</td>
+</tr>
+<tr>
+<td>FR-15</td>
+<td>Chọn bit theo dtype: bit dấu, MSB của số mũ, số mũ, phần định trị, ngẫu nhiên, chỉ số tường minh</td>
+<td>M</td>
+<td>M2</td>
+</tr>
+<tr>
+<td>FR-16</td>
+<td>Bộ chọn cho lỗi mô hình: layer, K/V, số lượng hoặc id block, số phần tử, rank, request mục tiêu (bất kỳ, canary, không phải canary)</td>
+<td>M</td>
+<td>M2</td>
+</tr>
+<tr>
+<td>FR-17</td>
+<td>Registry lỗi có cơ chế khám phá qua Python entry point (lỗi của bên thứ ba)</td>
+<td>S</td>
+<td>M1</td>
+</tr>
+</tbody>
+</table>
+<h3 id="an-toan">An toàn<a class="headerlink" href="#an-toan" title="Permanent link">#</a></h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Yêu cầu</th>
+<th>Ưu tiên</th>
+<th>Milestone</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FR-20</td>
+<td>Lab guard: injector từ chối trừ khi lab mode đang bật và mục tiêu nằm trong allow-list (k8s: cả nhãn namespace)</td>
+<td>M</td>
+<td>M1</td>
+</tr>
+<tr>
+<td>FR-21</td>
+<td>Mỗi lỗi có một TTL lease với heartbeat. Injector tự khôi phục khi lease hết hạn (dead-man switch: cơ chế tự ngắt khi mất tín hiệu từ người điều khiển)</td>
+<td>M</td>
+<td>M1</td>
+</tr>
+<tr>
+<td>FR-22</td>
+<td>Khôi phục idempotent (gọi nhiều lần cho cùng kết quả). Lỗi đảo ngược được phải khôi phục trạng thái gốc chính xác từng bit từ undo log</td>
+<td>M</td>
+<td>M1/M2</td>
+</tr>
+<tr>
+<td>FR-23</td>
+<td>Panic: khôi phục mọi lỗi trên mọi injector đã biết</td>
+<td>M</td>
+<td>M1</td>
+</tr>
+<tr>
+<td>FR-24</td>
+<td>Audit log chỉ-ghi-thêm cho mọi lần inject và recover (ai, cái gì, tham số, seed, kết quả)</td>
+<td>M</td>
+<td>M1</td>
+</tr>
+<tr>
+<td>FR-25</td>
+<td>Các thay đổi trạng thái máy (xung, công suất, tc) được lưu xuống trước khi áp dụng, để việc khôi phục vẫn đúng sau khi crash</td>
+<td>S</td>
+<td>M3</td>
+</tr>
+</tbody>
+</table>
+<h3 id="canary-phat-hien">Canary &amp; phát hiện<a class="headerlink" href="#canary-phat-hien" title="Permanent link">#</a></h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Yêu cầu</th>
+<th>Ưu tiên</th>
+<th>Milestone</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FR-30</td>
+<td>Probe C-01 <code>golden_exact</code> với so khớp chính xác, regex, số và JSON</td>
+<td>M</td>
+<td>M1</td>
+</tr>
+<tr>
+<td>FR-31</td>
+<td>Probe C-02 <code>logprob_fingerprint</code> dùng prompt logprob, so với một baseline đã hiệu chỉnh</td>
+<td>M</td>
+<td>M1</td>
+</tr>
+<tr>
+<td>FR-32</td>
+<td>Probe C-03 <code>prefix_differential</code>: cache hit so với cache miss bị ép bằng <code>cache_salt</code> trên các prefix nóng</td>
+<td>M</td>
+<td>M2</td>
+</tr>
+<tr>
+<td>FR-33</td>
+<td>Probe C-05 <code>echo_checksum</code> không cần baseline</td>
+<td>S</td>
+<td>M1</td>
+</tr>
+<tr>
+<td>FR-34</td>
+<td>Probe C-04 <code>cross_replica</code> so sánh các replica và khoanh vùng replica lỗi</td>
+<td>S</td>
+<td>M3</td>
+</tr>
+<tr>
+<td>FR-35</td>
+<td>Bộ dựng golden set: sinh ứng viên, chọn probe biên độ cao, hiệu chỉnh dưới tải, file meta đi kèm</td>
+<td>M</td>
+<td>M1</td>
+</tr>
+<tr>
+<td>FR-36</td>
+<td>Bộ phát hiện: ngưỡng (M), EWMA (M), CUSUM (S), với debounce <code>for:</code></td>
+<td>M/S</td>
+<td>M2</td>
+</tr>
+<tr>
+<td>FR-37</td>
+<td>Dịch vụ canary chạy lâu dài với <code>/metrics</code> và <code>/v1/canary/status</code></td>
+<td>M</td>
+<td>M1</td>
+</tr>
+<tr>
+<td>FR-38</td>
+<td>Bộ lập lịch với chu kỳ, độ lệch ngẫu nhiên (jitter) và ngân sách token riêng cho từng bộ probe</td>
+<td>S</td>
+<td>M2</td>
+</tr>
+<tr>
+<td>FR-39</td>
+<td>Từ chối chạy một bộ probe có meta (mô hình, phiên bản engine, dtype) không khớp với mục tiêu</td>
+<td>S</td>
+<td>M2</td>
+</tr>
+</tbody>
+</table>
+<h3 id="observability-tai-bao-cao">Observability, tải, báo cáo<a class="headerlink" href="#observability-tai-bao-cao" title="Permanent link">#</a></h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Yêu cầu</th>
+<th>Ưu tiên</th>
+<th>Milestone</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FR-40</td>
+<td>Metric Prometheus như liệt kê trong <a href="03-architecture.html#metrics">03-architecture.md</a></td>
+<td>M</td>
+<td>M1</td>
+</tr>
+<tr>
+<td>FR-41</td>
+<td>Dashboard Grafana với các hàng "Classic health" và "Canary truth" tách riêng</td>
+<td>M</td>
+<td>M1</td>
+</tr>
+<tr>
+<td>FR-42</td>
+<td>Annotation Grafana cho các sự kiện inject, recover và cảnh báo</td>
+<td>S</td>
+<td>M2</td>
+</tr>
+<tr>
+<td>FR-43</td>
+<td>Báo cáo HTML + JSON với dòng thời gian, bảng phát hiện và kết luận (<code>SILENT_DETECTED</code>, …)</td>
+<td>M</td>
+<td>M3</td>
+</tr>
+<tr>
+<td>FR-50</td>
+<td>Bộ sinh tải: mẫu hằng số, Poisson và bùng nổ (burst); bộ dữ liệu có sẵn; streaming; có seed</td>
+<td>M</td>
+<td>M1</td>
+</tr>
+<tr>
+<td>FR-51</td>
+<td>Ghi lại output tham chiếu khi không có lỗi, để đo độ lệch trong lúc có lỗi</td>
+<td>S</td>
+<td>M2</td>
+</tr>
+</tbody>
+</table>
+<h3 id="nen-tang-anh-gia">Nền tảng &amp; đánh giá<a class="headerlink" href="#nen-tang-anh-gia" title="Permanent link">#</a></h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Yêu cầu</th>
+<th>Ưu tiên</th>
+<th>Milestone</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FR-60</td>
+<td>Lab stack bằng Docker Compose (vLLM + Prometheus + Grafana + DCGM exporter)</td>
+<td>M</td>
+<td>M0</td>
+</tr>
+<tr>
+<td>FR-61</td>
+<td>Image engine có cài plugin; image cho các injector</td>
+<td>M</td>
+<td>M2</td>
+</tr>
+<tr>
+<td>FR-62</td>
+<td>Triển khai k3s (kustomize) với node agent chạy dạng DaemonSet</td>
+<td>S</td>
+<td>M3</td>
+</tr>
+<tr>
+<td>FR-63</td>
+<td>Hành động k8s: kill pod, chaos mạng trong namespace của pod</td>
+<td>S</td>
+<td>M3</td>
+</tr>
+<tr>
+<td>FR-70</td>
+<td>Bộ chạy chiến dịch + đo thiệt hại (độ giảm độ chính xác tác vụ / độ lệch output)</td>
+<td>M</td>
+<td>M4</td>
+</tr>
+<tr>
+<td>FR-71</td>
+<td>Công cụ nghiên cứu độ nhạy (vị trí bit × layer × tensor)</td>
+<td>C</td>
+<td>M4</td>
+</tr>
+<tr>
+<td>FR-80</td>
+<td>Giao diện web tùy biến</td>
+<td>W</td>
+<td>n/a</td>
+</tr>
+<tr>
+<td>FR-81</td>
+<td>Engine khác ngoài vLLM</td>
+<td>W</td>
+<td>n/a</td>
+</tr>
+</tbody>
+</table>
+<h2 id="yeu-cau-phi-chuc-nang">Yêu cầu phi chức năng<a class="headerlink" href="#yeu-cau-phi-chuc-nang" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Hạng mục</th>
+<th>Yêu cầu</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NFR-01</td>
+<td>An toàn</td>
+<td>Sau khi mất bộ điều khiển, mọi lỗi được khôi phục trong vòng TTL + 10 s. Sau <code>panic</code>, không lỗi nào còn hoạt động (có test).</td>
+</tr>
+<tr>
+<td>NFR-02</td>
+<td>Tái lập</td>
+<td>Cùng spec + seed + trạng thái engine cho ra cùng mục tiêu lỗi (block, phần tử, bit). Seed luôn được ghi lại.</td>
+</tr>
+<tr>
+<td>NFR-03</td>
+<td>Chi phí</td>
+<td>Khi không có lỗi nào hoạt động: proxy thêm ≤ 2 ms p50 / ≤ 5 ms p99 độ trễ; engine plugin làm giảm ≤ 1 % throughput. Canary ở tần suất mặc định tốn ≤ 5 % throughput.</td>
+</tr>
+<tr>
+<td>NFR-04</td>
+<td>Chất lượng phát hiện</td>
+<td>Các mục tiêu trong charter (O2) được đánh giá và báo cáo trung thực, kể cả những lần bỏ sót.</td>
+</tr>
+<tr>
+<td>NFR-05</td>
+<td>Tính di động</td>
+<td>Control plane là Python thuần và chạy trên Linux, macOS và Windows. Injector chạy trên Linux + NVIDIA. Kiểm chứng trên một GPU 24 GB.</td>
+</tr>
+<tr>
+<td>NFR-06</td>
+<td>Tính dễ dùng</td>
+<td>Quickstart ≤ 15 phút (không tính thời gian tải mô hình). Mọi lỗi CLI đều nêu nguyên nhân và cách sửa.</td>
+</tr>
+<tr>
+<td>NFR-07</td>
+<td>Khả năng bảo trì</td>
+<td>ruff sạch, mypy strict (trừ <code>integrations/</code>), unit coverage ≥ 70 % cho các package thuần, README của module luôn cập nhật.</td>
+</tr>
+<tr>
+<td>NFR-08</td>
+<td>Tương thích</td>
+<td>Đúng một phiên bản vLLM được ghim cho mỗi bản phát hành, với quy trình nâng cấp có tài liệu (chạy lại kiểm tra spike + test GPU).</td>
+</tr>
+<tr>
+<td>NFR-09</td>
+<td>Bảo mật</td>
+<td>FCP yêu cầu bearer token và chỉ bind vào 127.0.0.1 trừ khi được cấu hình khác. Không có bí mật trong log hay báo cáo.</td>
+</tr>
+<tr>
+<td>NFR-10</td>
+<td>Tài liệu</td>
+<td>MD là nguồn sự thật, HTML được sinh ra, và CI báo lỗi khi hai bên lệch nhau. Mọi thay đổi hợp đồng đều cập nhật tài liệu tương ứng.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="rang-buoc">Ràng buộc<a class="headerlink" href="#rang-buoc" title="Permanent link">#</a></h2>
+<ul>
+<li>Lịch 14 tuần, một developer, ngân sách GPU hạn chế.</li>
+<li>Nội bộ vLLM thay đổi giữa các phiên bản, nên phần tích hợp được cô lập trong <code>integrations/vllm</code> và ghim phiên bản.</li>
+<li>Điều khiển xung và công suất GPU cần quyền root trên máy vật lý, điều mà GPU thuê dạng container thường không cho phép.</li>
+<li>Mô hình: ưu tiên mô hình có giấy phép dễ dãi (ví dụ Qwen2.5 Instruct, Apache-2.0) để demo và dữ liệu công bố không có rủi ro giấy phép.</li>
+</ul>
+<h2 id="truy-vet-tom-tat">Truy vết (tóm tắt)<a class="headerlink" href="#truy-vet-tom-tat" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Nhóm yêu cầu</th>
+<th>Package</th>
+<th>Thẻ</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FR-01..07</td>
+<td><code>spec</code>, <code>orchestrator</code>, <code>cli</code></td>
+<td>LC-010, LC-014, LC-015, LC-044</td>
+</tr>
+<tr>
+<td>FR-10..17</td>
+<td><code>faults/*</code>, <code>proxy</code>, <code>node_agent</code>, <code>integrations/vllm</code>, <code>k8s</code></td>
+<td>LC-011, LC-016, LC-022, LC-030..036, LC-041..043</td>
+</tr>
+<tr>
+<td>FR-20..25</td>
+<td><code>safety</code>, <code>control</code></td>
+<td>LC-012, LC-013</td>
+</tr>
+<tr>
+<td>FR-30..39</td>
+<td><code>canary</code></td>
+<td>LC-018..020, LC-034, LC-035, LC-046</td>
+</tr>
+<tr>
+<td>FR-40..51</td>
+<td><code>observability</code>, <code>loadgen</code>, <code>report</code></td>
+<td>LC-017, LC-021, LC-045</td>
+</tr>
+<tr>
+<td>FR-60..71</td>
+<td><code>deploy</code>, <code>benchmarks</code></td>
+<td>LC-004, LC-040, LC-050..052</td>
+</tr>
+</tbody>
+</table></article>
+    <footer class="pager"><a class="prev" href="01-background-related-work.html">← 01 · Bối cảnh &amp; nghiên cứu liên quan</a><a class="next" href="03-architecture.html">03 · Kiến trúc →</a></footer>
+  </main>
+  <aside class="toc"><div class="toc">
+<ul>
+<li><a href="#tac-nhan">Tác nhân</a></li>
+<li><a href="#use-case">Use case</a></li>
+<li><a href="#yeu-cau-chuc-nang">Yêu cầu chức năng</a><ul>
+<li><a href="#spec-thi-nghiem-ieu-phoi">Spec thí nghiệm &amp; điều phối</a></li>
+<li><a href="#loi-fault">Lỗi (fault)</a></li>
+<li><a href="#an-toan">An toàn</a></li>
+<li><a href="#canary-phat-hien">Canary &amp; phát hiện</a></li>
+<li><a href="#observability-tai-bao-cao">Observability, tải, báo cáo</a></li>
+<li><a href="#nen-tang-anh-gia">Nền tảng &amp; đánh giá</a></li>
+</ul>
+</li>
+<li><a href="#yeu-cau-phi-chuc-nang">Yêu cầu phi chức năng</a></li>
+<li><a href="#rang-buoc">Ràng buộc</a></li>
+<li><a href="#truy-vet-tom-tat">Truy vết (tóm tắt)</a></li>
+</ul>
+</div>
+</aside>
+</div>
+<script type="module">
+  if (document.querySelector("pre.mermaid")) {
+    try {
+      const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs");
+      const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "neutral", securityLevel: "strict" });
+      await mermaid.run({ querySelector: "pre.mermaid" });
+    } catch (e) {
+      document.body.classList.add("mermaid-offline");
+    }
+  }
+</script>
+</body>
+</html>

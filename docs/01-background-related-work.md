@@ -1,3 +1,5 @@
+**English** | [Tiếng Việt](vi/01-background-related-work.md)
+
 # 01 · Background & related work
 
 > **Citations.** A reference is cited by its key in square brackets, for example [basiri2016chaos]. Every key has an entry in [`docs/references.bib`](references.bib), the single bibliography for these docs and the capstone reports. Each entry was checked on 2026-12-14 (authors, venue, year, DOI or link; card LC-002). To add a reference: open its DOI or publisher page, add the entry to the `.bib` file, cite it here, then run `uv run python scripts/check_citations.py --write`. `make docs-check` fails on a citation without an entry, an entry that nothing cites, or a stale References list.

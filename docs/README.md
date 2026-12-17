@@ -1,3 +1,5 @@
+**English** | [Tiếng Việt](vi/README.md)
+
 # LLM-Chaos documentation
 
 > Chaos engineering for LLM serving. LLM-Chaos injects realistic hardware and software faults into an inference stack (vLLM) and checks whether your monitoring would notice. Canary probes catch the *silent* failures that dashboards miss.
@@ -33,6 +35,10 @@ Other sections:
 - [Spikes](spikes/README.md): time-boxed investigations
 - [Vibe coding playbook](vibe/README.md) and [prompt library](vibe/prompt-library.md)
 - [Capstone report mapping](capstone/report-mapping.md): how these docs map to the capstone reports
+
+## Translations
+
+Vietnamese versions live in [`vi/`](vi/README.md), with the same file names, and the root README has `README.vi.md`. English is the original and the source of truth. Every translated page starts with a line that links to its other version, and the HTML site has an EN | VI switch on every page. `make docs-check` fails on a translation with no English original, a missing or wrong switch line, a broken link in a Vietnamese page, or a References list that differs from the English one (LC-056).
 
 ## ID conventions
 
