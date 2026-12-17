@@ -34,7 +34,8 @@ Mỗi thẻ được viết sao cho một người **hoặc một AI agent** có
 | LC-020 | Probe logprob fingerprint + hiệu chỉnh | M1 | R3 | M | LC-019 |
 | LC-021 | Registry metric + dashboard Grafana v1 | M1 | R4 | M | LC-004 |
 | LC-022 | Node agent v1 (tiến trình + GPU hog/bộ nhớ) | M1 | R4 | M | LC-012, LC-007 |
-| LC-023 | Demo tích hợp M1 | M1 | R5 | S | LC-014..022 |
+| LC-023 | Demo tích hợp M1 | M1 | R5 | S | LC-014..022, LC-024 |
+| LC-024 | Baseline cổ điển B1/B2 + verdict của run | M1 | R5 | M | LC-014, LC-021 |
 | LC-030 | Khung engine plugin + engine image | M2 | R2 | L | LC-005, LC-012 |
 | LC-031 | `model.weight_bitflip` | M2 | R2 | M | LC-030 |
 | LC-032 | `model.kv_bitflip` | M2 | R2 | L | LC-030 |
@@ -234,6 +235,14 @@ Mỗi thẻ được viết sao cho một người **hoặc một AI agent** có
 `M1` · R4 · M
 
 - **Nghiệm thu:** một dịch vụ FCP với `infra.process_kill`, `infra.process_pause`, `gpu.compute_hog` và `gpu.memory_pressure`. Lỗi tiến trình được test trên một tiến trình con giả (chỉ CPU). Các lỗi GPU có test `gpu`.
+
+### LC-024 · Baseline cổ điển B1/B2 + verdict của run
+
+`M1` · R5 · M
+
+- **Mục tiêu:** phần "giám sát cổ điển" của một run ([07](../07-evaluation-plan.md#baselines-what-classic-monitoring-means)) và verdict của run, để LC-023 có thể cho ra `LOUD_DETECTED`. LC-014 để `summary.verdict` là `ABORTED` hoặc `null` cho thẻ này.
+- **Chạm tới:** `src/llm_chaos/orchestrator/` (một bộ theo dõi baseline chạy từ STEADY_STATE đến VERIFY), `orchestrator/summary.py`, `observability/prometheus.py` nếu cần range query, README của orchestrator, `docs/07-evaluation-plan.md`.
+- **Nghiệm thu:** B1 (`GET /health` của engine lỗi 3 lần liên tiếp) và B2 (tỉ lệ 5xx của proxy > 5 % trong 1 phút, hoặc p99 latency e2e > 2 lần p99 lúc steady state, qua PromQL trên `llmchaos_proxy_*`) được đánh giá mỗi `evalInterval`. Cảnh báo của chúng được ghi vào `events.jsonl` và `summary.json` (`classicAlerts`, kèm TTD). Verdict là `ABORTED`, `LOUD_DETECTED` (một cảnh báo cổ điển đã bật trong lúc có lỗi) hoặc `SILENT_DETECTED` (chỉ cảnh báo canary bật); khi chưa có phép đo tác hại của LC-050, một run không có cảnh báo nào vẫn để `null` kèm ghi chú. Test tích hợp: `api.latency` cho `LOUD_DETECTED`, và fake engine ở chế độ `corrupt` cho `SILENT_DETECTED`.
 
 ### LC-023 · Demo tích hợp M1
 

@@ -242,7 +242,15 @@
 <td>M1</td>
 <td>R5</td>
 <td>S</td>
-<td>LC-014..022</td>
+<td>LC-014..022, LC-024</td>
+</tr>
+<tr>
+<td>LC-024</td>
+<td>Baseline cổ điển B1/B2 + verdict của run</td>
+<td>M1</td>
+<td>R5</td>
+<td>M</td>
+<td>LC-014, LC-021</td>
 </tr>
 <tr>
 <td>LC-030</td>
@@ -589,6 +597,13 @@
 <ul>
 <li><strong>Nghiệm thu:</strong> một dịch vụ FCP với <code>infra.process_kill</code>, <code>infra.process_pause</code>, <code>gpu.compute_hog</code> và <code>gpu.memory_pressure</code>. Lỗi tiến trình được test trên một tiến trình con giả (chỉ CPU). Các lỗi GPU có test <code>gpu</code>.</li>
 </ul>
+<h3 id="lc-024-baseline-co-ien-b1b2-verdict-cua-run">LC-024 · Baseline cổ điển B1/B2 + verdict của run<a class="headerlink" href="#lc-024-baseline-co-ien-b1b2-verdict-cua-run" title="Permanent link">#</a></h3>
+<p><code>M1</code> · R5 · M</p>
+<ul>
+<li><strong>Mục tiêu:</strong> phần "giám sát cổ điển" của một run (<a href="../07-evaluation-plan.html#baselines-what-classic-monitoring-means">07</a>) và verdict của run, để LC-023 có thể cho ra <code>LOUD_DETECTED</code>. LC-014 để <code>summary.verdict</code> là <code>ABORTED</code> hoặc <code>null</code> cho thẻ này.</li>
+<li><strong>Chạm tới:</strong> <code>src/llm_chaos/orchestrator/</code> (một bộ theo dõi baseline chạy từ STEADY_STATE đến VERIFY), <code>orchestrator/summary.py</code>, <code>observability/prometheus.py</code> nếu cần range query, README của orchestrator, <code>docs/07-evaluation-plan.md</code>.</li>
+<li><strong>Nghiệm thu:</strong> B1 (<code>GET /health</code> của engine lỗi 3 lần liên tiếp) và B2 (tỉ lệ 5xx của proxy &gt; 5 % trong 1 phút, hoặc p99 latency e2e &gt; 2 lần p99 lúc steady state, qua PromQL trên <code>llmchaos_proxy_*</code>) được đánh giá mỗi <code>evalInterval</code>. Cảnh báo của chúng được ghi vào <code>events.jsonl</code> và <code>summary.json</code> (<code>classicAlerts</code>, kèm TTD). Verdict là <code>ABORTED</code>, <code>LOUD_DETECTED</code> (một cảnh báo cổ điển đã bật trong lúc có lỗi) hoặc <code>SILENT_DETECTED</code> (chỉ cảnh báo canary bật); khi chưa có phép đo tác hại của LC-050, một run không có cảnh báo nào vẫn để <code>null</code> kèm ghi chú. Test tích hợp: <code>api.latency</code> cho <code>LOUD_DETECTED</code>, và fake engine ở chế độ <code>corrupt</code> cho <code>SILENT_DETECTED</code>.</li>
+</ul>
 <h3 id="lc-023-demo-tich-hop-m1">LC-023 · Demo tích hợp M1<a class="headerlink" href="#lc-023-demo-tich-hop-m1" title="Permanent link">#</a></h3>
 <p><code>M1</code> · R5 · S · <code>[human-run]</code></p>
 <ul>
@@ -754,6 +769,7 @@
 <li><a href="#lc-020-probe-logprob-fingerprint-hieu-chinh">LC-020 · Probe logprob fingerprint + hiệu chỉnh</a></li>
 <li><a href="#lc-021-registry-metric-dashboard-grafana-v1">LC-021 · Registry metric + dashboard Grafana v1</a></li>
 <li><a href="#lc-022-node-agent-v1">LC-022 · Node agent v1</a></li>
+<li><a href="#lc-024-baseline-co-ien-b1b2-verdict-cua-run">LC-024 · Baseline cổ điển B1/B2 + verdict của run</a></li>
 <li><a href="#lc-023-demo-tich-hop-m1">LC-023 · Demo tích hợp M1</a></li>
 </ul>
 </li>
