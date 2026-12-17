@@ -8,7 +8,7 @@ This package turns a run directory into `summary.json` (machine-readable) and `r
 
 ## `summary.json` (draft)
 
-LC-014 writes the first version (`RunSummary` in `orchestrator/summary.py`, camelCase keys). LC-024 adds the classic alerts and the verdict; this card adds `impact`.
+LC-014 writes the first version (`RunSummary` in `orchestrator/summary.py`, camelCase keys), and LC-024 adds `classicAlerts`, `steadyStateP99S`, `verdict` and `verdictNote`. This card adds `impact`. The example below is still the target shape, in snake_case.
 
 ```json
 {

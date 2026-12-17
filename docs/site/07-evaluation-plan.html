@@ -164,6 +164,8 @@
 </tr>
 </tbody>
 </table>
+<p>An alert counts when it <strong>fires</strong> after the first injection and before the end of VERIFY. The window runs past the fault's end because B2 reads 1 m rates and lags behind. An alert that was already firing before the first injection does not count. An aborted run gets <code>ABORTED</code>.</p>
+<p>Until the harm measurement exists (LC-050), the orchestrator (<code>orchestrator/verdict.py</code>) gives <code>LOUD_DETECTED</code>, gives <code>SILENT_DETECTED</code> with a note that severity ≥ S1 is assumed, and leaves the verdict <code>null</code> with a note when no alert fired, because <code>NO_EFFECT</code> and <code>SILENT_MISSED</code> cannot be told apart yet.</p>
 <h2 id="baselines-what-classic-monitoring-means">Baselines (what "classic monitoring" means)<a class="headerlink" href="#baselines-what-classic-monitoring-means" title="Permanent link">#</a></h2>
 <table>
 <thead>
@@ -196,6 +198,14 @@
 </tr>
 </tbody>
 </table>
+<p><strong>How B1 and B2 run (LC-024).</strong> The orchestrator evaluates them at every <code>evalInterval</code> from STEADY_STATE to the end of VERIFY (<code>orchestrator/baselines.py</code>), and each rule is its own alert with its own TTD:</p>
+<ul>
+<li><code>B1-health</code> fires on the third failed <code>GET &lt;engine.baseUrl&gt;/health</code> in a row (a timeout, a refused connection or a non-2xx answer), and the next success clears it.</li>
+<li><code>B2-error-rate</code> is <code>sum(rate(llmchaos_proxy_requests_total{code=~"5.."}[1m])) / sum(rate(llmchaos_proxy_requests_total[1m])) &gt; 0.05</code>.</li>
+<li><code>B2-p99-latency</code> compares <code>histogram_quantile(0.99, sum by (le) (rate(llmchaos_proxy_latency_seconds_bucket[1m])))</code> with 2× the same quantile read over the whole steady state at its end.</li>
+<li>B2 counts all proxy traffic, canary included, and needs <code>targets.proxy</code> and <code>targets.prometheus</code>. An evaluation without data (no traffic, Prometheus unreachable) leaves an alert as it was. Without a steady-state p99, the latency rule is off for the run.</li>
+</ul>
+<p>B3 and B4 are not implemented yet.</p>
 <p>Simulated bit flips do not raise ECC or XID events, so B4 cannot detect them by construction. This is realistic for SDC, which by definition escapes hardware checks, and it is stated as a threat to validity.</p>
 <h2 id="campaign-matrix-v1">Campaign matrix (v1)<a class="headerlink" href="#campaign-matrix-v1" title="Permanent link">#</a></h2>
 <table>

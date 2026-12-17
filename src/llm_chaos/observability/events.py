@@ -75,19 +75,21 @@ class FaultRecovered(_Event):
 
 
 class AlertFired(_Event):
-    """A canary detector started firing."""
+    """A detector started firing: a canary detector, or a classic baseline (B1, B2)."""
 
     type: Literal["AlertFired"] = "AlertFired"
     detector: str
     target: str
+    source: Literal["canary", "classic"] = "canary"
 
 
 class AlertCleared(_Event):
-    """A canary detector stopped firing."""
+    """A detector stopped firing."""
 
     type: Literal["AlertCleared"] = "AlertCleared"
     detector: str
     target: str
+    source: Literal["canary", "classic"] = "canary"
 
 
 class ConditionResult(_Event):

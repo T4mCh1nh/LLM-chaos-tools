@@ -20,8 +20,6 @@ from pathlib import Path
 from llm_chaos.control import FcpClient
 from llm_chaos.errors import FcpError, LLMChaosError
 from llm_chaos.observability.events import (
-    AlertCleared,
-    AlertFired,
     ConditionResult,
     FaultInjected,
     LoadSkipped,
@@ -29,6 +27,7 @@ from llm_chaos.observability.events import (
     RunAborted,
 )
 from llm_chaos.observability.prometheus import PrometheusClient
+from llm_chaos.orchestrator.baselines import AlertBook, ClassicMonitor
 from llm_chaos.orchestrator.conditions import (
     CanarySource,
     ConditionReader,
@@ -42,7 +41,6 @@ from llm_chaos.orchestrator.errors import PrecheckError
 from llm_chaos.orchestrator.faults import FaultDriver, FaultRun
 from llm_chaos.orchestrator.rundir import RunDirectory, run_id_for
 from llm_chaos.orchestrator.summary import (
-    AlertSummary,
     ConditionSummary,
     FaultSummary,
     PhaseTime,
@@ -56,6 +54,7 @@ from llm_chaos.orchestrator.targets import (
     injector_endpoints,
 )
 from llm_chaos.orchestrator.timeline import observe_end, plan_faults
+from llm_chaos.orchestrator.verdict import decide
 from llm_chaos.safety import AuditLog, LabGuard, default_actor
 from llm_chaos.spec import Condition, Experiment
 
@@ -125,7 +124,8 @@ class _Run:
     canary: CanarySource | None = None
     reader: ConditionReader = field(init=False)
     prometheus: PrometheusClient | None = None
-    open_alerts: dict[str, AlertSummary] = field(default_factory=dict)
+    classic: ClassicMonitor | None = None
+    canary_book: AlertBook = field(init=False)
     driver: FaultDriver = field(init=False)
 
     def __post_init__(self) -> None:
@@ -144,6 +144,7 @@ class _Run:
             started_at=started,
         )
         self.reader = ConditionReader(None, None)
+        self.canary_book = AlertBook("canary", self.summary.canary_alerts, self.dir.emit, self.ttd)
         audit = AuditLog(cfg.audit_path) if cfg.audit_path is not None else None
         self.driver = FaultDriver(
             self.exp.metadata.name, self.clients, self.dir.emit, audit, default_actor()
@@ -250,6 +251,14 @@ class _Run:
             await stack.enter_async_context(runner)
             self.canary = EmbeddedCanary(runner)
         self.reader = ConditionReader(self.canary, self.prometheus)
+        proxy = spec.targets.proxy
+        self.classic = ClassicMonitor(
+            spec.targets.engine.base_url.rstrip("/") + "/health",
+            conn.health,
+            self.prometheus,
+            proxy.base_url if proxy is not None else None,
+            AlertBook("classic", self.summary.classic_alerts, self.dir.emit, self.ttd),
+        )
         if spec.load is not None:
             if self.orch.load_driver is None:
                 reason = "load generation comes with LC-017"
@@ -275,6 +284,9 @@ class _Run:
             await self.evaluate(trackers)
             if self.clock() >= deadline:
                 break
+        if self.classic is not None:
+            p99 = await self.classic.capture_steady_p99(ss.duration.total_seconds())
+            self.summary.steady_state_p99_s = p99
         failed = []
         for tr in trackers:
             holds = tr.window_holds(self.clock())
@@ -383,21 +395,12 @@ class _Run:
         await self.poll_alerts()
 
     async def poll_alerts(self) -> None:
-        if self.canary is None:
-            return
-        target = self.canary.target
-        for name, firing in (await self.canary.alerts()).items():
-            now = datetime.now(UTC)
-            if firing and name not in self.open_alerts:
-                alert = AlertSummary(
-                    detector=name, target=target, fired_at=now, ttd_s=self.ttd(now)
-                )
-                self.open_alerts[name] = alert
-                self.summary.canary_alerts.append(alert)
-                self.dir.emit(AlertFired(detector=name, target=target))
-            elif not firing and name in self.open_alerts:
-                self.open_alerts.pop(name).cleared_at = now
-                self.dir.emit(AlertCleared(detector=name, target=target))
+        if self.canary is not None:
+            target = self.canary.target
+            for name, firing in (await self.canary.alerts()).items():
+                self.canary_book.update(name, target, firing)
+        if self.classic is not None:
+            await self.classic.poll()
 
     def ttd(self, now: datetime) -> float | None:
         injected = [f.injected_at for f in self.summary.faults if f.injected_at is not None]
@@ -420,12 +423,11 @@ class _Run:
         logger.warning("run aborted", extra={"phase": phase, "reason": reason})
         self.summary.outcome = "aborted"
         self.summary.abort_reason = reason
-        self.summary.verdict = "ABORTED"
-        self.summary.verdict_note = None
         self.dir.emit(RunAborted(phase=phase, reason=reason))
 
     async def finish(self) -> None:
         self.summary.finished_at = datetime.now(UTC)
+        self.summary.verdict, self.summary.verdict_note = decide(self.summary)
         self.dir.write_summary(self.summary)
         self.dir.close()
         for client in self.clients.values():

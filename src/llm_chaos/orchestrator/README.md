@@ -1,6 +1,6 @@
 # `llm_chaos.orchestrator`: experiment runner
 
-> Status: v1 implemented (LC-014): one experiment, proxy and node faults, embedded or external canary, PromQL conditions · Cards: LC-014 (v1), LC-024 (verdict), LC-044 (v2) · Owner: R1
+> Status: v1 implemented (LC-014): one experiment, proxy and node faults, embedded or external canary, PromQL conditions; classic baselines B1/B2 and the verdict (LC-024) · Cards: LC-014 (v1), LC-024 (verdict), LC-044 (v2) · Owner: R1
 
 ## Purpose
 
@@ -65,16 +65,37 @@ runs/<UTC timestamp>_<experiment-name>/      (a second run in the same second ge
 
 Every file is camelCase JSON. The fault ids are `<experiment>/<fault>/<run id>`, and each fault's seed is derived from the spec seed and the fault name (`timeline.fault_seed`). The orchestrator also appends its `inject` and `recover` records to `runs/audit.jsonl` (component `orchestrator`).
 
-`summary.verdict` is `ABORTED` for an aborted run. Otherwise it is `null` with a `verdictNote`: the other verdicts (`LOUD_DETECTED`, `SILENT_DETECTED`, …) need the classic baselines B1/B2 of docs/07, which come with **LC-024**.
+## Classic baselines and the verdict (LC-024)
+
+From STEADY_STATE to the end of VERIFY, every `evalInterval` also evaluates the classic baselines of [docs/07](../../../docs/07-evaluation-plan.md#baselines-what-classic-monitoring-means) (`baselines.py`):
+
+| Alert | Fires when | Needs |
+|---|---|---|
+| `B1-health` | `GET <engine.baseUrl>/health` failed 3 times in a row | nothing |
+| `B2-error-rate` | the proxy's 5xx share over 1 m is above 5 % | `targets.proxy`, `targets.prometheus` |
+| `B2-p99-latency` | the proxy's p99 over 1 m is above 2× the steady-state p99 (`steadyStateP99S`) | the same, and traffic during the steady state |
+
+Their alerts go into `classicAlerts` and the canary detectors' into `canaryAlerts`, each with its TTD. The events are `AlertFired`/`AlertCleared` with `source: classic | canary`. B3 and B4 are not implemented.
+
+`verdict.decide` sets `summary.verdict`, counting only alerts that fired after the first injection:
+
+| Verdict | When | `verdictNote` |
+|---|---|---|
+| `ABORTED` | the run aborted | — |
+| `LOUD_DETECTED` | a classic alert fired | — |
+| `SILENT_DETECTED` | only a canary alert fired | severity ≥ S1 is assumed until LC-050 measures it |
+| `null` | no alert fired, a dry run, a refused PRECHECK | why: `NO_EFFECT` vs `SILENT_MISSED` needs LC-050 |
 
 ## Layout
 
 | Module | Role |
 |---|---|
 | `runner.py` | `Orchestrator`, `RunResult`: the phases |
-| `connectors.py` | `Connectors`: the FCP, canary, Prometheus and canary-status factories (the orchestrator imports no HTTP library); `LoadDriver` |
+| `connectors.py` | `Connectors`: the FCP, canary, Prometheus, canary-status and health-check factories (the orchestrator imports no HTTP library); `LoadDriver` |
 | `conditions.py` | `ConditionTracker` (the semantics above), `ConditionReader`, embedded and external canary sources |
 | `faults.py` | `FaultDriver`: inject, heartbeat, recover, audit |
+| `baselines.py` | `ClassicMonitor` (B1, B2) and `AlertBook` (alert transitions for both kinds) |
+| `verdict.py` | `decide(summary)`: the verdict and its note |
 | `timeline.py` | `plan_faults`: ids, seeds, offsets |
 | `targets.py` | v1 refusals, the lab guard on every host, `targets.json` |
 | `rundir.py`, `summary.py`, `config.py`, `errors.py` | the run directory, `summary.json`, settings, errors |
@@ -86,5 +107,5 @@ Every file is camelCase JSON. The fault ids are `<experiment>/<fault>/<run id>`,
 
 ## Tests
 
-- `tests/unit/orchestrator/`: the condition semantics, the timeline, the refusals and the guard, and the run directory.
-- `tests/integration/orchestrator/`: the whole flow against the fake engine and the real proxy with its FCP admin app, in-process. It covers the happy path, an abort by a canary condition and by PromQL, a failed steady state, a controller crash (recovered by the lease), a cancellation, the dry run and the PRECHECK refusals.
+- `tests/unit/orchestrator/`: the condition semantics, the timeline, the refusals and the guard, the run directory, the B1/B2 rules, the alert book and the verdict.
+- `tests/integration/orchestrator/`: the whole flow against the fake engine and the real proxy with its FCP admin app, in-process. It covers the happy path, an abort by a canary condition and by PromQL, a failed steady state, a controller crash (recovered by the lease), a cancellation, the dry run and the PRECHECK refusals. The verdicts: `api.latency` with a high p99 and a dead engine health check give `LOUD_DETECTED`, and a `corrupt` engine gives `SILENT_DETECTED`.

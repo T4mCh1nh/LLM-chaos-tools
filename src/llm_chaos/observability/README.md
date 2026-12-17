@@ -1,6 +1,6 @@
 # `llm_chaos.observability`: metrics, logs, events
 
-> Status: `metrics.py` holds the injector fault metrics (`FaultMetrics`, LC-012), the proxy metrics (`ProxyMetrics`, LC-016) and the canary metrics (`CanaryMetrics`, LC-019). `events.py` holds the typed run events and their JSONL sink, and `prometheus.py` an instant-query client (LC-014). Logging setup, more event sinks (LC-037) and range queries (LC-045) are not implemented · Cards: LC-012, LC-014, LC-016, LC-021, LC-037 · Owner: R4
+> Status: `metrics.py` holds the injector fault metrics (`FaultMetrics`, LC-012), the proxy metrics (`ProxyMetrics`, LC-016) and the canary metrics (`CanaryMetrics`, LC-019). `events.py` holds the typed run events and their JSONL sink, and `prometheus.py` an instant-query client (LC-014). `health.py` holds `check_health`, the `GET /health` check of baseline B1 (LC-024). Logging setup, more event sinks (LC-037) and range queries (LC-045) are not implemented · Cards: LC-012, LC-014, LC-016, LC-021, LC-037 · Owner: R4
 
 ## Responsibilities
 

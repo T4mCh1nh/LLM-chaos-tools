@@ -22,10 +22,11 @@ scrape_configs:
     static_configs:
       - targets: ["dcgm-exporter:9400"]
 
-  # TODO(LC-016): proxy admin port
-  # - job_name: llmchaos-proxy
-  #   static_configs:
-  #     - targets: ["host.docker.internal:9401"]
+  # The proxy's admin port serves /metrics; baseline B2 reads llmchaos_proxy_* (LC-024).
+  # The proxy runs only during experiments, so stack_check.sh reports it down as a warning.
+  - job_name: llmchaos-proxy
+    static_configs:
+      - targets: ["host.docker.internal:9401"]
 
   # TODO(LC-022): node agent
   # - job_name: llmchaos-node-agent

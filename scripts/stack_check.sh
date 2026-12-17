@@ -39,6 +39,7 @@ PY="${PY:-$(command -v python3 || command -v python || true)}"
 FAILED=0
 pass() { printf '  PASS  %s\n' "$*" | tee -a "$OUT/summary.txt"; }
 fail() { printf '  FAIL  %s\n' "$*" | tee -a "$OUT/summary.txt"; FAILED=1; }
+warn() { printf '  WARN  %s\n' "$*" | tee -a "$OUT/summary.txt"; }
 info() { printf '  info  %s\n' "$*" | tee -a "$OUT/summary.txt"; }
 section() { printf '\n== %s\n' "$*" | tee -a "$OUT/summary.txt"; }
 record() { printf '%s=%s\n' "$1" "$2" >>"$OUT/versions.env"; info "$1=$2"; }
@@ -102,6 +103,8 @@ check_prometheus() {
   while IFS= read -r line; do
     case "$line" in
       up\ *) pass "target ${line#up }" ;;
+      # llm-chaos services (the proxy) run only during experiments.
+      *\ llmchaos-*) warn "target is ${line%% *} (runs only during experiments): ${line#* }" ;;
       *) fail "target is ${line%% *}: ${line#* }" ;;
     esac
   done < <(json "$OUT/targets.json" \

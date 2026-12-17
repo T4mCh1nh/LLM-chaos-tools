@@ -200,7 +200,8 @@ def test_run_directory_layout_and_collisions(tmp_path: Path) -> None:
     summary = json.loads((first.path / "summary.json").read_text("utf-8"))
     assert summary["runId"] == run_id
     assert summary["verdict"] is None
-    assert "LC-024" in summary["verdictNote"]
+    assert summary["verdictNote"] is None
+    assert summary["classicAlerts"] == []
     assert json.loads((first.path / "targets.json").read_text("utf-8"))["runId"] == run_id
     with pytest.raises(ValueError, match="closed"):
         first.emit(PhaseChanged(phase="DONE"))

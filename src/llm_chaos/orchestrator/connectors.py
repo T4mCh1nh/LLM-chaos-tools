@@ -1,4 +1,4 @@
-"""How the orchestrator reaches the outside world: FCP, the canary, Prometheus, load.
+"""How the orchestrator reaches the outside world: FCP, the canary, Prometheus, health, load.
 
 The orchestrator imports no HTTP library itself (docs/03, "Layering rules"); it goes through
 these factories. Tests swap in factories that use in-process transports.
@@ -6,7 +6,7 @@ these factories. Tests swap in factories that use in-process transports.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass
 from pathlib import Path
@@ -14,6 +14,7 @@ from typing import Protocol
 
 from llm_chaos.canary import CanaryRunner, ProbeResult, fetch_status
 from llm_chaos.control import FcpClient
+from llm_chaos.observability.health import check_health
 from llm_chaos.observability.prometheus import PrometheusClient
 from llm_chaos.orchestrator.conditions import StatusReader
 from llm_chaos.spec import CanarySpec, LoadSpec
@@ -70,3 +71,4 @@ class Connectors:
     canary: CanaryFactory = _canary
     prometheus: Callable[[str], PrometheusClient] = PrometheusClient
     canary_status: StatusReader = fetch_status
+    health: Callable[[str], Awaitable[bool]] = check_health

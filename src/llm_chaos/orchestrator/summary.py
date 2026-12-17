@@ -21,8 +21,6 @@ Outcome = Literal["completed", "aborted", "precheck_failed", "dry_run"]
 """How the run ended. ``aborted`` covers a failed steady state, an abort condition, a failed
 inject and an interruption; RECOVER ran in every case."""
 
-VERDICT_NOTE = "verdict needs the classic baselines B1/B2 (LC-024)"
-
 
 class _Model(BaseModel):
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
@@ -58,7 +56,8 @@ class FaultSummary(_Model):
 
 
 class AlertSummary(_Model):
-    """One canary alert: when it fired, when it cleared, and its time to detect.
+    """One alert (canary detector or classic baseline): when it fired, when it cleared, and
+    its time to detect.
 
     Attributes:
         ttd_s: Seconds from the first fault injection to ``fired_at``; None if it fired
@@ -92,8 +91,13 @@ class RunSummary(_Model):
     """``summary.json``.
 
     Attributes:
-        verdict: ``ABORTED``, or None until LC-024 adds the classic baselines that the other
-            verdicts (``LOUD_DETECTED``, ``SILENT_DETECTED``, ...) need.
+        canary_alerts: Every firing of a canary detector.
+        classic_alerts: Every firing of a classic baseline (``B1-health``, ``B2-error-rate``,
+            ``B2-p99-latency``).
+        steady_state_p99_s: The proxy's p99 latency over the steady state, the reference of
+            ``B2-p99-latency``; None without a proxy, Prometheus or traffic.
+        verdict: From ``orchestrator.verdict.decide``; None when it needs the harm
+            measurement (LC-050), with ``verdict_note`` saying why.
     """
 
     experiment: str
@@ -107,7 +111,9 @@ class RunSummary(_Model):
     phases: list[PhaseTime] = Field(default_factory=list)
     faults: list[FaultSummary] = Field(default_factory=list)
     canary_alerts: list[AlertSummary] = Field(default_factory=list)
+    classic_alerts: list[AlertSummary] = Field(default_factory=list)
+    steady_state_p99_s: float | None = None
     conditions: list[ConditionSummary] = Field(default_factory=list)
     verify: VerifySummary | None = None
-    verdict: Literal["ABORTED"] | None = None
-    verdict_note: str | None = VERDICT_NOTE
+    verdict: Literal["ABORTED", "LOUD_DETECTED", "SILENT_DETECTED"] | None = None
+    verdict_note: str | None = None

@@ -19,6 +19,7 @@ import pytest
 from fakes.fake_engine import FakeEngine, create_fake_engine
 from llm_chaos.canary import CanaryRunner, ProbeResult
 from llm_chaos.control import FcpClient
+from llm_chaos.observability.health import check_health
 from llm_chaos.observability.prometheus import PrometheusClient
 from llm_chaos.orchestrator import Connectors, Orchestrator, OrchestratorConfig
 from llm_chaos.proxy import Proxy, ProxyConfig, build_proxy
@@ -68,12 +69,15 @@ class Router(httpx.AsyncBaseTransport):
 
 @dataclass
 class Prometheus:
-    """A fake Prometheus: ``values[query]`` is what an instant query returns (None = no data)."""
+    """A fake Prometheus: ``values[query]`` is what an instant query returns (None = no data),
+    or a function called at every query."""
 
-    values: dict[str, float | None] = field(default_factory=dict)
+    values: dict[str, float | Callable[[], float | None] | None] = field(default_factory=dict)
 
     def handle(self, request: httpx.Request) -> httpx.Response:
         value = self.values.get(request.url.params["query"])
+        if callable(value):
+            value = value()
         result = [] if value is None else [{"metric": {}, "value": [0, str(value)]}]
         data = {"resultType": "vector", "result": result}
         return httpx.Response(200, json={"status": "success", "data": data})
@@ -207,6 +211,9 @@ async def make_lab(tmp_path: Path) -> AsyncIterator[Callable[..., Lab]]:
                 window=timedelta(milliseconds=300),
             )
 
+        health_client = httpx.AsyncClient(transport=router)
+        clients.append(health_client)
+
         async def status(url: str) -> Any:
             raise AssertionError("no external canary in these tests")
 
@@ -215,6 +222,7 @@ async def make_lab(tmp_path: Path) -> AsyncIterator[Callable[..., Lab]]:
             canary=canary,
             prometheus=lambda url: PrometheusClient(url, transport=router),
             canary_status=status,
+            health=lambda url: check_health(url, client=health_client),
         )
         runs = tmp_path / "runs"
         audit = runs / "audit.jsonl"

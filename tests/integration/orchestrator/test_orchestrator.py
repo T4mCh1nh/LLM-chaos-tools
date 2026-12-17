@@ -6,12 +6,16 @@ import asyncio
 import json
 import time
 from collections.abc import Callable
+from datetime import timedelta
 
 import pytest
 import yaml
 
 from llm_chaos.orchestrator import PrecheckError, UnsupportedSpecError
+from llm_chaos.orchestrator.baselines import B1_HEALTH, B2_P99_LATENCY, p99_query
+from llm_chaos.orchestrator.verdict import NO_ALERT_NOTE, SILENT_NOTE
 from llm_chaos.safety import GuardRefusedError, LabGuard, read_audit_log
+from llm_chaos.spec import Experiment
 
 from .conftest import Lab, read_jsonl
 
@@ -34,9 +38,12 @@ async def test_happy_path_runs_every_phase_and_leaves_a_complete_run_directory(l
     result = await lab.orchestrator.run(lab.experiment())
     summary = result.summary
     assert summary.outcome == "completed"
+    # No alert fired: the verdict needs the harm measurement.
     assert summary.verdict is None
-    assert summary.verdict_note is not None
-    assert "LC-024" in summary.verdict_note
+    assert summary.verdict_note == NO_ALERT_NOTE
+    assert summary.classic_alerts == []
+    assert summary.canary_alerts == []
+    assert summary.steady_state_p99_s is None  # the fake Prometheus has no data
     events = read_jsonl(result.path / "events.jsonl")
     assert phases(events) == [
         "PRECHECK",
@@ -281,3 +288,68 @@ async def test_precheck_refuses_an_unreachable_injector(lab: Lab) -> None:
     lab.router.down.add("admin.test")
     with pytest.raises(PrecheckError, match="injector proxy"):
         await lab.orchestrator.run(lab.experiment())
+
+
+# --- classic baselines and the verdict (LC-024) ------------------------------------------
+
+
+def _longer_fault(exp: Experiment, duration_s: float) -> Experiment:
+    step = exp.spec.faults[0].model_copy(update={"duration": timedelta(seconds=duration_s)})
+    return exp.model_copy(update={"spec": exp.spec.model_copy(update={"faults": [step]})})
+
+
+async def test_gateway_latency_gives_loud_detected(lab: Lab) -> None:
+    lab.prometheus.values[p99_query("1s")] = 0.05  # the 0.4 s steady state rounds up to 1 s
+    lab.prometheus.values[p99_query()] = lambda: 0.5 if lab.fault_active else 0.05
+    result = await lab.orchestrator.run(lab.experiment())
+    summary = result.summary
+    assert summary.verdict == "LOUD_DETECTED"
+    assert summary.verdict_note is None
+    assert summary.steady_state_p99_s == 0.05
+    (alert,) = summary.classic_alerts
+    assert alert.detector == B2_P99_LATENCY
+    assert alert.target == "http://proxy.test"
+    assert alert.ttd_s is not None
+    assert alert.ttd_s >= 0
+    assert alert.cleared_at is not None  # back below 2x once the fault is gone
+    events = read_jsonl(result.path / "events.jsonl")
+    classic = [e for e in events if e["type"] == "AlertFired" and e["source"] == "classic"]
+    assert [e["detector"] for e in classic] == [B2_P99_LATENCY]
+
+
+async def test_a_dead_engine_gives_loud_detected_through_b1(lab: Lab) -> None:
+    """The engine stops answering its health check during the fault (the proxy's own upstream
+    connection is left alone, so only the classic check sees it)."""
+
+    async def kill_engine_during_the_fault() -> None:
+        await wait_for(lambda: lab.fault_active)
+        lab.router.down.add("engine.test")
+        await wait_for(lambda: not lab.fault_active)
+        lab.router.down.clear()
+
+    helper = asyncio.create_task(kill_engine_during_the_fault())
+    result = await lab.orchestrator.run(_longer_fault(lab.experiment(), 0.5))
+    await helper
+    summary = result.summary
+    assert summary.verdict == "LOUD_DETECTED"
+    assert [a.detector for a in summary.classic_alerts] == [B1_HEALTH]
+    assert summary.classic_alerts[0].target == "http://engine.test/health"
+    assert summary.classic_alerts[0].cleared_at is not None
+
+
+async def test_wrong_content_alone_gives_silent_detected(lab: Lab) -> None:
+    async def corrupt_during_the_fault() -> None:
+        await wait_for(lambda: lab.fault_active)
+        lab.engine.mode = "corrupt"  # HTTP 200, normal latency, wrong answers
+        await wait_for(lambda: not lab.fault_active)
+        lab.engine.mode = "healthy"
+
+    helper = asyncio.create_task(corrupt_during_the_fault())
+    result = await lab.orchestrator.run(_longer_fault(lab.experiment(), 0.6))
+    await helper
+    summary = result.summary
+    assert summary.outcome == "completed"
+    assert summary.verdict == "SILENT_DETECTED"
+    assert summary.verdict_note == SILENT_NOTE
+    assert summary.classic_alerts == []
+    assert [a.detector for a in summary.canary_alerts] == ["golden-pass"]

@@ -43,6 +43,10 @@ A fault is *harmful* only if users would receive worse answers. Two complementar
 | `SILENT_MISSED` | no alert at all, severity ≥ S1 |
 | `FALSE_ALERT` | a canary alert with severity S0 (counted against FPR) |
 
+An alert counts when it **fires** after the first injection and before the end of VERIFY. The window runs past the fault's end because B2 reads 1 m rates and lags behind. An alert that was already firing before the first injection does not count. An aborted run gets `ABORTED`.
+
+Until the harm measurement exists (LC-050), the orchestrator (`orchestrator/verdict.py`) gives `LOUD_DETECTED`, gives `SILENT_DETECTED` with a note that severity ≥ S1 is assumed, and leaves the verdict `null` with a note when no alert fired, because `NO_EFFECT` and `SILENT_MISSED` cannot be told apart yet.
+
 ## Baselines (what "classic monitoring" means)
 
 | ID | Baseline | Rule |
@@ -51,6 +55,15 @@ A fault is *harmful* only if users would receive worse answers. Two complementar
 | B2 | Gateway SLO | 5xx rate > 5 % over 1 m, or p99 e2e latency > 2× steady-state p99 |
 | B3 | Engine metrics | queue length or KV usage outside the steady-state mean ± 4σ |
 | B4 | GPU telemetry | DCGM XID errors, ECC counters, throttle reasons |
+
+**How B1 and B2 run (LC-024).** The orchestrator evaluates them at every `evalInterval` from STEADY_STATE to the end of VERIFY (`orchestrator/baselines.py`), and each rule is its own alert with its own TTD:
+
+- `B1-health` fires on the third failed `GET <engine.baseUrl>/health` in a row (a timeout, a refused connection or a non-2xx answer), and the next success clears it.
+- `B2-error-rate` is `sum(rate(llmchaos_proxy_requests_total{code=~"5.."}[1m])) / sum(rate(llmchaos_proxy_requests_total[1m])) > 0.05`.
+- `B2-p99-latency` compares `histogram_quantile(0.99, sum by (le) (rate(llmchaos_proxy_latency_seconds_bucket[1m])))` with 2× the same quantile read over the whole steady state at its end.
+- B2 counts all proxy traffic, canary included, and needs `targets.proxy` and `targets.prometheus`. An evaluation without data (no traffic, Prometheus unreachable) leaves an alert as it was. Without a steady-state p99, the latency rule is off for the run.
+
+B3 and B4 are not implemented yet.
 
 Simulated bit flips do not raise ECC or XID events, so B4 cannot detect them by construction. This is realistic for SDC, which by definition escapes hardware checks, and it is stated as a threat to validity.
 
