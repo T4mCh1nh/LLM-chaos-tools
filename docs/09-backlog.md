@@ -30,7 +30,8 @@ Each card is written so that a human **or an AI agent** can execute it: goal, fi
 | LC-020 | Logprob fingerprint probe + calibration | M1 | R3 | M | LC-019 |
 | LC-021 | Metrics registry + Grafana dashboard v1 | M1 | R4 | M | LC-004 |
 | LC-022 | Node agent v1 (process + GPU hog/memory) | M1 | R4 | M | LC-012, LC-007 |
-| LC-023 | M1 integration demo | M1 | R5 | S | LC-014..022 |
+| LC-023 | M1 integration demo | M1 | R5 | S | LC-014..022, LC-024 |
+| LC-024 | Classic baselines B1/B2 + run verdict | M1 | R5 | M | LC-014, LC-021 |
 | LC-030 | Engine plugin skeleton + engine image | M2 | R2 | L | LC-005, LC-012 |
 | LC-031 | `model.weight_bitflip` | M2 | R2 | M | LC-030 |
 | LC-032 | `model.kv_bitflip` | M2 | R2 | L | LC-030 |
@@ -229,6 +230,14 @@ Each card is written so that a human **or an AI agent** can execute it: goal, fi
 `M1` · R4 · M
 
 - **Acceptance:** an FCP service with `infra.process_kill`, `infra.process_pause`, `gpu.compute_hog` and `gpu.memory_pressure`. Process faults are tested against a dummy child process (CPU only). The GPU faults have a `gpu` test.
+
+### LC-024 · Classic baselines B1/B2 + run verdict
+
+`M1` · R5 · M
+
+- **Goal:** the "classic monitoring" side of a run ([07](07-evaluation-plan.md#baselines-what-classic-monitoring-means)) and the run verdict, so that LC-023 can show `LOUD_DETECTED`. LC-014 left `summary.verdict` as `ABORTED` or `null` for this card.
+- **Touches:** `src/llm_chaos/orchestrator/` (a baseline monitor running from STEADY_STATE to VERIFY), `orchestrator/summary.py`, `observability/prometheus.py` if a range query is needed, the orchestrator README, `docs/07-evaluation-plan.md`.
+- **Acceptance:** B1 (the engine `GET /health` fails 3× in a row) and B2 (proxy 5xx rate > 5 % over 1 m, or p99 e2e latency > 2× the steady-state p99, through PromQL on `llmchaos_proxy_*`) are evaluated every `evalInterval`. Their alerts go into `events.jsonl` and `summary.json` (`classicAlerts`, with TTD). The verdict is `ABORTED`, `LOUD_DETECTED` (a classic alert fired during the fault) or `SILENT_DETECTED` (only a canary alert fired); without the harm measurement of LC-050, a run where nothing fired stays `null` with a note. Integration test: `api.latency` gives `LOUD_DETECTED`, and a `corrupt` fake engine gives `SILENT_DETECTED`.
 
 ### LC-023 · M1 integration demo
 

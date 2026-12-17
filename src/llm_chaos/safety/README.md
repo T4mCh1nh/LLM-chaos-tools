@@ -109,7 +109,7 @@ Panic is split by the layering rules, because this package may not import httpx:
 | The HTTP call, a `PanicSender`: `async (InjectorEndpoint) -> list[str]` | `control.panic_sender(token)`, built on `FcpClient` (LC-012) |
 | `llmchaos panic`: discover, then `run_panic` with the client | `cli` (LC-015) |
 
-`endpoints_from_env()` builds `http://127.0.0.1:<port>` endpoints from `LLMCHAOS_PROXY_FCP_PORT` (proxy), `LLMCHAOS_NODE_AGENT_PORT` (node agent) and `LLMCHAOS_ENGINE_FCP_PORT_BASE + rank` for `VLLM_TP_SIZE` ranks (default 1). Unset ports are skipped; a bad value raises `PanicConfigError`. Reading `runs/<latest>/targets.json` waits for LC-014, which defines that file.
+`endpoints_from_env()` builds `http://127.0.0.1:<port>` endpoints from `LLMCHAOS_PROXY_FCP_PORT` (proxy), `LLMCHAOS_NODE_AGENT_PORT` (node agent) and `LLMCHAOS_ENGINE_FCP_PORT_BASE + rank` for `VLLM_TP_SIZE` ranks (default 1). Unset ports are skipped; a bad value raises `PanicConfigError`. LC-014 writes `runs/<run>/targets.json` before any inject: `{experiment, runId, injectors}`, where `injectors` is a list of `InjectorEndpoint` (`TargetsFile` in `orchestrator/targets.py`). Reading the latest one in `llmchaos panic` is LC-015's part.
 
 `run_panic` calls every injector at once. One unreachable injector never stops the others. It returns a `PanicReport` with one `PanicOutcome` per endpoint, and `report.ok` is true only if all succeeded. An empty endpoint list raises `PanicConfigError`, so a panic that reaches nothing never looks like a success. With an `AuditLog`, it writes one `panic` record per injector; a failure to write the audit is logged and does not hide the result.
 

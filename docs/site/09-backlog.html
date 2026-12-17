@@ -238,7 +238,15 @@
 <td>M1</td>
 <td>R5</td>
 <td>S</td>
-<td>LC-014..022</td>
+<td>LC-014..022, LC-024</td>
+</tr>
+<tr>
+<td>LC-024</td>
+<td>Classic baselines B1/B2 + run verdict</td>
+<td>M1</td>
+<td>R5</td>
+<td>M</td>
+<td>LC-014, LC-021</td>
 </tr>
 <tr>
 <td>LC-030</td>
@@ -577,6 +585,13 @@
 <ul>
 <li><strong>Acceptance:</strong> an FCP service with <code>infra.process_kill</code>, <code>infra.process_pause</code>, <code>gpu.compute_hog</code> and <code>gpu.memory_pressure</code>. Process faults are tested against a dummy child process (CPU only). The GPU faults have a <code>gpu</code> test.</li>
 </ul>
+<h3 id="lc-024-classic-baselines-b1b2-run-verdict">LC-024 · Classic baselines B1/B2 + run verdict<a class="headerlink" href="#lc-024-classic-baselines-b1b2-run-verdict" title="Permanent link">#</a></h3>
+<p><code>M1</code> · R5 · M</p>
+<ul>
+<li><strong>Goal:</strong> the "classic monitoring" side of a run (<a href="07-evaluation-plan.html#baselines-what-classic-monitoring-means">07</a>) and the run verdict, so that LC-023 can show <code>LOUD_DETECTED</code>. LC-014 left <code>summary.verdict</code> as <code>ABORTED</code> or <code>null</code> for this card.</li>
+<li><strong>Touches:</strong> <code>src/llm_chaos/orchestrator/</code> (a baseline monitor running from STEADY_STATE to VERIFY), <code>orchestrator/summary.py</code>, <code>observability/prometheus.py</code> if a range query is needed, the orchestrator README, <code>docs/07-evaluation-plan.md</code>.</li>
+<li><strong>Acceptance:</strong> B1 (the engine <code>GET /health</code> fails 3× in a row) and B2 (proxy 5xx rate &gt; 5 % over 1 m, or p99 e2e latency &gt; 2× the steady-state p99, through PromQL on <code>llmchaos_proxy_*</code>) are evaluated every <code>evalInterval</code>. Their alerts go into <code>events.jsonl</code> and <code>summary.json</code> (<code>classicAlerts</code>, with TTD). The verdict is <code>ABORTED</code>, <code>LOUD_DETECTED</code> (a classic alert fired during the fault) or <code>SILENT_DETECTED</code> (only a canary alert fired); without the harm measurement of LC-050, a run where nothing fired stays <code>null</code> with a note. Integration test: <code>api.latency</code> gives <code>LOUD_DETECTED</code>, and a <code>corrupt</code> fake engine gives <code>SILENT_DETECTED</code>.</li>
+</ul>
 <h3 id="lc-023-m1-integration-demo">LC-023 · M1 integration demo<a class="headerlink" href="#lc-023-m1-integration-demo" title="Permanent link">#</a></h3>
 <p><code>M1</code> · R5 · S · <code>[human-run]</code></p>
 <ul>
@@ -734,6 +749,7 @@
 <li><a href="#lc-020-logprob-fingerprint-probe-calibration">LC-020 · Logprob fingerprint probe + calibration</a></li>
 <li><a href="#lc-021-metrics-registry-grafana-dashboard-v1">LC-021 · Metrics registry + Grafana dashboard v1</a></li>
 <li><a href="#lc-022-node-agent-v1">LC-022 · Node agent v1</a></li>
+<li><a href="#lc-024-classic-baselines-b1b2-run-verdict">LC-024 · Classic baselines B1/B2 + run verdict</a></li>
 <li><a href="#lc-023-m1-integration-demo">LC-023 · M1 integration demo</a></li>
 </ul>
 </li>

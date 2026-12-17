@@ -8,6 +8,8 @@ This package turns a run directory into `summary.json` (machine-readable) and `r
 
 ## `summary.json` (draft)
 
+LC-014 writes the first version (`RunSummary` in `orchestrator/summary.py`, camelCase keys). LC-024 adds the classic alerts and the verdict; this card adds `impact`.
+
 ```json
 {
   "experiment": "kv-bitflip-silent",
